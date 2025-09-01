@@ -1,0 +1,47 @@
+.App {
+  text-align: center;
+}
+
+.App-logo {
+  height: 40vmin;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .App-logo {
+    animation: App-logo-spin infinite 20s linear;
+  }
+}
+
+
+.app-wrapper {
+  height: 100vh;
+  width: 100vw;
+  background-color: #f4f4f4;
+  font-family: sans-serif;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+
+
+.chat-wrapper {
+  position: relative;
+  margin-top: -30px;
+  /* overlapping the navbar */
+  z-index: 20;
+  width: 90%;
+  margin-left: auto;
+  margin-right: auto;
+  background-color: white;
+  border-radius: 12px;
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.1);
+
+  /* prevent scroll and force it to fit within the screen */
+  height: calc(100vh - 100px);
+  /* adjust 100px based on navbar + padding */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
