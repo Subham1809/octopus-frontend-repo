@@ -48,3 +48,17 @@ stages:
               containerRegistry: "$(Registry.RegistryConnection)"
               repository: "$(App.AppName)-$(Build.SourceBranchName)"
               command: push
+
+  - stage: Deploy
+    displayName: Deploy to Azure App Service
+    dependsOn: BuildandPush
+    jobs:
+      - job: DeployWebApp
+        displayName: Deploy to App Service
+        steps:
+          - task: AzureWebAppContainer@1
+            displayName: Deploy Container Image to App Service
+            inputs:
+              azureSubscription: "$(AzureServiceConnection)"
+              appName: "$(App.FrontendAppServiceName)"
+              imageName: "$(Registry.RegistryName).azurecr.io/$(App.AppName)-$(Build.SourceBranchName):$(Build.BuildId)"
