@@ -1,0 +1,37 @@
+trigger: none
+
+pool:
+  ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/dev') }}:
+    name: pool-kaiva-octopus
+    demands:
+      - env -equals dev
+
+variables:
+  - name: App.AppName
+    value: "frontend"
+    
+  - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/dev') }}:
+    - group: dev
+ 
+
+stages:
+  - stage: BuildandPush
+    displayName: Build & Push
+    jobs:
+      - job: BuildandPush
+        displayName: Build & Push
+        steps:
+          - task: Docker@2
+            displayName: Build an Image
+            inputs:
+              containerRegistry: "$(Registry.RegistryConnection)"
+              repository: "$(App.AppName)-$(Build.SourceBranchName)"
+              command: "build"
+              Dockerfile: "**/Dockerfile"
+
+          - task: Docker@2
+            displayName: Push an Image to ACR
+            inputs:
+              containerRegistry: "$(Registry.RegistryConnection)"
+              repository: "$(App.AppName)-$(Build.SourceBranchName)"
+              command: "push"
