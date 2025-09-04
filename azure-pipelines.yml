@@ -18,6 +18,15 @@ stages:
   - stage: BuildandPush
     displayName: Build & Push
     jobs:
+      - job: CheckUser
+        displayName: Print Agent User
+        steps:
+          - script: |
+              echo "Pipeline is running as user:"
+              whoami
+              id
+          displayName: "Print current user"
+
       - job: BuildandPush
         displayName: Build & Push
         steps:
