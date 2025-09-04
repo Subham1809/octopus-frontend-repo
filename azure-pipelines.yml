@@ -1,5 +1,8 @@
 trigger: none
-
+pr:
+  branches:
+    exclude:
+      - "*"
 variables:
   - name: App.AppName
     value: "frontend"
@@ -25,17 +28,18 @@ stages:
               echo "Pipeline is running as user:"
               whoami
               id
-          displayName: "Print current user"
+            displayName: "Print current user"
 
       - job: BuildandPush
         displayName: Build & Push
+        dependsOn: CheckUser
         steps:
           - task: Docker@2
             displayName: Build an Image
             inputs:
               containerRegistry: "$(Registry.RegistryConnection)"
               repository: "$(App.AppName)-$(Build.SourceBranchName)"
-              command: "build"
+              command: build
               Dockerfile: "**/Dockerfile"
 
           - task: Docker@2
@@ -43,4 +47,4 @@ stages:
             inputs:
               containerRegistry: "$(Registry.RegistryConnection)"
               repository: "$(App.AppName)-$(Build.SourceBranchName)"
-              command: "push"
+              command: push
