@@ -1,18 +1,18 @@
 trigger: none
 
-pool:
-  ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/dev') }}:
-    name: pool-kaiva-octopus
-    demands:
-      - env -equals dev
-
 variables:
   - name: App.AppName
     value: "frontend"
-    
+
   - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/dev') }}:
+    - name: agent.env
+      value: dev
     - group: dev
- 
+
+pool:
+  name: pool-kaiva-octopus
+  demands:
+    - env -equals $(agent.env)
 
 stages:
   - stage: BuildandPush
