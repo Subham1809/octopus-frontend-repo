@@ -1,0 +1,152 @@
+/* ================== UserInfo Component Styles ================== */
+
+/* Wrapper container for avatar + name */
+.user-info-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.user-info-wrapper.right {
+  flex-direction: row-reverse;
+}
+
+/* Text container */
+.user-info-text {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.user-info-text.right {
+  text-align: right;
+}
+
+.user-info-welcome {
+  font-size: 12px;
+  color: #aaa;
+}
+
+.user-info-name {
+  font-weight: 500;
+  font-size: 14px;
+  color: #fff;
+}
+
+/* Avatar styling */
+.user-info-avatar {
+  width: 36px;
+  height: 36px;
+  background-size: cover;
+  background-position: center;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  transition: border-color 0.2s ease;
+}
+
+.user-info-avatar.open {
+  border-color: #ccc;
+}
+
+/* ================== Dropdown menu ================== */
+/* ================== Dropdown menu ================== */
+.user-info-dropdown-portal {
+  position: fixed;
+  top: 75px;
+  right: 20px;
+  background-color: #fff;
+  color: #000;
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25);
+  width: 300px;
+  padding: 16px;
+  z-index: 9999;
+  animation: fadeIn 0.15s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Header section (avatar + text) */
+.user-info-dropdown-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+}
+
+.user-info-dropdown-avatar {
+  width: 52px;
+  height: 52px;
+  background-size: cover;
+  background-position: center;
+  border-radius: 50%;
+}
+
+.user-info-dropdown-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.user-info-dropdown-name {
+  font-weight: 600;
+  font-size: 15px;
+  color: #111;
+}
+
+.user-info-dropdown-email {
+  font-size: 13px;
+  color: #555;
+  margin-top: 1px;
+}
+
+.user-info-dropdown-role {
+  font-size: 12px;
+  color: #777;
+  margin-top: 2px;
+}
+
+/* Logout button */
+.user-info-logout {
+  margin-top: 6px;
+  width: 50%;
+  /* Set width to 50% */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #f7f7f7;
+  border: 1px solid #e5e5e5;
+  padding: 8px 0;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 500;
+  color: #333;
+  transition: all 0.2s ease-in-out;
+  margin-left: auto;
+  /* Push button to the right */
+}
+
+
+.user-info-logout:hover {
+  background: #f0f0f0;
+  border-color: #ddd;
+  color: #000;
+}
+
+.user-info-logout span {
+  font-size: 14px;
+}
