@@ -69,6 +69,13 @@ stages:
               repository: "$(App.AppName)-$(Build.SourceBranchName)"
               command: build
               Dockerfile: "**/Dockerfile"
+              arguments: |
+                --build-arg REACT_APP_AZURE_CLIENT_ID=$(REACT_APP_AZURE_CLIENT_ID)
+                --build-arg REACT_APP_AZURE_TENANT_ID=$(REACT_APP_AZURE_TENANT_ID)
+                --build-arg REACT_APP_AZURE_REDIRECT_URI=$(REACT_APP_AZURE_REDIRECT_URI)
+                --build-arg AZURE_STORAGE_CONNECTION_STRING=$(AZURE_STORAGE_CONNECTION_STRING)
+                --build-arg AZURE_STORAGE_CONTAINER_NAME=$(AZURE_STORAGE_CONTAINER_NAME)
+                --build-arg REACT_APP_API_BASE_URL=$(REACT_APP_API_BASE_URL)
 
           - task: Docker@2
             displayName: Push an Image to ACR
