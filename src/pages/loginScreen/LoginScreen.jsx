@@ -14,9 +14,12 @@ import './LoginScreen.css';
 
 const fetchProfilePhoto = async (token) => {
   try {
-    const res = await fetch('https://graph.microsoft.com/v1.0/me/photo/$value', {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    const res = await fetch(
+      'https://graph.microsoft.com/v1.0/me/photo/$value',
+      {
+        headers: { Authorization: `Bearer ${token}` },
+      }
+    );
     if (!res.ok) return null;
     return await res.blob();
   } catch (error) {
@@ -31,9 +34,12 @@ const uploadToBlobStorage = async (fileBlob, username) => {
     const containerName = process.env.REACT_APP_AZURE_BLOB_CONTAINER_NAME;
     if (!connectionString || !containerName) return;
 
-    const blobServiceClient = BlobServiceClient.fromConnectionString(connectionString);
+    const blobServiceClient =
+      BlobServiceClient.fromConnectionString(connectionString);
     const containerClient = blobServiceClient.getContainerClient(containerName);
-    const blockBlobClient = containerClient.getBlockBlobClient(`profile-${username}.jpg`);
+    const blockBlobClient = containerClient.getBlockBlobClient(
+      `profile-${username}.jpg`
+    );
 
     await blockBlobClient.uploadData(fileBlob, {
       blobHTTPHeaders: { blobContentType: fileBlob.type },
@@ -49,14 +55,22 @@ const LoginScreen = () => {
 
   const [loading, setLoading] = useState(false);
   const [showPopup, setShowPopup] = useState(false);
-  const [toast, setToast] = useState({ show: false, message: '', type: 'info', duration: 3000 });
+  const [toast, setToast] = useState({
+    show: false,
+    message: '',
+    type: 'info',
+    duration: 3000,
+  });
 
   // This function now contains all your old login logic (used to be in useEffect)
   const completeLoginFlow = async (user) => {
     setLoading(true);
 
     try {
-      const response = await instance.acquireTokenSilent({ ...loginRequest, account: user });
+      const response = await instance.acquireTokenSilent({
+        ...loginRequest,
+        account: user,
+      });
       const accessToken = response.accessToken;
       const idToken = response.idToken;
       const decoded = jwtDecode(idToken);
@@ -65,10 +79,16 @@ const LoginScreen = () => {
         if (blob) uploadToBlobStorage(blob, user.username);
       });
 
-      const loginRes = await fetch(`${process.env.REACT_APP_API_BASE_URL}/api/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-      });
+      const loginRes = await fetch(
+        `${process.env.REACT_APP_API_BASE_URL}/api/auth/login`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${idToken}`,
+          },
+        }
+      );
 
       if (loginRes.status === 401 || loginRes.status === 403) {
         setShowPopup(true);
@@ -76,18 +96,31 @@ const LoginScreen = () => {
       }
 
       if (!loginRes.ok) {
-        setToast({ show: true, message: 'Login failed. Please try again.', type: 'error', duration: 3000 });
+        setToast({
+          show: true,
+          message: 'Login failed. Please try again.',
+          type: 'error',
+          duration: 3000,
+        });
         return;
       }
 
       const data = await loginRes.json();
-      setUser({ username: user.username, name: decoded.name, token: idToken, backendToken: data.token || null });
+      console.log(user, 'set');
+      setUser({
+        username: user.username,
+        name: decoded.name,
+        token: idToken,
+        backendToken: data.token,
+        role: data.user.role || null,
+      });
       navigate('/chatwindow', { replace: true });
     } catch (error) {
       console.error('Login flow error:', error);
       setToast({
         show: true,
-        message: 'Login failed. Please click "Login with Azure AD" to continue.',
+        message:
+          'Login failed. Please click "Login with Azure AD" to continue.',
         type: 'error',
         duration: 5000,
       });
@@ -103,7 +136,12 @@ const LoginScreen = () => {
     } catch (error) {
       console.error('Azure AD login failed:', error);
       setShowPopup(true);
-      setToast({ show: true, message: 'Azure AD login failed. Please try again.', type: 'error', duration: 3000 });
+      setToast({
+        show: true,
+        message: 'Azure AD login failed. Please try again.',
+        type: 'error',
+        duration: 3000,
+      });
     }
   };
 
@@ -134,11 +172,18 @@ const LoginScreen = () => {
 
       <div className="login-content">
         <div className="login-left">
-          <h1 className="main-title">KAIVA Intelligent <br /> Support Portal</h1>
+          <h1 className="main-title">
+            KAIVA Intelligent <br /> Support Portal
+          </h1>
           <p className="description">
-            Welcome to the enhanced KAIVA Chatbot Portal — your intelligent workspace for faster answers and effortless document search.
+            Welcome to the enhanced KAIVA Chatbot Portal — your intelligent
+            workspace for faster answers and effortless document search.
           </p>
-          <button className="login-button" onClick={handleLoginClick} disabled={loading}>
+          <button
+            className="login-button"
+            onClick={handleLoginClick}
+            disabled={loading}
+          >
             <span className="icon">🔒</span> Login with Azure AD
           </button>
         </div>

@@ -1,0 +1,89 @@
+/* Modal Title */
+.modal-title-custom {
+  font-weight: 600;
+  font-size: 16px;
+  margin-bottom: 20px;
+  color: #000;
+}
+
+/* Form Label */
+.form-label-custom {
+  font-size: 13px;
+  font-weight: 500;
+  color: #555;
+  margin-bottom: 6px;
+}
+
+/* Input wrapper */
+.custom-input-wrapper {
+  position: relative;
+  width: 100%;
+  cursor: pointer;
+}
+
+/* Visible Input */
+.custom-date-input {
+  width: 100%;
+  padding: 10px 40px 10px 12px; /* leave space for calendar icon */
+  border-radius: 6px;
+  border: 1px solid #ddd;
+  background-color: #E7E7E7;
+  font-size: 14px;
+  color: #333;
+  cursor: pointer;
+}
+
+/* Remove focus outline/blue shadow */
+.custom-date-input:focus {
+  outline: none !important;
+  box-shadow: none !important;
+  border: 1px solid #ddd;
+}
+
+/* Calendar icon */
+.calendar-icon {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #666;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* Hidden actual date input */
+.hidden-date-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Cancel button */
+.cancel-btn {
+  color: #d6002a;
+  background: transparent;
+  border: none;
+  font-weight: 500;
+}
+.cancel-btn:hover {
+  background-color: #d6002a;
+  color: #fff;
+}
+
+/* Export button */
+.export-btn {
+  background-color: #d6002a !important;
+  border: 1px solid #d6002a !important;
+  color: #fff !important;
+  font-weight: 500;
+  min-width: 90px;
+}
+.export-btn:hover,
+.export-btn:focus,
+.export-btn:active {
+  background-color: #fff !important;
+  color: #d6002a !important;
+  border: 1px solid #d6002a !important;
+}

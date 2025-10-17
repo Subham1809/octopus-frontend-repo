@@ -11,6 +11,8 @@ import 'react-toastify/dist/ReactToastify.css';
 
 import Navbar from './components/navbar/Navbar.jsx';
 import Login from './pages/loginScreen/LoginScreen.jsx';
+import Dashboard from './pages/dashboard/Dashboard.jsx';
+
 import { isAuthenticated, getUser, logout } from './utils/auth.js';
 import './App.css';
 
@@ -84,6 +86,7 @@ export default function App() {
           }
           path="/chatwindow"
         />
+        
         <Route element={<Navigate replace to="/" />} path="*" />
       </Routes>
 

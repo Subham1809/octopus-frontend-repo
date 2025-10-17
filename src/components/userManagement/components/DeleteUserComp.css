@@ -1,0 +1,45 @@
+/* Align body content to left */
+.delete-modal-body {
+  text-align: left;
+}
+
+/* Icon Circle Background */
+.delete-icon-wrapper {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: rgba(214, 0, 42, 0.1); /* faded effect */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Cancel Button */
+.custom-cancel-btn {
+  background: transparent;
+  border: none;
+  color: #d6002a;
+  transition: all 0.3s ease;
+}
+
+.custom-cancel-btn:hover {
+  background: #d6002a;
+  color: #fff;
+  border: 1px solid #d6002a;
+}
+
+/* Delete Button */
+.custom-delete-btn {
+  background: #d6002a;
+  color: #fff;
+  border: none;
+  transition: all 0.3s ease;
+}
+
+.custom-delete-btn:hover,
+.custom-delete-btn:active,
+.custom-delete-btn:focus {
+  background: #fff !important;
+  color: #d6002a !important;
+  border: 1px solid #d6002a !important;
+}

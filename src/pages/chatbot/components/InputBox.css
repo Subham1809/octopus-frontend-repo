@@ -1,0 +1,308 @@
+/* Parent container */
+.chatWindow_inputBoxMainContainer {
+  position: sticky;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: white;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  z-index: 10;
+  display: flex; /* keep flex layout */
+  align-items: stretch; /* changed so left toggle and input box match heights */
+  margin-top: 4rem !important;
+}
+
+/* NEW: Left toggle section - fixed width to prevent input shift */
+.chatWindow_leftToggleSection {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between; /* label top, switch bottom */
+  align-items: center;
+  flex: 0 0 72px; /* fixed width — prevents horizontal shifting when text changes */
+  box-sizing: border-box;
+  padding-top: 6px; /* matches input box vertical padding */
+  padding-bottom: 6px; /* matches input box vertical padding */
+  margin-right: 8px;
+}
+
+/* Keep label small and single-line to avoid wrapping */
+.chatWindow_toggleLabel {
+  font-size: 11px;
+  margin: 0; /* remove margin so it sits flush at top inside left section */
+  color: #555;
+  text-align: center;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1;
+}
+
+/* Toggle switch styling (unchanged behavior) */
+.chatWindow_toggleSwitch {
+  position: relative;
+  display: inline-block;
+  width: 36px;
+  height: 20px;
+  /* ensure the switch itself doesn't expand the left column */
+  flex: 0 0 auto;
+}
+
+/* hide native checkbox */
+.chatWindow_toggleSwitch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  position: absolute;
+}
+
+/* slider */
+.chatWindow_toggleSwitch .slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #ccc;
+  transition: 0.2s;
+  border-radius: 20px;
+}
+
+/* knob */
+.chatWindow_toggleSwitch .slider:before {
+  position: absolute;
+  content: '';
+  height: 14px;
+  width: 14px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: 0.2s;
+  border-radius: 50%;
+}
+
+.chatWindow_toggleSwitch input:checked + .slider {
+  background-color: #d60b2f;
+}
+
+.chatWindow_toggleSwitch input:checked + .slider:before {
+  transform: translateX(16px);
+}
+
+/* Horizontal divider between toggle and chat input */
+.chatWindow_horizontalDivider {
+  background-color: #ccc; /* Divider color */
+  margin: 0 12px; /* Equal left & right space */
+}
+
+/* Right input area — use flex so input box stays vertically centered in that column */
+.chatWindow_rightInputSection {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start; /* keeps input vertically centered inside the right column */
+}
+
+/* File preview — width auto based on name length */
+.ChatWindow_filePreview {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #f5f5f5;
+  border-radius: 999px;
+  padding: 6px 10px;
+  margin: 0 0 8px 0;
+  width: auto;
+  max-width: 30%;
+  box-sizing: border-box;
+  font-size: 13px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chatWindow_filePreviewTop {
+  margin-bottom: 6px; /* space between file preview and input box */
+  display: flex;
+  align-items: center;
+  justify-content: flex-start; /* align to the left */
+}
+
+.ChatWindow_filePreview .chatWindow_fileUploadIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* color: #666; */
+  color: red;
+}
+
+.ChatWindow_filePreview .chatWindow_fileName {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chatWindow_fileRemoveButton {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #666;
+  padding: 4px;
+}
+.chatWindow_fileRemoveButton:hover {
+  color: #000;
+}
+
+/* Input box */
+.chatWindow_inputBoxDiv {
+  position: relative;
+  display: flex;
+  align-items: center; /* default: icons & textarea vertically centered (oval) */
+  border: 1px solid #eaeaea;
+  border-radius: 999px; /* default oval */
+  padding: 6px 44px; /* space for icons */
+  background-color: white;
+  width: 100%;
+  /* max-width: 800px; */
+  margin: 0 auto;
+  box-shadow: 0 0 3px rgba(0, 0, 0, 0.05);
+  transition: border-radius 160ms ease;
+  box-sizing: border-box;
+}
+
+/* Expanded = square */
+.chatWindow_inputBoxDiv.expanded {
+  border-radius: 12px;
+  align-items: flex-start; /* textarea moves to top so content grows upward visually */
+  padding: 8px 44px;
+}
+
+/* Upload button fixed vertically center left (default for oval) */
+.chatWindow_inputBoxUploadDocButton {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #888;
+  display: flex;
+  align-items: center;
+}
+.chatWindow_inputBoxUploadDocButton:hover {
+  color: #555;
+}
+
+/* when .chatWindow_inputBoxDiv is expanded make upload icon bottom-aligned */
+.chatWindow_inputBoxDiv.expanded .chatWindow_inputBoxUploadDocButton {
+  top: auto; /* remove centering */
+  transform: none;
+  bottom: 6px; /* pin to bottom (same vertical position as send button) */
+}
+
+/* Textarea */
+.chatWindow_UserInputBox {
+  flex: 1;
+  border: none;
+  outline: none;
+  resize: none;
+  font-size: 14px;
+  padding: 6px 0;
+  min-height: 36px;
+  max-height: 200px;
+  line-height: 1.4;
+  overflow-y: auto;
+  background: transparent;
+  box-sizing: border-box;
+}
+
+.chatWindow_UserInputBox::-webkit-scrollbar {
+  width: 6px;
+}
+.chatWindow_UserInputBox::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 3px;
+}
+
+/* Send button fixed vertically center right (default for oval) */
+.chatWindow_UserInputSendQueryButton {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: #d60b2f;
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.chatWindow_UserInputSendQueryButton:hover {
+  background: #b10926;
+}
+
+/* when .chatWindow_inputBoxDiv is expanded make send button bottom-aligned */
+.chatWindow_inputBoxDiv.expanded .chatWindow_UserInputSendQueryButton {
+  top: auto;
+  transform: none;
+  bottom: 6px;
+}
+
+@media (max-width: 600px) {
+  .chatWindow_inputBoxDiv,
+  .ChatWindow_filePreview {
+    max-width: 100%;
+  }
+
+  /* on small screens keep left column slightly smaller */
+  .chatWindow_leftToggleSection {
+    flex: 0 0 60px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+}
+
+/* For larger screens (desktops) */
+@media screen and (min-width: 1440px) {
+  .chatWindow_inputBoxMainContainer {
+    margin-top: 13rem !important;
+  }
+}
+
+/* Keep whole container bottom-aligned so items don't stretch upward */
+.chatWindow_inputBoxMainContainer {
+  align-items: flex-end !important;
+}
+
+/* Left toggle: fixed HEIGHT (matches initial oval), fixed WIDTH to avoid horizontal shift. */
+.chatWindow_leftToggleSection {
+  height: 48px; /* initial oval approximate height — tweak ±1-2px if needed */
+  flex: 0 0 72px; /* fixed width (prevents input resizing when label text changes) */
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between; /* label top, switch bottom within the fixed height */
+  align-items: center;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  align-self: flex-end; /* keep it pinned to the bottom of the sticky container */
+  overflow: visible;
+}
+
+/* Keep the label single-line and stable */
+.chatWindow_leftToggleSection .chatWindow_toggleLabel {
+  margin: 0;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  width: 100%;
+}
