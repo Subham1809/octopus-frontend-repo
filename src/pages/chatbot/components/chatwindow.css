@@ -1,0 +1,12 @@
+.chat-window {
+  display: flex;
+  flex-direction: row;
+  height: calc(100vh - 20px); /* fills almost full viewport height */
+  width: 100%;
+  padding: 10px 12px;
+  box-sizing: border-box;
+}
+
+.historySidebar_Container {
+  padding: 10px;
+}

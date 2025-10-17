@@ -1,0 +1,144 @@
+.chat-container {
+  display: flex;
+  flex-direction: column;
+  height: 300vh;
+}
+
+.chat-box {
+  flex: 1;
+  padding: 16px;
+  padding-bottom: 8rem; /* prevent last message from hiding behind input box */
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background-color: #ffffff;
+  font-family: Arial, sans-serif;
+  box-sizing: border-box;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Message Row */
+.message-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+/* Avatars */
+.avatar {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  object-fit: cover;
+}
+
+.user-avatar {
+  border-radius: 50%;
+}
+
+.bot-avatar {
+  border-radius: 4px;
+}
+
+/* Bubbles */
+.message-bubble {
+  max-width: 600px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 14px;
+  position: relative;
+
+  /* 👇 fixes long text overflow */
+  word-wrap: break-word; /* legacy support */
+  overflow-wrap: break-word; /* modern browsers */
+  white-space: pre-wrap; /* preserve spaces & line breaks but wrap text */
+}
+
+.user-bubble {
+  background-color: #f7f7f6;
+  color: black;
+}
+
+.bot-bubble {
+  background-color: #f5f5f5;
+  color: black;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+/* Bot heading */
+.bot-heading {
+  font-weight: bold;
+  color: #002d72;
+}
+
+/* Source styling */
+.source {
+  font-size: 13px;
+}
+
+.source a {
+  color: #006eff;
+  text-decoration: none;
+}
+
+.source a:hover {
+  text-decoration: underline;
+}
+
+.follow-up-title {
+  font-weight: bold;
+  margin-top: 8px;
+}
+
+.message-text ul {
+  margin: 4px 0 0 18px;
+  padding: 0;
+}
+
+/* Footer (time + feedback) */
+.message-time {
+  font-size: 12px;
+  color: #666;
+}
+
+/* Time where old feedback was */
+.outside-time {
+  margin-top: 4px;
+}
+
+/* Feedback icons inside bubble */
+.bubble-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.feedback-icons {
+  display: flex;
+  gap: 6px;
+}
+
+.icon {
+  cursor: pointer;
+  color: #666;
+  transition: color 0.2s;
+}
+
+.icon:hover {
+  color: #000;
+}
+
+.active-like {
+  color: green;
+}
+
+.active-dislike {
+  color: red;
+}
+
+/* User alignment */
+.user {
+  flex-direction: row-reverse;
+}

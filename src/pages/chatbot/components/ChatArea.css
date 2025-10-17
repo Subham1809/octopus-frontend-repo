@@ -1,0 +1,22 @@
+.chat-area {
+  display: flex;
+  flex-direction: column;
+  width: 95%;
+  height: 100%;
+  border: 1px solid #ddd;
+  /* border: 1px solid red; */
+  border-radius: 13px;
+  overflow: hidden;
+}
+
+.chat-area > * {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.chat-area .chat-box,
+.chat-area .welcome-screen {
+  flex-grow: 1;
+  overflow-y: auto;
+  margin-bottom: 0; /* remove any inner space */
+}

@@ -1,0 +1,76 @@
+.feedback-modal .modal-dialog {
+  max-width: 500px;
+}
+
+.feedback-modal-content {
+  border-radius: 12px;
+  border: none;
+  padding: 0;
+}
+
+.feedback-modal-content .modal-header {
+  border-bottom: none;
+  padding: 1.25rem 1.5rem;
+}
+
+.feedback-modal-content .modal-title {
+  font-weight: 600;
+  font-size: 1.25rem;
+}
+
+.feedback-modal-content .modal-body {
+  padding: 0 1.5rem 1rem;
+}
+
+.feedback-modal-content .form-label {
+  font-weight: 500;
+  margin-bottom: 0.5rem;
+}
+
+.feedback-modal-content textarea {
+  resize: none;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  padding: 0.75rem;
+  font-size: 0.95rem;
+}
+
+.feedback-footer {
+  border-top: none;
+  padding: 0.75rem 1.5rem 1.5rem;
+}
+
+/* Cancel Button */
+.cancel-btn {
+  background: none !important;
+  border: none !important;
+  color: #d6002a !important;
+  padding: 0;
+  font-weight: normal;
+  box-shadow: none !important;
+}
+
+.cancel-btn:hover {
+  background-color: #d6002a !important;
+  color: white !important;
+}
+
+/* Submit Button */
+.submit-btn {
+  background-color: #d6002a !important;
+  border: none !important;
+  font-weight: 500;
+  padding: 0.5rem 1.5rem;
+  border-radius: 6px;
+  color: #fff !important;
+}
+
+.submit-btn:hover:not(:disabled) {
+  background-color: #b00020 !important; /* darker shade for hover */
+}
+
+/* Disabled submit button - lighter red */
+.submit-btn:disabled {
+  background-color: #ef9a9a !important; /* light red */
+  cursor: not-allowed;
+}
