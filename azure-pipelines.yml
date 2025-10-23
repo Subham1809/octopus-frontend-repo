@@ -48,7 +48,7 @@ stages:
             continueOnError: false
             
           - script: |
-              echo "SonarCloud Quality Gate Status: $(SONARCLOUDQUALITYGATESTATUS)"
+              echo "##vso[task.setvariable variable=QualityGateStatus]$(SONARCLOUDQUALITYGATESTATUS)"
             displayName: 'Print SonarCloud Quality Gate Status'
               
   - stage: BuildandPush
