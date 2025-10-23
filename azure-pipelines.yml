@@ -45,9 +45,12 @@ stages:
           - task: SonarCloudPublish@3
             inputs:
               pollingTimeoutSec: '300'
+            continueOnError: false
               
   - stage: BuildandPush
     displayName: Build & Push
+    dependsOn: SonarCloudScan
+    condition: succeeded()
     jobs:
       - job: CheckUser
         displayName: Print Agent User
@@ -87,6 +90,7 @@ stages:
   - stage: Deploy
     displayName: Deploy to Azure App Service
     dependsOn: BuildandPush
+    condition: succeeded()
     jobs:
       - job: DeployWebApp
         displayName: Deploy to App Service
