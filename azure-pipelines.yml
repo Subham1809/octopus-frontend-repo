@@ -46,10 +46,6 @@ stages:
             inputs:
               pollingTimeoutSec: '300'
             continueOnError: false
-            
-          - script: |
-              echo "##vso[task.setvariable variable=QualityGateStatus]$(SONARCLOUDQUALITYGATESTATUS)"
-            displayName: 'Print SonarCloud Quality Gate Status'
               
   - stage: BuildandPush
     displayName: Build & Push
