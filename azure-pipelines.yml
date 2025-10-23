@@ -46,6 +46,10 @@ stages:
             inputs:
               pollingTimeoutSec: '300'
             continueOnError: false
+            
+          - script: |
+              echo "SonarCloud Quality Gate Status: $(SONARCLOUDQUALITYGATESTATUS)"
+            displayName: 'Print SonarCloud Quality Gate Status'
               
   - stage: BuildandPush
     displayName: Build & Push
