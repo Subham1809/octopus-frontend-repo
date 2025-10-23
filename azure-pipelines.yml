@@ -40,8 +40,8 @@ stages:
               cliProjectName: 'octopus-frontend-repo'
               cliSources: '.'
           - task: SonarCloudAnalyze@3
-            inputs:
-              jdkversion: 'JAVA_HOME_17_X64'
+            # inputs:
+            #   jdkversion: 'JAVA_HOME_17_X64'
           - task: SonarCloudPublish@3
             inputs:
               pollingTimeoutSec: '300'
