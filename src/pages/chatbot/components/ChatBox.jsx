@@ -1,57 +1,89 @@
-// External dependencies
+// ChatBox.jsx
 import PropTypes from 'prop-types';
 import React, { useEffect, useRef, useState } from 'react';
 import { AiOutlineLike, AiOutlineDislike } from 'react-icons/ai';
-
-// Assets
 import FeedbackModal from './FeedbackModal.jsx';
 import BotAvatar from '../../../assets/BotAvatar.png';
 import UserImage from '../../../assets/UserImage.png';
-
-// Local components
-
-// CSS
 import './ChatBox.css';
 
-export default function ChatBox({ messages }) {
+export default function ChatBox({ currentSessionId }) {
+  const [messages, setMessages] = useState([]);
   const [feedback, setFeedback] = useState({});
   const [showModal, setShowModal] = useState(false);
   const [selectedMsgId, setSelectedMsgId] = useState(null);
   const containerRef = useRef(null);
 
-  const handleFeedback = (msgId, type) => {
-    if (type === 'like') {
-      setFeedback((prev) => ({
-        ...prev,
-        [msgId]: prev[msgId] === 'like' ? null : 'like',
-      }));
-      return;
-    }
-    if (type === 'dislike') {
-      setSelectedMsgId(msgId);
-      setShowModal(true);
-    }
-  };
+  // Fetch chat history when session changes
+  useEffect(() => {
+    if (!currentSessionId) return;
 
-  const handleSubmitFeedback = async (remark) => {
-    try {
-      // eslint-disable-next-line no-alert
-      alert(`Submitting feedback for message ${selectedMsgId}: ${remark}`);
+    const fetchChatHistory = async () => {
+      try {
+        // Parse the user object from localStorage
+        const userData = JSON.parse(localStorage.getItem('user') || '{}');
+        const username = userData.username;
+        const backendToken = userData.backendToken;
+        const baseUrl = process.env.REACT_APP_API_BASE_URL;
 
-      await new Promise((resolve) => setTimeout(resolve, 500));
+        if (!backendToken || !username || !baseUrl) {
+          console.error(
+            'Missing token, username, or base URL in localStorage/env'
+          );
+          console.log('userData:', userData);
+          return;
+        }
 
-      setFeedback((prev) => ({
-        ...prev,
-        [selectedMsgId]: 'dislike',
-      }));
+        // Correct endpoint → replace “email” with actual email from username
+        const res = await fetch(`${baseUrl}/api/chat/${username}/view-chat`, {
+          headers: {
+            Authorization: `Bearer ${backendToken}`,
+            'Content-Type': 'application/json',
+          },
+        });
 
-      setShowModal(false);
-    } catch {
-      // eslint-disable-next-line no-alert
-      alert('Failed to submit feedback. Please try again.');
-    }
-  };
+        if (!res.ok)
+          throw new Error(`Failed to fetch chat history: ${res.status}`);
+        const data = await res.json();
 
+        const sessionData = data?.sessions?.[currentSessionId] || [];
+        const formattedMessages = [];
+
+        sessionData.forEach((item) => {
+          // User message
+          formattedMessages.push({
+            id: `${item.MESSAGE_ID}-user`,
+            type: 'user',
+            text: item.QUERY_TEXT,
+            time: `${item.QUERY_DATE} ${item.QUERY_TIME}`,
+          });
+
+          // Bot message
+          formattedMessages.push({
+            id: `${item.MESSAGE_ID}-bot`,
+            type: 'bot',
+            text: item.BOT_RESPONSE,
+            sources: item.SOURCES || [],
+            followups: item.FOLLOW_UPS || [],
+            images: Array.isArray(item.IMAGES)
+              ? item.IMAGES
+              : item.IMAGES
+                ? [item.IMAGES]
+                : [],
+            time: item.QUERY_TIME,
+          });
+        });
+
+        setMessages(formattedMessages);
+      } catch (err) {
+        console.error('Error fetching chat history:', err);
+      }
+    };
+
+    fetchChatHistory();
+  }, [currentSessionId]);
+
+  // Auto-scroll to bottom
   useEffect(() => {
     if (containerRef.current) {
       containerRef.current.scrollTo({
@@ -61,50 +93,50 @@ export default function ChatBox({ messages }) {
     }
   }, [messages]);
 
+  // Handle feedback
+  const handleFeedback = (msgId, type) => {
+    if (type === 'like') {
+      setFeedback((prev) => ({
+        ...prev,
+        [msgId]: prev[msgId] === 'like' ? null : 'like',
+      }));
+    } else if (type === 'dislike') {
+      setSelectedMsgId(msgId);
+      setShowModal(true);
+    }
+  };
+
+  const handleSubmitFeedback = async (remark) => {
+    try {
+      alert(`Submitting feedback for message ${selectedMsgId}: ${remark}`);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      setFeedback((prev) => ({ ...prev, [selectedMsgId]: 'dislike' }));
+      setShowModal(false);
+    } catch {
+      alert('Failed to submit feedback. Please try again.');
+    }
+  };
+
   return (
     <>
       <div className="chat-box" ref={containerRef}>
-        {messages.map((msg, idx) => {
-          if (msg.type === 'user') {
-            return (
-              <div className="message-row user" key={`user-${idx}`}>
-                <img
-                  alt="User Avatar"
-                  className="avatar user-avatar"
-                  src={UserImage}
-                />
-                <div>
-                  <div className="message-bubble user-bubble">
-                    {msg.text && <div className="message-text">{msg.text}</div>}
-                    {msg.file && (
-                      <div className="message-file">
-                        {msg.file.type?.startsWith('image/') ? (
-                          <img
-                            alt="Uploaded"
-                            src={URL.createObjectURL(msg.file)}
-                          />
-                        ) : (
-                          <a
-                            download={msg.file.name}
-                            href={URL.createObjectURL(msg.file)}
-                            rel="noopener noreferrer"
-                            target="_blank"
-                          >
-                            {msg.file.name}
-                          </a>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  <div className="message-time">{msg.time}</div>
+        {messages.map((msg) =>
+          msg.type === 'user' ? (
+            <div className="message-row user" key={msg.id}>
+              <img
+                alt="User Avatar"
+                className="avatar user-avatar"
+                src={UserImage}
+              />
+              <div>
+                <div className="message-bubble user-bubble">
+                  <div className="message-text">{msg.text}</div>
                 </div>
+                <div className="message-time">{msg.time}</div>
               </div>
-            );
-          }
-
-          const key = msg.id ?? `bot-${idx}`;
-          return (
-            <div className="message-row bot" key={key}>
+            </div>
+          ) : (
+            <div className="message-row bot" key={msg.id}>
               <img
                 alt="Bot Avatar"
                 className="avatar bot-avatar"
@@ -119,48 +151,58 @@ export default function ChatBox({ messages }) {
                     <p>Here is the response</p>
                     <p>{msg.text}</p>
 
-                    {msg.source && (
-                      <p className="source">
-                        Source:{' '}
-                        {msg.source.startsWith('http') ? (
-                          <a
-                            href={msg.source}
-                            rel="noopener noreferrer"
-                            target="_blank"
-                          >
-                            {msg.source}
-                          </a>
-                        ) : (
-                          <span>{msg.source}</span>
-                        )}
-                      </p>
+                    {msg.sources?.length > 0 && (
+                      <div className="source">
+                        <p>Source:</p>
+                        <ul>
+                          {msg.sources.map((src, i) => (
+                            <li key={i}>
+                              <a
+                                href={src.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                {src.name || src.url}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     )}
 
-                    {msg.followups && msg.followups.length > 0 && (
+                    {msg.followups?.length > 0 && (
                       <>
                         <p className="follow-up-title">
                           Recommended Follow-ups:
                         </p>
-                        <ul>
+                        <ol>
                           {msg.followups.map((item, i) => (
                             <li key={i}>{item}</li>
                           ))}
-                        </ul>
+                        </ol>
                       </>
+                    )}
+
+                    {msg.images?.length > 0 && (
+                      <div className="bot-images">
+                        {msg.images.map((imgUrl, i) => (
+                          <img key={i} src={imgUrl} alt={`ChatImage-${i}`} />
+                        ))}
+                      </div>
                     )}
                   </div>
 
                   <div className="bubble-footer">
                     <div className="feedback-icons">
                       <AiOutlineLike
-                        className={`icon ${feedback[key] === 'like' ? 'active-like' : ''}`}
+                        className={`icon ${feedback[msg.id] === 'like' ? 'active-like' : ''}`}
                         size={18}
-                        onClick={() => handleFeedback(key, 'like')}
+                        onClick={() => handleFeedback(msg.id, 'like')}
                       />
                       <AiOutlineDislike
-                        className={`icon ${feedback[key] === 'dislike' ? 'active-dislike' : ''}`}
+                        className={`icon ${feedback[msg.id] === 'dislike' ? 'active-dislike' : ''}`}
                         size={18}
-                        onClick={() => handleFeedback(key, 'dislike')}
+                        onClick={() => handleFeedback(msg.id, 'dislike')}
                       />
                     </div>
                   </div>
@@ -168,8 +210,8 @@ export default function ChatBox({ messages }) {
                 <div className="message-time outside-time">{msg.time}</div>
               </div>
             </div>
-          );
-        })}
+          )
+        )}
       </div>
 
       <FeedbackModal
@@ -182,15 +224,5 @@ export default function ChatBox({ messages }) {
 }
 
 ChatBox.propTypes = {
-  messages: PropTypes.arrayOf(
-    PropTypes.shape({
-      type: PropTypes.string.isRequired,
-      text: PropTypes.string,
-      file: PropTypes.object,
-      time: PropTypes.string,
-      id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-      source: PropTypes.string,
-      followups: PropTypes.arrayOf(PropTypes.string),
-    })
-  ).isRequired,
+  currentSessionId: PropTypes.string,
 };

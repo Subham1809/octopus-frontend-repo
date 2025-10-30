@@ -5,9 +5,9 @@ import KuokWhiteLogo from '../../assets/KuokWhiteLogo.png';
 import UserInfo from '../userInfo/UserInfo.jsx';
 // import Chatbot from '../chatbot/Chatbot.jsx';
 import Chatbot from '../../pages/chatbot/chatbot.jsx';
-import UserManagement from '../userManagement/UserManagement.jsx';
-import BotConfiguration from '../botConfiguration/BotConfiguration.jsx';
-import SharePointConfiguration from '../sharePointConfig/SharePointConfiguration.jsx';
+import UserManagement from '../../pages/userManagement/UserManagement.jsx';
+import BotConfiguration from '../../pages/botConfiguration/BotConfiguration.jsx';
+import SharePointConfiguration from '../../pages/sharePointConfig/SharePointConfiguration.jsx';
 import { getUser } from '../../utils/auth.js';
 import './Navbar.css';
 

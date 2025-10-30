@@ -11,6 +11,7 @@
   align-items: flex-start; /* align from top */
   gap: 8px;
   flex-wrap: wrap;
+  margin-right: 0; /* pushes the toggle to the right */
 }
 
 .filter-block {
@@ -178,17 +179,33 @@
 
 .filter-header {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-start; /* <- was flex-end */
   align-items: center;
   border-bottom: 1px solid #ddd;
   padding-bottom: 5px;
+  gap: 16px;
+  min-height: 60px;
 }
 
+/* This guarantees the toggle sits at the far right even if the left side is empty */
 .filter-toggle {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 14px;
+  margin-left: auto; /* <- key line */
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px; /* adds proper space between checkbox and text */
+  cursor: pointer;
+}
+
+.checkbox-text {
+  font-size: 14px;
+  color: #333;
 }
 
 /* Toggle switch */

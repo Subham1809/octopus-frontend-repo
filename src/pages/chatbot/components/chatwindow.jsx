@@ -15,6 +15,7 @@ export default function ChatWindow() {
   const [temporarySession, setTemporarySession] = useState(null); // Scratchpad session
   const [currentSessionId, setCurrentSessionId] = useState(null);
   const [chatStarted, setChatStarted] = useState(false);
+  const [activeFilters, setActiveFilters] = useState({});
 
   /**
    * Toggle sidebar open/close
@@ -31,6 +32,14 @@ export default function ChatWindow() {
     setCurrentSessionId(null);
     setChatStarted(false);
     setTemporarySession(null); // Remove temporary session
+
+    // Reset filters to default
+    setActiveFilters({
+      businessUnit: '',
+      fleet: '',
+      vessel: '',
+      documentType: '',
+    });
   };
 
   /**
@@ -142,7 +151,7 @@ export default function ChatWindow() {
    */
   const handleTemporaryChatToggle = (enabled) => {
     if (enabled) {
-      // ✅ Start a fresh temporary chat
+      // Start a fresh temporary chat
       setTemporarySession({
         id: 'TEMP',
         title: 'Temporary Chat',
@@ -170,15 +179,19 @@ export default function ChatWindow() {
         setCurrentSessionId={setCurrentSessionId}
         startNewChat={startNewChat}
         toggleSidebar={toggleSidebar}
+        setActiveFilters={setActiveFilters}
       />
       <ChatArea
         addMessageToSession={addMessageToSession}
         chatStarted={chatStarted}
         createSessionFromMessage={createSessionFromMessage}
+        currentSessionId={currentSessionId}
         currentSession={currentSession}
         handleTemporaryChatToggle={handleTemporaryChatToggle}
         setChatStarted={setChatStarted}
         setCurrentSessionId={setCurrentSessionId}
+        activeFilters={activeFilters}
+        setActiveFilters={setActiveFilters}
       />
     </div>
   );
