@@ -84,7 +84,6 @@ const UserInfo = ({ showWelcome, avatarPosition }) => {
             <div className="user-info-dropdown-text">
               <span className="user-info-dropdown-name">{userData.name}</span>
               <span className="user-info-dropdown-email">{userData.email}</span>
-              {/* <span className="user-info-dropdown-role">{userData.role}</span> */}
             </div>
           </div>
           <button className="user-info-logout" onClick={handleLogout}>
@@ -98,7 +97,7 @@ const UserInfo = ({ showWelcome, avatarPosition }) => {
 
   return (
     <div className={`user-info-wrapper ${avatarPosition}`} ref={avatarRef}>
-      <div className={`user-info-text ${avatarPosition}`}>
+      <div className={`user-info-text`}>
         {showWelcome && <span className="user-info-welcome">Welcome Back</span>}
         <span className="user-info-name">{userData.name}</span>
       </div>

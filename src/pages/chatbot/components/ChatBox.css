@@ -142,3 +142,142 @@
 .user {
   flex-direction: row-reverse;
 }
+
+/* ===================== Loader (Shimmer / Thinking Dots) ===================== */
+.chat-loader {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 50px;
+  height: 100%;
+  gap: 6px;
+}
+
+.chat-loader .dot {
+  width: 10px;
+  height: 10px;
+  background-color: #666;
+  border-radius: 50%;
+  animation: pulse 1.4s infinite ease-in-out;
+}
+
+.chat-loader .dot:nth-child(1) {
+  animation-delay: 0s;
+}
+.chat-loader .dot:nth-child(2) {
+  animation-delay: 0.2s;
+}
+.chat-loader .dot:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes pulse {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.8);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+/* ===================== Smooth Fade-In for Messages ===================== */
+.fade-in {
+  animation: fadeIn 0.4s ease-in;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ===================== Empty and Error States ===================== */
+.chat-empty,
+.chat-error {
+  text-align: center;
+  color: #888;
+  margin-top: 50px;
+  font-size: 14px;
+}
+.chat-error {
+  color: #e63946;
+}
+/* ===================== User Detail Form ===================== */
+.user-detail-form {
+  background-color: #fafafa;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 16px;
+  margin: 16px;
+  font-family: Arial, sans-serif;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+}
+
+.user-detail-form h3 {
+  margin-top: 0;
+  margin-bottom: 12px;
+  font-size: 16px;
+  font-weight: bold;
+  color: #002d72;
+}
+
+.user-detail-form .form-group {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 12px;
+}
+
+.user-detail-form label {
+  font-weight: 600;
+  font-size: 14px;
+  margin-bottom: 4px;
+  color: #333;
+}
+
+.user-detail-form input {
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.user-detail-form input:focus {
+  border-color: #006eff;
+}
+
+.user-detail-form button {
+  padding: 8px 16px;
+  background-color: #006eff;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s ease-in-out;
+}
+
+.user-detail-form button:hover:not(:disabled) {
+  background-color: #0057cc;
+}
+
+.user-detail-form button:disabled {
+  background-color: #a0a0a0;
+  cursor: not-allowed;
+}
+
+.error-text {
+  color: #e63946;
+  font-size: 13px;
+  margin-top: 4px;
+}

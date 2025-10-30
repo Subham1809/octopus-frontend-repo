@@ -10,7 +10,7 @@ import EditUser from './EditUser.jsx';
 import { ReactComponent as DeleteIcon } from '../../../assets/DeleteIcon.svg';
 import { ReactComponent as EditIcon } from '../../../assets/EditIcon.svg';
 import { ReactComponent as ViewIcon } from '../../../assets/ViewIcon.svg';
-import Toast from '../../toast/Toast.jsx';
+import Toast from '../../../components/toast/Toast.jsx';
 
 const UserTable = ({
   users,
@@ -77,59 +77,69 @@ const UserTable = ({
           </tr>
         </thead>
         <tbody>
-          {users.map((user, idx) => (
-            <tr key={user.id} className={idx % 2 === 0 ? 'alt-row' : ''}>
-              <td>
-                <Form.Check
-                  type="checkbox"
-                  checked={selectedUsers.includes(user.id)}
-                  onChange={() => toggleUserSelect(user.id)}
-                />
-              </td>
-              <td className="d-flex align-items-center">
-                <img
-                  src={user.avatar}
-                  alt={user.name}
-                  className="userManagement_UserTable_Avatar"
-                />
-                <span className="ms-2">{user.name}</span>
-              </td>
-              <td>{user.role}</td>
-              <td>{user.business.join(' / ')}</td>
-              <td>
-                <div
-                  className={`status-pill ${
-                    user.status === 'Active' ? 'active' : 'inactive'
-                  }`}
-                >
-                  <span className="status-dot" />
-                  {user.status}
-                </div>
-              </td>
-              <td className="action-icons">
-                <button
-                  onClick={() => handleDeleteClick(user)}
-                  aria-label="Delete user"
-                >
-                  <DeleteIcon className="delete-icon" />
-                </button>
+          {Array.isArray(users) &&
+            users.map((user, idx) => (
+              <tr key={user.id} className={idx % 2 === 0 ? 'alt-row' : ''}>
+                <td>
+                  <Form.Check
+                    type="checkbox"
+                    checked={selectedUsers.includes(user.id)}
+                    onChange={() => toggleUserSelect(user.id)}
+                  />
+                </td>
+                <td className="d-flex align-items-center">
+                  <img
+                    src={user.avatar || '/default-avatar.png'}
+                    alt={user.name}
+                    className="userManagement_UserTable_Avatar"
+                  />
+                  <span className="ms-2">{user.name}</span>
+                </td>
+                <td>{user.role}</td>
 
-                <button
-                  onClick={() => {
-                    setUserToEdit(user); // store current row user
-                    setShowEditUserModal(true);
-                  }}
-                  aria-label="Edit user"
-                >
-                  <EditIcon className="edit-icon" />
-                </button>
+                {/* handle nested business unit structure */}
+                <td>
+                  {(user.userBusinessUnits || [])
+                    .map((bu) => bu.sharepointConfig?.name)
+                    .filter(Boolean)
+                    .join(' / ') || '-'}
+                </td>
 
-                <button aria-label="View user">
-                  <ViewIcon className="view-icon" />
-                </button>
-              </td>
-            </tr>
-          ))}
+                <td>
+                  <div
+                    className={`status-pill ${
+                      user.status?.toLowerCase() === 'active'
+                        ? 'active'
+                        : 'inactive'
+                    }`}
+                  >
+                    <span className="status-dot" />
+                    {user.status}
+                  </div>
+                </td>
+
+                <td className="action-icons">
+                  <button
+                    onClick={() => handleDeleteClick(user)}
+                    aria-label="Delete user"
+                  >
+                    <DeleteIcon className="delete-icon" />
+                  </button>
+                  <button
+                    onClick={() => {
+                      setUserToEdit(user);
+                      setShowEditUserModal(true);
+                    }}
+                    aria-label="Edit user"
+                  >
+                    <EditIcon className="edit-icon" />
+                  </button>
+                  <button aria-label="View user">
+                    <ViewIcon className="view-icon" />
+                  </button>
+                </td>
+              </tr>
+            ))}
         </tbody>
       </Table>
 

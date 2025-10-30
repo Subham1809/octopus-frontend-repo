@@ -1,8 +1,8 @@
 import PropTypes from 'prop-types';
 import React, { useEffect, useState } from 'react';
 import { Modal, Button, Form, Row, Col } from 'react-bootstrap';
-// import './EditUser.css';
 import { MdDelete } from 'react-icons/md';
+import Toast from '../../../components/toast/Toast';
 
 const EditUser = ({ show, onClose, onSubmit, user }) => {
   const [formData, setFormData] = useState({
@@ -15,6 +15,21 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
     vessel: '',
     docType: '',
   });
+
+  const [assignedPaths, setAssignedPaths] = useState([]);
+  const [removedPaths, setRemovedPaths] = useState([]);
+
+  const [toast, setToast] = useState({
+    show: false,
+    message: '',
+    type: 'info',
+    duration: 3000,
+  });
+
+  const showToast = (message, type = 'info', duration = 3000) => {
+    setToast({ show: true, message, type, duration });
+  };
+
   useEffect(() => {
     if (user) {
       setFormData({
@@ -22,56 +37,16 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
         email: user.email || '',
         role: user.role || '',
         status: user.status || '',
-        businessUnit: '', // always reset, no preselect
+        businessUnit: '',
         fleet: '',
         vessel: '',
         docType: '',
       });
+
+      // Preload assigned paths if provided by backend
+      setAssignedPaths(user.paths || []);
     }
   }, [user]);
-
-  const [assignedPaths, setAssignedPaths] = useState([
-    {
-      id: '1758194675432-yfqh18',
-      businessUnit: 'PCL',
-      fleet: 'Fleet 1',
-      vessel: 'Vessel 1',
-      docType: 'Technical',
-      label: 'PCL / Fleet 1 / Vessel 1 / Technical',
-    },
-    {
-      id: '1758194690169-lmkafr',
-      businessUnit: 'POSH',
-      fleet: 'Fleet A',
-      vessel: 'Vessel Y',
-      docType: 'Operational',
-      label: 'POSH / Fleet A / Vessel Y / Operational',
-    },
-    {
-      id: '1758194723123-xpqt7n',
-      businessUnit: 'PCL',
-      fleet: 'Fleet 2',
-      vessel: 'Vessel 3',
-      docType: 'Technical',
-      label: 'PCL / Fleet 2 / Vessel 3 / Technical',
-    },
-    {
-      id: '1758194745890-mnjk12',
-      businessUnit: 'POSH',
-      fleet: 'Fleet A',
-      vessel: 'Vessel X',
-      docType: 'Operational',
-      label: 'POSH / Fleet A / Vessel X / Operational',
-    },
-    {
-      id: '1758194768543-hgty56',
-      businessUnit: 'PCL',
-      fleet: 'Fleet 1',
-      vessel: 'Vessel 2',
-      docType: 'Technical',
-      label: 'PCL / Fleet 1 / Vessel 2 / Technical',
-    },
-  ]);
 
   const businessUnits = {
     PCL: {
@@ -89,11 +64,16 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
 
   const docTypes = ['Technical', 'Operational'];
 
+  const sharepointIDs = {
+    PCL: '26728e0b-f1ce-46dc-b23d-50e5834a538e',
+    POSH: '1a7b2f36-4c0c-4bc2-a70a-6d82a58b923a',
+  };
+
   const handleChange = (e) => {
     const { id, value } = e.target;
 
     switch (id) {
-      case 'businessUnit': {
+      case 'businessUnit':
         setFormData((prev) => ({
           ...prev,
           businessUnit: value,
@@ -102,8 +82,7 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
           docType: '',
         }));
         break;
-      }
-      case 'fleet': {
+      case 'fleet':
         setFormData((prev) => ({
           ...prev,
           fleet: value,
@@ -111,62 +90,46 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
           docType: '',
         }));
         break;
-      }
-      case 'vessel': {
+      case 'vessel':
         setFormData((prev) => ({
           ...prev,
           vessel: value,
           docType: '',
         }));
         break;
-      }
-      default: {
+      default:
         setFormData((prev) => ({ ...prev, [id]: value }));
-      }
     }
   };
 
   const handleAddPath = () => {
     const { businessUnit, fleet, vessel, docType } = formData;
-
-    // Only Business Unit is mandatory
     if (!businessUnit) {
-      alert('Please select Business Unit before adding.');
+      showToast('Please select Business Unit before adding.', 'error');
       return;
     }
 
-    // Build label dynamically based on what is selected
-    const parts = [businessUnit];
-    if (fleet) {
-      parts.push(fleet);
-    }
-    if (vessel) {
-      parts.push(vessel);
-    }
-    if (docType) {
-      parts.push(docType);
-    }
+    const parts = [];
+    if (fleet) parts.push(fleet);
+    if (vessel) parts.push(vessel);
+    if (docType) parts.push(docType);
 
-    const label = parts.join(' / ');
+    const path = parts.length > 0 ? parts.join('/') : '';
+    const label = [businessUnit, ...parts].join(' / ');
 
-    // Prevent duplicates
     if (assignedPaths.some((p) => p.label === label)) {
+      showToast('This path is already assigned.', 'warning');
       return;
     }
 
-    setAssignedPaths((prev) => [
-      ...prev,
-      {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        businessUnit,
-        fleet,
-        vessel,
-        docType,
-        label,
-      },
-    ]);
+    const newPath = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      sharepointID: sharepointIDs[businessUnit],
+      path,
+      label,
+    };
 
-    // Reset all fields
+    setAssignedPaths((prev) => [...prev, newPath]);
     setFormData((prev) => ({
       ...prev,
       businessUnit: '',
@@ -174,37 +137,49 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
       vessel: '',
       docType: '',
     }));
+    showToast('Path added successfully.', 'success');
   };
 
   const handleRemovePath = (id) => {
+    const removed = assignedPaths.find((p) => p.id === id);
+    if (removed) setRemovedPaths((prev) => [...prev, removed]);
     setAssignedPaths((prev) => prev.filter((p) => p.id !== id));
+    showToast('Path removed.', 'info');
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const { name, email, role } = formData;
+    const { name, status } = formData;
 
-    if (!name || !email || !role) {
-      alert('Please fill in all required fields.');
+    if (!name || !status) {
+      showToast('Please fill in all required fields.', 'error');
       return;
     }
 
     const payload = {
       name,
-      email,
-      role,
-      assignments: assignedPaths.map(
-        ({ businessUnit, fleet, vessel, docType }) => ({
-          businessUnit,
-          fleet,
-          vessel,
-          docType,
-        })
-      ),
+      status,
+      removedPaths: removedPaths.map((p) => ({
+        sharepointID: p.sharepointID,
+        path: p.path,
+        itemId: p.itemId || '',
+        sharedId: p.sharedId || '',
+        userBuId: p.userBuId || '',
+      })),
+      addedPaths: assignedPaths.map((p) => ({
+        sharepointID: p.sharepointID,
+        path: p.path,
+      })),
     };
 
-    onSubmit?.(payload);
-    onClose();
+    try {
+      await onSubmit(payload);
+      showToast('User updated successfully.', 'success');
+      onClose();
+    } catch (error) {
+      console.error('Error updating user:', error);
+      showToast('Failed to update user.', 'error');
+    }
   };
 
   const availableFleets = formData.businessUnit
@@ -256,25 +231,20 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
                   placeholder="Enter Email ID"
                   type="email"
                   value={formData.email}
-                  onChange={handleChange}
+                  disabled
                 />
               </Form.Group>
             </Col>
             <Col md={3}>
               <Form.Group>
                 <Form.Label className="field-label">Role</Form.Label>
-                <Form.Select
-                  required
-                  className="kuok-select"
+                <Form.Control
+                  className="kuok-input"
                   id="role"
+                  type="text"
                   value={formData.role}
-                  onChange={handleChange}
-                >
-                  <option value="">Select</option>
-                  <option value="Super Admin">Super Admin</option>
-                  <option value="Business Admin">Business Admin</option>
-                  <option value="Bot User">Bot User</option>
-                </Form.Select>
+                  disabled
+                />
               </Form.Group>
             </Col>
             <Col md={3}>
@@ -289,7 +259,7 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
                 >
                   <option value="">Select</option>
                   <option value="Active">Active</option>
-                  <option value="Inactive">Inactive</option>A
+                  <option value="Inactive">Inactive</option>
                 </Form.Select>
               </Form.Group>
             </Col>
@@ -323,7 +293,7 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
                 <Form.Label className="field-label">Fleet</Form.Label>
                 <Form.Select
                   className="kuok-select"
-                  disabled={!formData.businessUnit} // enable only if BU is selected
+                  disabled={!formData.businessUnit}
                   id="fleet"
                   value={formData.fleet}
                   onChange={handleChange}
@@ -343,7 +313,7 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
                 <Form.Label className="field-label">Vessel</Form.Label>
                 <Form.Select
                   className="kuok-select"
-                  disabled={!formData.fleet} // enable only if Fleet is selected
+                  disabled={!formData.fleet}
                   id="vessel"
                   value={formData.vessel}
                   onChange={handleChange}
@@ -358,12 +328,12 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
               </Form.Group>
             </Col>
 
-            <Col md={3}>
+            <Col md={2}>
               <Form.Group>
                 <Form.Label className="field-label">Document Type</Form.Label>
                 <Form.Select
                   className="kuok-select"
-                  disabled={!formData.vessel} // enable only if Vessel is selected
+                  disabled={!formData.vessel}
                   id="docType"
                   value={formData.docType}
                   onChange={handleChange}
@@ -378,13 +348,12 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
               </Form.Group>
             </Col>
 
-            <Col className="d-flex align-items-end" md={1}>
+            <Col md={1} className="d-flex align-items-end">
               <Button
-                aria-label="Add assignment"
                 className="add-btn w-100"
                 type="button"
-                disabled={!formData.businessUnit} // ONLY BU required
                 onClick={handleAddPath}
+                disabled={!formData.businessUnit}
               >
                 +
               </Button>
@@ -395,7 +364,6 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
             <div className="mb-2">
               <h6 className="section-title">Assigned Paths</h6>
               <p className="total-count">Total: {assignedPaths.length}</p>
-
               <div className="assigned-paths-scroll">
                 <ul className="assigned-paths-list">
                   {assignedPaths.map((path, index) => (
@@ -404,7 +372,6 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
                         {index + 1}. {path.label}
                       </span>
                       <button
-                        aria-label="Remove assignment"
                         className="path-remove"
                         type="button"
                         onClick={() => handleRemovePath(path.id)}
@@ -432,6 +399,16 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
           </Button>
         </Modal.Footer>
       </Form>
+
+      {toast.show && (
+        <Toast
+          duration={toast.duration}
+          message={toast.message}
+          show={toast.show}
+          type={toast.type}
+          onClose={() => setToast({ ...toast, show: false })}
+        />
+      )}
     </Modal>
   );
 };
@@ -440,16 +417,7 @@ EditUser.propTypes = {
   show: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
   onSubmit: PropTypes.func,
-  user: PropTypes.shape({
-    name: PropTypes.string,
-    email: PropTypes.string,
-    role: PropTypes.string,
-    status: PropTypes.string,
-    business: PropTypes.string,
-    fleet: PropTypes.string,
-    vessel: PropTypes.string,
-    docType: PropTypes.string,
-  }),
+  user: PropTypes.object,
 };
 
 EditUser.defaultProps = {

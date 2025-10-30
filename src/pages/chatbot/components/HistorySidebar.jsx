@@ -1,59 +1,138 @@
-// ✅ External library imports
 import PropTypes from 'prop-types';
-import React, { useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { BiSolidSearchAlt2 } from 'react-icons/bi';
 import { FaRegEdit, FaTrashAlt } from 'react-icons/fa';
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import Modal from 'react-modal';
-
-// ✅ Local styles
 import './HistorySidebar.css';
 
-// ✅ Bind react-modal to root app element for accessibility
 Modal.setAppElement('#root');
 
-/**
- * HistorySidebar Component
- * ------------------------
- * A collapsible sidebar that displays past chat sessions,
- * provides search functionality, allows starting a new chat,
- * and supports deleting sessions with confirmation.
- */
 export default function HistorySidebar({
   isOpen = true,
   toggleSidebar = () => {},
   startNewChat = () => {},
-  chatSessions = [],
   setCurrentSessionId = () => {},
   currentSessionId = null,
-  deleteSession = () => {}, // 🆕 Prop: delete handler
+  setActiveFilters = () => {},
 }) {
-  // 🆕 State to manage delete confirmation modal
+  const [chatSessions, setChatSessions] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [sessionToDelete, setSessionToDelete] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
-  /**
-   * Open modal for a selected session
-   */
+  // Fetch chat sessions
+  useEffect(() => {
+    const fetchChatSessions = async () => {
+      try {
+        setLoading(true);
+        setLoadError('');
+
+        const userData = JSON.parse(localStorage.getItem('user') || '{}');
+        const username = userData.username;
+        const backendToken = userData.backendToken;
+        const baseUrl = process.env.REACT_APP_API_BASE_URL;
+
+        if (!backendToken || !username || !baseUrl) {
+          throw new Error('Missing token, username, or API base URL.');
+        }
+
+        const res = await fetch(
+          `${baseUrl}/api/chat/${encodeURIComponent(username)}/view-chat`,
+          {
+            headers: {
+              Authorization: `Bearer ${backendToken}`,
+              'Content-Type': 'application/json',
+            },
+          }
+        );
+
+        if (!res.ok)
+          throw new Error(`Failed to fetch sessions (status ${res.status})`);
+
+        const data = await res.json();
+        const sessionsObj = data?.sessions || {};
+
+        // 🔹 Transform into array
+        const sessions = Object.entries(sessionsObj).map(([id, messages]) => {
+          if (!Array.isArray(messages) || messages.length === 0) {
+            return { id, title: `Session ${id}`, messagesCount: 0, lastTs: 0 };
+          }
+
+          // Find the last valid filter
+          const lastMsgWithFilter = [...messages]
+            .reverse()
+            .find((m) => m?.FILTER && Object.values(m.FILTER).some(Boolean));
+
+          const sessionFilter = lastMsgWithFilter?.FILTER || {};
+
+          const firstUserMsg = messages.find(
+            (m) => m?.ROLE?.toLowerCase() === 'user' && m?.QUERY_TEXT
+          );
+
+          const rawTitle =
+            firstUserMsg?.QUERY_TEXT ||
+            messages[0]?.QUERY_TEXT ||
+            'Untitled chat';
+
+          const title =
+            rawTitle.length > 60
+              ? `${rawTitle.slice(0, 60).trim()}…`
+              : rawTitle;
+
+          const lastTs = Math.max(
+            0,
+            ...messages.map((m) => Number(m?._ts || 0))
+          );
+
+          return {
+            id,
+            title,
+            messagesCount: messages.length,
+            lastTs,
+            filter: sessionFilter, // Store correct filter
+            fullMessages: messages, // Save full messages
+          };
+        });
+
+        sessions.sort((a, b) => b.lastTs - a.lastTs);
+        setChatSessions(sessions);
+      } catch (err) {
+        console.error('[HistorySidebar] Error fetching sessions:', err);
+        setLoadError(err.message || 'Failed to fetch chat sessions.');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchChatSessions();
+  }, []);
+
+  // Filter by search
+  const filteredSessions = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    if (!term) return chatSessions;
+    return chatSessions.filter((s) => s.title.toLowerCase().includes(term));
+  }, [searchTerm, chatSessions]);
+
+  // Delete modal actions
   const openDeleteModal = (session) => {
     setSessionToDelete(session);
     setIsDeleteModalOpen(true);
   };
 
-  /**
-   * Confirm delete and close modal
-   */
   const handleConfirmDelete = () => {
     if (sessionToDelete) {
-      deleteSession(sessionToDelete.id);
+      setChatSessions((prev) =>
+        prev.filter((s) => s.id !== sessionToDelete.id)
+      );
     }
     setIsDeleteModalOpen(false);
     setSessionToDelete(null);
   };
 
-  /**
-   * Cancel delete and close modal
-   */
   const handleCancelDelete = () => {
     setIsDeleteModalOpen(false);
     setSessionToDelete(null);
@@ -61,7 +140,7 @@ export default function HistorySidebar({
 
   return (
     <div className={`sidebar ${isOpen ? 'open' : 'collapsed'}`}>
-      {/* 🔹 Sidebar Header */}
+      {/* Header */}
       <div className="sidebar-header">
         {isOpen && <span className="sidebar-title">History</span>}
         <button
@@ -73,10 +152,9 @@ export default function HistorySidebar({
         </button>
       </div>
 
-      {/* 🔹 Sidebar Content */}
       {isOpen && (
         <>
-          {/* ➕ New Chat Button */}
+          {/* New Chat Button */}
           <div className="historySidebar_NewChatContainer">
             <button
               className="historySidebar_NewChatSessionIcon"
@@ -88,7 +166,7 @@ export default function HistorySidebar({
             </button>
           </div>
 
-          {/* 🔍 Search Input */}
+          {/* Search */}
           <div className="historySidebar_SearchContainer">
             <BiSolidSearchAlt2 className="historySidebar_SearchContainer_SearchIcon" />
             <input
@@ -96,41 +174,78 @@ export default function HistorySidebar({
               className="search-input"
               placeholder="Search"
               type="text"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
 
-          {/* 📝 Chat Session List */}
-          <ul className="historySidebar_ChatListContainer">
-            {chatSessions.map((session) => (
-              <li
-                className={`historySidebar_ChatListItem ${
-                  session.id === currentSessionId ? 'active' : ''
-                }`}
-                key={session.id}
-              >
-                <div className="historySidebar_ChatListItemContent">
-                  <button
-                    className="historySidebar_ChatListContainer-button"
-                    title={session.title || `Chat ${session.id}`}
-                    onClick={() => setCurrentSessionId(session.id)}
-                  >
-                    {session.title ||
-                      `Chat ${new Date(session.id).toLocaleString()}`}
-                  </button>
+          {/* Status */}
+          {loading && (
+            <div className="historySidebar_LoaderWrapper">
+              <div className="historySidebar_Loader" />
+              <p className="historySidebar_LoaderText">Loading sessions…</p>
+            </div>
+          )}
 
-                  <FaTrashAlt
-                    className="historySidebar_DeleteIcon"
-                    title="Delete chat"
-                    onClick={() => openDeleteModal(session)}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
+          {!loading && loadError && (
+            <div className="historySidebar_Status error">{loadError}</div>
+          )}
+
+          {/* Session List */}
+          {!loading && !loadError && (
+            <ul className="historySidebar_ChatListContainer">
+              {filteredSessions.length === 0 && (
+                <li className="historySidebar_Empty">No sessions found.</li>
+              )}
+              {filteredSessions.map((session) => (
+                <li
+                  key={session.id}
+                  className={`historySidebar_ChatListItem ${
+                    session.id === currentSessionId ? 'active' : ''
+                  }`}
+                >
+                  <div className="historySidebar_ChatListItemContent">
+                    <button
+                      className="historySidebar_ChatListContainer-button"
+                      title={session.title}
+                      onClick={() => {
+                        setCurrentSessionId(String(session.id));
+
+                        // Safely apply last known filter
+                        if (
+                          session.filter &&
+                          Object.values(session.filter).some(Boolean)
+                        ) {
+                          setActiveFilters(session.filter);
+                        } else {
+                          setActiveFilters({
+                            businessUnit: '',
+                            fleet: '',
+                            vessel: '',
+                            documentType: '',
+                          });
+                        }
+                      }}
+                    >
+                      <div className="historySidebar_ChatTitle">
+                        {session.title}
+                      </div>
+                    </button>
+
+                    <FaTrashAlt
+                      className="historySidebar_DeleteIcon"
+                      title="Delete chat"
+                      onClick={() => openDeleteModal(session)}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </>
       )}
 
-      {/* 🆕 Delete Confirmation Modal */}
+      {/* Delete Modal */}
       <Modal
         className="deleteModal"
         isOpen={isDeleteModalOpen}
@@ -155,18 +270,11 @@ export default function HistorySidebar({
   );
 }
 
-// ✅ PropTypes
 HistorySidebar.propTypes = {
   isOpen: PropTypes.bool,
   toggleSidebar: PropTypes.func,
   startNewChat: PropTypes.func,
-  chatSessions: PropTypes.arrayOf(
-    PropTypes.shape({
-      id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
-      title: PropTypes.string,
-    })
-  ),
   setCurrentSessionId: PropTypes.func,
   currentSessionId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-  deleteSession: PropTypes.func, // 🆕 delete handler required
+  setActiveFilters: PropTypes.func,
 };

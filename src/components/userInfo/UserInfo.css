@@ -9,7 +9,7 @@
 }
 
 .user-info-wrapper.right {
-  flex-direction: row-reverse;
+  flex-direction: row;
 }
 
 /* Text container */
@@ -139,7 +139,6 @@
   margin-left: auto;
   /* Push button to the right */
 }
-
 
 .user-info-logout:hover {
   background: #f0f0f0;
