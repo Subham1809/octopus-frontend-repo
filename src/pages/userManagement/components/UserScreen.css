@@ -274,7 +274,7 @@
 
 .page-nav:disabled {
   border: 1px solid #ccc;
-  color: #ccc;
+  color: #6e6e6e;
   cursor: not-allowed;
   background: #f2f2f2;
 }

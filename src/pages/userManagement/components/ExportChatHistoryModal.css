@@ -22,33 +22,12 @@
 }
 
 /* Visible Input */
-.custom-date-input {
-  width: 100%;
-  padding: 10px 40px 10px 12px; /* leave space for calendar icon */
-  border-radius: 6px;
-  border: 1px solid #ddd;
-  background-color: #e7e7e7;
-  font-size: 14px;
-  color: #333;
-  cursor: pointer;
-}
 
 /* Remove focus outline/blue shadow */
 .custom-date-input:focus {
   outline: none !important;
   box-shadow: none !important;
   border: 1px solid #ddd;
-}
-
-/* Calendar icon */
-.calendar-icon {
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: #666;
-  font-size: 16px;
-  cursor: pointer;
 }
 
 /* Hidden actual date input */
