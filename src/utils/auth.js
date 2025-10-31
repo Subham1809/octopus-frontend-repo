@@ -43,20 +43,20 @@ export const removeUser = () => localStorage.removeItem('user');
 // check if the user is authenticated based on token existence and expiry
 export const isAuthenticated = () => {
   const user = getUser();
-  if (!user || !user.token) {
+  if (!user?.token) {
     return false;
   }
 
   try {
-    const { exp } = jwtDecode(user.token); // decode token to get expiry
-    const now = Math.floor(Date.now() / 1000); // get current time in seconds
+    const { exp } = jwtDecode(user.token);
+    const now = Math.floor(Date.now() / 1000);
     if (exp && exp < now) {
-      logout(); // automatically log out if token is expired
+      logout();
       return false;
     }
     return true;
   } catch {
-    logout(); // log out if token is invalid
+    logout();
     return false;
   }
 };
@@ -74,7 +74,7 @@ export const logout = () => {
     sessionStorage.setItem('explicitLogout', 'true');
 
     // dispatch a logout event for other tabs to handle
-    window.dispatchEvent(new Event('logout'));
+    globalThis.dispatchEvent(new Event('logout'));
   } catch (error) {
     console.error('Logout error:', error); // log any error during logout
   }

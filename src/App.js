@@ -11,7 +11,6 @@ import 'react-toastify/dist/ReactToastify.css';
 
 import Navbar from './components/navbar/Navbar.jsx';
 import Login from './pages/loginScreen/LoginScreen.jsx';
-
 import { isAuthenticated, getUser, logout } from './utils/auth.js';
 import './App.css';
 
@@ -22,8 +21,8 @@ function ProtectedRoute({ children, roles }) {
 
   useEffect(() => {
     const handleLogout = () => setAuthed(false); // update state on logout event
-    window.addEventListener('logout', handleLogout);
-    return () => window.removeEventListener('logout', handleLogout);
+    globalThis.addEventListener('logout', handleLogout);
+    return () => globalThis.removeEventListener('logout', handleLogout);
   }, []);
 
   if (!authed) {

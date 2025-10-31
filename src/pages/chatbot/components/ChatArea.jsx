@@ -61,12 +61,10 @@ export default function ChatArea({
     if (isTemporary) {
       createSessionFromMessage(safeText, userMsg, botMsg, true);
       setCurrentSessionId('TEMP');
+    } else if (currentSessionId) {
+      addMessageToSession(currentSessionId, userMsg, botMsg);
     } else {
-      if (currentSessionId) {
-        addMessageToSession(currentSessionId, userMsg, botMsg);
-      } else {
-        createSessionFromMessage(safeText, userMsg, botMsg, false);
-      }
+      createSessionFromMessage(safeText, userMsg, botMsg, false);
     }
 
     if (!chatStarted) {

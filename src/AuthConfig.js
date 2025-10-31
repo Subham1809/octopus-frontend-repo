@@ -5,8 +5,7 @@ import { LogLevel } from '@azure/msal-browser';
  * Define redirect URI for authentication callbacks
  * Falls back to localhost during development
  */
-const redirectUri =
-  process.env.REACT_APP_AZURE_REDIRECT_URI;
+const redirectUri = process.env.REACT_APP_AZURE_REDIRECT_URI;
 
 // MSAL configuration for authentication
 export const msalConfig = {

@@ -5,7 +5,6 @@ import './UserFilters.css';
 const UserFilters = ({ show, handleClose, handleApply, initialFilters }) => {
   const [filters, setFilters] = useState(initialFilters);
 
-  // Sync local filters whenever parent updates
   useEffect(() => {
     setFilters(initialFilters);
   }, [initialFilters]);
@@ -25,7 +24,7 @@ const UserFilters = ({ show, handleClose, handleApply, initialFilters }) => {
   };
 
   return (
-    <div aria-modal="true" className="filter-modal-overlay" role="dialog">
+    <dialog open className="filter-modal-overlay">
       <div className="filter-modal">
         {/* Header */}
         <div className="filter-header">
@@ -53,8 +52,9 @@ const UserFilters = ({ show, handleClose, handleApply, initialFilters }) => {
                 value="active"
                 onChange={handleChange}
               />
-              Active
+              <span>Active</span>
             </label>
+
             <label htmlFor="status-inactive">
               <input
                 checked={filters.status === 'inactive'}
@@ -64,7 +64,7 @@ const UserFilters = ({ show, handleClose, handleApply, initialFilters }) => {
                 value="inactive"
                 onChange={handleChange}
               />
-              Inactive
+              <span>Inactive</span>
             </label>
           </div>
         </div>
@@ -121,7 +121,7 @@ const UserFilters = ({ show, handleClose, handleApply, initialFilters }) => {
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 };
 

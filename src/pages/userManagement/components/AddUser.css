@@ -24,6 +24,7 @@
   font-weight: 600;
   font-size: 14px;
   color: #696c60;
+  margin-bottom: 4px;
 }
 
 .field-label {
@@ -42,7 +43,7 @@
   border: 1px solid #e5e7eb;
   box-shadow: none !important;
   background-color: #f7f7f7;
-  color: #959191;
+  color: #444444;
 }
 
 .kuok-input::placeholder {
@@ -135,12 +136,6 @@
 .assigned-path .path-remove:hover {
   background: #fff5f6;
   border-color: #d6002a;
-}
-
-.section-title {
-  font-size: 15px;
-  font-weight: 600;
-  margin-bottom: 4px;
 }
 
 .total-count {

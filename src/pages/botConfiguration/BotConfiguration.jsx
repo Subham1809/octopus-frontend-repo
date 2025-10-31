@@ -1,9 +1,7 @@
-import React from 'react'
+import React from 'react';
 
 const BotConfiguration = () => {
-  return (
-    <div>BotConfiguration</div>
-  )
-}
+  return <div>BotConfiguration</div>;
+};
 
-export default BotConfiguration
+export default BotConfiguration;

@@ -27,7 +27,6 @@
 .chat-wrapper {
   position: relative;
   margin-top: -2rem;
-  /* overlapping the navbar */
   z-index: 20;
   max-width: 1600px;
   width: 95%;
@@ -36,10 +35,7 @@
   background-color: white;
   border-radius: 12px;
   box-shadow: 0 0 12px rgba(0, 0, 0, 0.1);
-  /* prevent scroll and force it to fit within the screen */
-  /* height: calc(100vh - 100px); */
   min-height: 84.5vh;
-  /* adjust 100px based on navbar + padding */
   display: flex;
   flex-direction: column;
   overflow: hidden;

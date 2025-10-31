@@ -6,7 +6,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  z-index: 2000;
+  z-index: 999;
 }
 
 /* Modal */
@@ -73,13 +73,9 @@
   color: #676161; /* Updated */
 }
 
-/* Custom radio button */
-.filter-status-options input[type='radio'] {
-  accent-color: #e7e7e7; /* Custom selected radio color */
-}
-
 /* Custom radio buttons */
 .filter-status-options input[type='radio'] {
+  accent-color: #e7e7e7; /* Custom selected radio color */
   appearance: none; /* Remove default radio */
   -webkit-appearance: none;
   -moz-appearance: none;

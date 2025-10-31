@@ -150,7 +150,6 @@ const AddUser = ({ show, onClose }) => {
 
   const handleRemovePath = (id) => {
     setAssignedPaths((prev) => prev.filter((p) => p.id !== id));
-    // showToast('Path removed.', 'info');
   };
 
   const handleSaveUser = async (e) => {
