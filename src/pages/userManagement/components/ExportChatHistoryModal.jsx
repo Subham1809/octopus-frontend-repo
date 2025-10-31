@@ -39,10 +39,9 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
         {/* From Date */}
         <Form.Group className="mb-3">
           <Form.Label className="form-label-custom">From</Form.Label>
-          <div
-            className="custom-input-wrapper"
-            role="button"
-            tabIndex={0}
+          <button
+            type="button"
+            className="custom-input-wrapper-btn"
             onClick={() => fromDateRef.current.showPicker()}
             onKeyDown={(e) => handleKeyDown(e, fromDateRef)}
           >
@@ -52,14 +51,9 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
               placeholder="Select date"
               type="text"
               value={fromDate}
+              tabIndex={-1}
             />
-            <span
-              className="calendar-icon"
-              role="button"
-              tabIndex={0}
-              onClick={() => fromDateRef.current.showPicker()}
-              onKeyDown={(e) => handleKeyDown(e, fromDateRef)}
-            >
+            <span className="calendar-icon">
               <FaRegCalendarAlt />
             </span>
             <input
@@ -68,16 +62,15 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
               type="date"
               onChange={(e) => setFromDate(e.target.value)}
             />
-          </div>
+          </button>
         </Form.Group>
 
         {/* To Date */}
         <Form.Group className="mb-3">
           <Form.Label className="form-label-custom">To</Form.Label>
-          <div
-            className="custom-input-wrapper"
-            role="button"
-            tabIndex={0}
+          <button
+            type="button"
+            className="custom-input-wrapper-btn"
             onClick={() => toDateRef.current.showPicker()}
             onKeyDown={(e) => handleKeyDown(e, toDateRef)}
           >
@@ -87,14 +80,9 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
               placeholder="Select date"
               type="text"
               value={toDate}
+              tabIndex={-1}
             />
-            <span
-              className="calendar-icon"
-              role="button"
-              tabIndex={0}
-              onClick={() => toDateRef.current.showPicker()}
-              onKeyDown={(e) => handleKeyDown(e, toDateRef)}
-            >
+            <span className="calendar-icon">
               <FaRegCalendarAlt />
             </span>
             <input
@@ -103,7 +91,7 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
               type="date"
               onChange={(e) => setToDate(e.target.value)}
             />
-          </div>
+          </button>
         </Form.Group>
 
         {/* Footer Buttons */}

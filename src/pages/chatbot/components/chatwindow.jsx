@@ -146,26 +146,26 @@ export default function ChatWindow() {
       : chatSessions.find((s) => s.id === currentSessionId) || null;
 
   /**
-   * Handle toggle of temporary chat mode
-   * @param {boolean} enabled
+   * Start a fresh temporary chat
    */
-  const handleTemporaryChatToggle = (enabled) => {
-    if (enabled) {
-      // Start a fresh temporary chat
-      setTemporarySession({
-        id: 'TEMP',
-        title: 'Temporary Chat',
-        messages: [],
-        isTemporary: true,
-      });
-      setCurrentSessionId('TEMP');
-      setChatStarted(false);
-    } else {
-      // Clear the temporary chat completely
-      setTemporarySession(null);
-      setCurrentSessionId(null);
-      setChatStarted(false);
-    }
+  const startTemporaryChat = () => {
+    setTemporarySession({
+      id: 'TEMP',
+      title: 'Temporary Chat',
+      messages: [],
+      isTemporary: true,
+    });
+    setCurrentSessionId('TEMP');
+    setChatStarted(false);
+  };
+
+  /**
+   * Clear the temporary chat completely
+   */
+  const clearTemporaryChat = () => {
+    setTemporarySession(null);
+    setCurrentSessionId(null);
+    setChatStarted(false);
   };
 
   return (
@@ -188,7 +188,10 @@ export default function ChatWindow() {
         createSessionFromMessage={createSessionFromMessage}
         currentSession={currentSession}
         currentSessionId={currentSessionId}
-        handleTemporaryChatToggle={handleTemporaryChatToggle}
+        handleTemporaryChatToggle={{
+          startTemporaryChat,
+          clearTemporaryChat,
+        }}
         setActiveFilters={setActiveFilters}
         setChatStarted={setChatStarted}
         setCurrentSessionId={setCurrentSessionId}

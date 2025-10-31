@@ -31,7 +31,7 @@ const UserInfo = ({ showWelcome, avatarPosition }) => {
       localStorage.setItem('loggedOut', 'true'); // flag to prevent auto-login
       if (instance) {
         instance.logoutRedirect({
-          postLogoutRedirectUri: `${window.location.origin}/login`, // redirect to login screen
+          postLogoutRedirectUri: `${globalThis.location.origin}/login`, // redirect to login screen
         });
       }
     } catch (error) {
@@ -88,7 +88,7 @@ const UserInfo = ({ showWelcome, avatarPosition }) => {
           </div>
           <button className="user-info-logout" onClick={handleLogout}>
             <img alt="Logout" className="logout-icon" src={logoutIcon} />
-            Log Out
+            <span>Log Out</span>
           </button>
         </div>,
         document.body
@@ -101,17 +101,18 @@ const UserInfo = ({ showWelcome, avatarPosition }) => {
         {showWelcome && <span className="user-info-welcome">Welcome Back</span>}
         <span className="user-info-name">{userData.name}</span>
       </div>
-      <div
+      <button
+        type="button"
         className={`user-info-avatar ${isOpen ? 'open' : ''}`}
-        role="button"
-        style={{ backgroundImage: `url(${userData.avatar})` }}
-        tabIndex={0}
-        onClick={toggleDropdown}
-        onKeyDown={(e) => {
-          if (['Enter', ' '].includes(e.key)) {
-            toggleDropdown(); // toggle dropdown with keyboard
-          }
+        style={{
+          backgroundImage: `url(${userData.avatar})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+          border: 'none',
+          cursor: 'pointer',
         }}
+        onClick={toggleDropdown}
+        aria-label="Open user menu"
       />
       {dropdown} {/* render dropdown portal if open */}
     </div>

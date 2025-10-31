@@ -32,17 +32,21 @@ const formatSessionMessages = (sessionData = []) =>
       time: `${item.QUERY_DATE} ${item.QUERY_TIME}`,
     };
 
+    // ✅ Extracted nested ternary into an independent statement
+    let images = [];
+    if (Array.isArray(item.IMAGES)) {
+      images = item.IMAGES;
+    } else if (item.IMAGES) {
+      images = [item.IMAGES];
+    }
+
     const botMsg = {
       id: `${item.MESSAGE_ID}-bot`,
       type: 'bot',
       text: item.BOT_RESPONSE,
       sources: item.SOURCES || [],
       followups: item.FOLLOW_UPS || [],
-      images: Array.isArray(item.IMAGES)
-        ? item.IMAGES
-        : item.IMAGES
-          ? [item.IMAGES]
-          : [],
+      images,
       time: item.QUERY_TIME,
     };
 
@@ -173,8 +177,8 @@ export default function ChatBox({ currentSessionId }) {
                       <div className="source">
                         <p>Source:</p>
                         <ul>
-                          {msg.sources.map((src, i) => (
-                            <li key={i}>
+                          {msg.sources.map((src) => (
+                            <li key={src.url || src.name}>
                               <a
                                 href={src.url}
                                 rel="noopener noreferrer"
@@ -194,8 +198,8 @@ export default function ChatBox({ currentSessionId }) {
                           Recommended Follow-ups:
                         </p>
                         <ol>
-                          {msg.followups.map((item, i) => (
-                            <li key={i}>{item}</li>
+                          {msg.followups.map((item) => (
+                            <li key={item}>{item}</li>
                           ))}
                         </ol>
                       </>
@@ -203,8 +207,12 @@ export default function ChatBox({ currentSessionId }) {
 
                     {msg.images?.length > 0 && (
                       <div className="bot-images">
-                        {msg.images.map((imgUrl, i) => (
-                          <img alt={`ChatImage-${i}`} key={i} src={imgUrl} />
+                        {msg.images.map((imgUrl) => (
+                          <img
+                            alt={`ChatImage-${imgUrl}`}
+                            key={imgUrl}
+                            src={imgUrl}
+                          />
                         ))}
                       </div>
                     )}

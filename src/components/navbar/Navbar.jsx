@@ -3,7 +3,6 @@ import Tab from 'react-bootstrap/Tab';
 import Tabs from 'react-bootstrap/Tabs';
 
 import KuokWhiteLogo from '../../assets/KuokWhiteLogo.png';
-// import Chatbot from '../chatbot/Chatbot.jsx';
 import BotConfiguration from '../../pages/botConfiguration/BotConfiguration.jsx';
 import Chatbot from '../../pages/chatbot/chatbot.jsx';
 import SharePointConfiguration from '../../pages/sharePointConfig/SharePointConfiguration.jsx';

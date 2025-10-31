@@ -51,7 +51,7 @@ export default function InputBox({ onSend }) {
     ta.style.height = 'auto';
     ta.style.height = `${ta.scrollHeight}px`;
 
-    const cs = window.getComputedStyle(ta);
+    const cs = globalThis.getComputedStyle(ta);
     const lineHeight = Number.parseInt(cs.lineHeight, 10) || 20;
     const lines = Math.max(1, Math.floor(ta.scrollHeight / lineHeight));
 

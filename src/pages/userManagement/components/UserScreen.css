@@ -276,7 +276,7 @@
   border: 1px solid #ccc;
   color: #ccc;
   cursor: not-allowed;
-  background: #f9f9f9;
+  background: #f2f2f2;
 }
 
 .page-nav:not(:disabled):hover {
