@@ -13,19 +13,6 @@
   margin-top: 4rem !important;
 }
 
-/* NEW: Left toggle section - fixed width to prevent input shift */
-.chatWindow_leftToggleSection {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between; /* label top, switch bottom */
-  align-items: center;
-  flex: 0 0 72px; /* fixed width — prevents horizontal shifting when text changes */
-  box-sizing: border-box;
-  padding-top: 6px; /* matches input box vertical padding */
-  padding-bottom: 6px; /* matches input box vertical padding */
-  margin-right: 8px;
-}
-
 /* Keep label small and single-line to avoid wrapping */
 .chatWindow_toggleLabel {
   font-size: 11px;
