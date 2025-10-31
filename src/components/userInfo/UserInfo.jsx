@@ -97,7 +97,7 @@ const UserInfo = ({ showWelcome, avatarPosition }) => {
 
   return (
     <div className={`user-info-wrapper ${avatarPosition}`} ref={avatarRef}>
-      <div className={`user-info-text`}>
+      <div className="user-info-text">
         {showWelcome && <span className="user-info-welcome">Welcome Back</span>}
         <span className="user-info-name">{userData.name}</span>
       </div>

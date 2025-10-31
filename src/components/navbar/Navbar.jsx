@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import Tabs from 'react-bootstrap/Tabs';
 import Tab from 'react-bootstrap/Tab';
+import Tabs from 'react-bootstrap/Tabs';
+
 import KuokWhiteLogo from '../../assets/KuokWhiteLogo.png';
-import UserInfo from '../userInfo/UserInfo.jsx';
 // import Chatbot from '../chatbot/Chatbot.jsx';
-import Chatbot from '../../pages/chatbot/chatbot.jsx';
-import UserManagement from '../../pages/userManagement/UserManagement.jsx';
 import BotConfiguration from '../../pages/botConfiguration/BotConfiguration.jsx';
+import Chatbot from '../../pages/chatbot/chatbot.jsx';
 import SharePointConfiguration from '../../pages/sharePointConfig/SharePointConfiguration.jsx';
+import UserManagement from '../../pages/userManagement/UserManagement.jsx';
 import { getUser } from '../../utils/auth.js';
+import UserInfo from '../userInfo/UserInfo.jsx';
 import './Navbar.css';
 
 export default function Navbar() {
@@ -17,7 +18,9 @@ export default function Navbar() {
 
   useEffect(() => {
     const user = getUser();
-    if (user?.role) setUserRole(user.role.toLowerCase());
+    if (user?.role) {
+      setUserRole(user.role.toLowerCase());
+    }
   }, []);
 
   const isAdmin = userRole === 'business_admin' || userRole === 'super_admin';
@@ -35,10 +38,10 @@ export default function Navbar() {
           {isAdmin && (
             <div className="navbarInner_CenterDivTabsContainer">
               <Tabs
-                id="navbar-tabs"
                 activeKey={activeKey}
-                onSelect={(k) => setActiveKey(k)}
                 className="navbarTabs"
+                id="navbar-tabs"
+                onSelect={(k) => setActiveKey(k)}
               >
                 <Tab eventKey="chatbot" title="Chatbot" />
                 <Tab eventKey="userManagement" title="User Management" />
@@ -60,11 +63,18 @@ export default function Navbar() {
 
       {/* Render tab content separately */}
       <div className="navbar-content">
-        {activeKey === 'chatbot' && <Chatbot />}
-        {isAdmin && activeKey === 'userManagement' && <UserManagement />}
-        {isAdmin && activeKey === 'botConfig' && <BotConfiguration />}
-        {isAdmin && activeKey === 'sharepoint' && <SharePointConfiguration />}
-        {!isAdmin && <Chatbot />}
+        {isAdmin ? (
+          <>
+            {activeKey === 'chatbot' && <Chatbot />}
+            {activeKey === 'userManagement' && <UserManagement />}
+            {activeKey === 'botConfig' && <BotConfiguration />}
+            {activeKey === 'sharepoint' && userRole === 'super_admin' && (
+              <SharePointConfiguration />
+            )}
+          </>
+        ) : (
+          <Chatbot />
+        )}
       </div>
     </>
   );

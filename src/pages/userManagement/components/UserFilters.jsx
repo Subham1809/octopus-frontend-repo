@@ -25,16 +25,16 @@ const UserFilters = ({ show, handleClose, handleApply, initialFilters }) => {
   };
 
   return (
-    <div className="filter-modal-overlay" role="dialog" aria-modal="true">
+    <div aria-modal="true" className="filter-modal-overlay" role="dialog">
       <div className="filter-modal">
         {/* Header */}
         <div className="filter-header">
           <h4>Filter</h4>
           <button
-            type="button"
-            className="filter-close"
-            onClick={handleClose}
             aria-label="Close filter modal"
+            className="filter-close"
+            type="button"
+            onClick={handleClose}
           >
             ✕
           </button>
@@ -46,22 +46,22 @@ const UserFilters = ({ show, handleClose, handleApply, initialFilters }) => {
           <div className="filter-status-options">
             <label htmlFor="status-active">
               <input
-                id="status-active"
-                type="radio"
-                name="status"
-                value="active"
                 checked={filters.status === 'active'}
+                id="status-active"
+                name="status"
+                type="radio"
+                value="active"
                 onChange={handleChange}
               />
               Active
             </label>
             <label htmlFor="status-inactive">
               <input
-                id="status-inactive"
-                type="radio"
-                name="status"
-                value="inactive"
                 checked={filters.status === 'inactive'}
+                id="status-inactive"
+                name="status"
+                type="radio"
+                value="inactive"
                 onChange={handleChange}
               />
               Inactive
@@ -73,16 +73,16 @@ const UserFilters = ({ show, handleClose, handleApply, initialFilters }) => {
         <div className="filter-group">
           <label htmlFor="role">Role</label>
           <select
+            className="filter-select"
             id="role"
             name="role"
             value={filters.role}
             onChange={handleChange}
-            className="filter-select"
           >
             <option value="">Select</option>
-            <option value="Super Admin">Super Admin</option>
-            <option value="Business Admin">Business Admin</option>
-            <option value="Bot User">Bot User</option>
+            <option value="super_admin">Super Admin</option>
+            <option value="business_admin">Business Admin</option>
+            <option value="user">Bot User</option>
           </select>
         </div>
 
@@ -90,11 +90,11 @@ const UserFilters = ({ show, handleClose, handleApply, initialFilters }) => {
         <div className="filter-group">
           <label htmlFor="businessUnit">Business Unit</label>
           <select
+            className="filter-select"
             id="businessUnit"
             name="businessUnit"
             value={filters.businessUnit}
             onChange={handleChange}
-            className="filter-select"
           >
             <option value="">Select</option>
             <option value="POSH">POSH</option>
@@ -106,15 +106,15 @@ const UserFilters = ({ show, handleClose, handleApply, initialFilters }) => {
         {/* Footer */}
         <div className="filter-footer">
           <button
-            type="button"
             className="filter-btn-cancel"
+            type="button"
             onClick={handleClose}
           >
             Cancel
           </button>
           <button
-            type="button"
             className="filter-btn-apply"
+            type="button"
             onClick={applyFilters}
           >
             Apply

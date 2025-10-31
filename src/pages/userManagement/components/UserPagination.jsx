@@ -30,24 +30,24 @@ const UserPagination = ({ currentPage, totalPages, setCurrentPage }) => {
       ) {
         items.push(
           <button
+            aria-current={currentPage === i ? 'page' : undefined}
+            className={`page-link ${currentPage === i ? 'active' : ''}`}
             key={i}
             type="button"
-            className={`page-link ${currentPage === i ? 'active' : ''}`}
             onClick={() => setCurrentPage(i)}
-            aria-current={currentPage === i ? 'page' : undefined}
           >
             {i}
           </button>
         );
       } else if (i === 2 && currentPage > 3) {
         items.push(
-          <span key="start-ellipsis" className="ellipsis">
+          <span className="ellipsis" key="start-ellipsis">
             …
           </span>
         );
       } else if (i === totalPages - 1 && currentPage < totalPages - 2) {
         items.push(
-          <span key="end-ellipsis" className="ellipsis">
+          <span className="ellipsis" key="end-ellipsis">
             …
           </span>
         );
@@ -60,11 +60,11 @@ const UserPagination = ({ currentPage, totalPages, setCurrentPage }) => {
     <div className="pagination-wrapper">
       <div className="pagination-container">
         <button
-          type="button"
-          className="page-nav arrow-btn"
-          onClick={handlePrevious}
-          disabled={currentPage === 1}
           aria-label="Previous page"
+          className="page-nav arrow-btn"
+          disabled={currentPage === 1}
+          type="button"
+          onClick={handlePrevious}
         >
           <FaArrowLeft />
         </button>
@@ -72,11 +72,11 @@ const UserPagination = ({ currentPage, totalPages, setCurrentPage }) => {
         <div className="pagination-list">{renderPaginationItems()}</div>
 
         <button
-          type="button"
-          className="page-nav arrow-btn"
-          onClick={handleNext}
-          disabled={currentPage === totalPages}
           aria-label="Next page"
+          className="page-nav arrow-btn"
+          disabled={currentPage === totalPages}
+          type="button"
+          onClick={handleNext}
         >
           <FaArrowRight />
         </button>

@@ -27,11 +27,11 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
 
   return (
     <Modal
-      show={show}
-      onHide={handleClose}
       centered
       backdrop="static"
       keyboard={false}
+      show={show}
+      onHide={handleClose}
     >
       <Modal.Body>
         <h5 className="modal-title-custom">Export Chat history</h5>
@@ -47,11 +47,11 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
             onKeyDown={(e) => handleKeyDown(e, fromDateRef)}
           >
             <Form.Control
-              type="text"
               readOnly
-              value={fromDate}
-              placeholder="Select date"
               className="custom-date-input"
+              placeholder="Select date"
+              type="text"
+              value={fromDate}
             />
             <span
               className="calendar-icon"
@@ -63,9 +63,9 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
               <FaRegCalendarAlt />
             </span>
             <input
-              type="date"
-              ref={fromDateRef}
               className="hidden-date-input"
+              ref={fromDateRef}
+              type="date"
               onChange={(e) => setFromDate(e.target.value)}
             />
           </div>
@@ -82,11 +82,11 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
             onKeyDown={(e) => handleKeyDown(e, toDateRef)}
           >
             <Form.Control
-              type="text"
               readOnly
-              value={toDate}
-              placeholder="Select date"
               className="custom-date-input"
+              placeholder="Select date"
+              type="text"
+              value={toDate}
             />
             <span
               className="calendar-icon"
@@ -98,9 +98,9 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
               <FaRegCalendarAlt />
             </span>
             <input
-              type="date"
-              ref={toDateRef}
               className="hidden-date-input"
+              ref={toDateRef}
+              type="date"
               onChange={(e) => setToDate(e.target.value)}
             />
           </div>

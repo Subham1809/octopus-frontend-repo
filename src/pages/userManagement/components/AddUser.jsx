@@ -1,9 +1,11 @@
 import PropTypes from 'prop-types';
 import React, { useState } from 'react';
 import { Modal, Button, Form, Row, Col, Spinner } from 'react-bootstrap';
+import ReactDOM from 'react-dom';
 import './AddUser.css';
 import { MdDelete } from 'react-icons/md';
-import Toast from '../../../components/toast/Toast';
+
+import Toast from '../../../components/toast/Toast.jsx';
 
 const AddUser = ({ show, onClose }) => {
   const [formData, setFormData] = useState({
@@ -22,13 +24,13 @@ const AddUser = ({ show, onClose }) => {
   const [toast, setToast] = useState({
     show: false,
     message: '',
-    variant: 'success',
+    type: 'success',
   });
 
-  const showToast = (message, variant = 'success') => {
-    setToast({ show: true, message, variant });
+  const showToast = (message, type = 'success') => {
+    setToast({ show: true, message, type });
     setTimeout(
-      () => setToast({ show: false, message: '', variant: 'success' }),
+      () => setToast({ show: false, message: '', type: 'success' }),
       3000
     );
   };
@@ -53,7 +55,7 @@ const AddUser = ({ show, onClose }) => {
     const { id, value } = e.target;
 
     switch (id) {
-      case 'businessUnit':
+      case 'businessUnit': {
         setFormData((prev) => ({
           ...prev,
           businessUnit: value,
@@ -62,7 +64,8 @@ const AddUser = ({ show, onClose }) => {
           docType: '',
         }));
         break;
-      case 'fleet':
+      }
+      case 'fleet': {
         setFormData((prev) => ({
           ...prev,
           fleet: value,
@@ -70,15 +73,18 @@ const AddUser = ({ show, onClose }) => {
           docType: '',
         }));
         break;
-      case 'vessel':
+      }
+      case 'vessel': {
         setFormData((prev) => ({
           ...prev,
           vessel: value,
           docType: '',
         }));
         break;
-      default:
+      }
+      default: {
         setFormData((prev) => ({ ...prev, [id]: value }));
+      }
     }
   };
 
@@ -86,14 +92,20 @@ const AddUser = ({ show, onClose }) => {
     const { businessUnit, fleet, vessel, docType } = formData;
 
     if (!businessUnit) {
-      showToast('Please select Business Unit before adding.', 'danger');
+      showToast('Please select Business Unit before adding.', 'error');
       return;
     }
 
     const parts = [];
-    if (fleet) parts.push(fleet);
-    if (vessel) parts.push(vessel);
-    if (docType) parts.push(docType);
+    if (fleet) {
+      parts.push(fleet);
+    }
+    if (vessel) {
+      parts.push(vessel);
+    }
+    if (docType) {
+      parts.push(docType);
+    }
 
     // Label includes BU for display, but not in the path itself
     const labelParts = [businessUnit, ...parts];
@@ -138,7 +150,7 @@ const AddUser = ({ show, onClose }) => {
 
   const handleRemovePath = (id) => {
     setAssignedPaths((prev) => prev.filter((p) => p.id !== id));
-    showToast('Path removed.', 'info');
+    // showToast('Path removed.', 'info');
   };
 
   const handleSaveUser = async (e) => {
@@ -146,7 +158,7 @@ const AddUser = ({ show, onClose }) => {
     const { name, email, role } = formData;
 
     if (!name || !email || !role) {
-      showToast('Please fill in all required fields.', 'danger');
+      showToast('Please fill in all required fields.', 'error');
       return;
     }
 
@@ -183,7 +195,7 @@ const AddUser = ({ show, onClose }) => {
       showToast('User added successfully.', 'success');
     } catch (error) {
       console.error('Error adding user:', error);
-      showToast('Error saving user. Please try again.', 'danger');
+      showToast('Error saving user. Please try again.', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -191,7 +203,7 @@ const AddUser = ({ show, onClose }) => {
 
   const handleGrantPermissions = async () => {
     if (assignedPaths.length === 0) {
-      showToast('Please add at least one path before submitting.', 'danger');
+      showToast('Please add at least one path before submitting.', 'error');
       return;
     }
 
@@ -236,7 +248,7 @@ const AddUser = ({ show, onClose }) => {
       onClose();
     } catch (error) {
       console.error('Error granting permission:', error);
-      showToast('Error granting permission. Please try again.', 'danger');
+      showToast('Error granting permission. Please try again.', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -274,12 +286,12 @@ const AddUser = ({ show, onClose }) => {
                   <Form.Control
                     required
                     className="kuok-input"
+                    disabled={isUserSaved}
                     id="name"
                     placeholder="Enter Name"
                     type="text"
                     value={formData.name}
                     onChange={handleChange}
-                    disabled={isUserSaved}
                   />
                 </Form.Group>
               </Col>
@@ -289,12 +301,12 @@ const AddUser = ({ show, onClose }) => {
                   <Form.Control
                     required
                     className="kuok-input"
+                    disabled={isUserSaved}
                     id="email"
                     placeholder="Enter Email ID"
                     type="email"
                     value={formData.email}
                     onChange={handleChange}
-                    disabled={isUserSaved}
                   />
                 </Form.Group>
               </Col>
@@ -304,10 +316,10 @@ const AddUser = ({ show, onClose }) => {
                   <Form.Select
                     required
                     className="kuok-select"
+                    disabled={isUserSaved}
                     id="role"
                     value={formData.role}
                     onChange={handleChange}
-                    disabled={isUserSaved}
                   >
                     <option value="">Select</option>
                     <option value="super_admin">Super Admin</option>
@@ -412,8 +424,8 @@ const AddUser = ({ show, onClose }) => {
                     <Button
                       aria-label="Add assignment"
                       className="add-btn w-100"
-                      type="button"
                       disabled={!formData.businessUnit}
+                      type="button"
                       onClick={handleAddPath}
                     >
                       +
@@ -454,39 +466,39 @@ const AddUser = ({ show, onClose }) => {
           <Modal.Footer className="kuok-modal-footer">
             <Button
               className="btn-cancel"
+              disabled={isSaving}
               variant="outline-secondary"
               onClick={onClose}
-              disabled={isSaving}
             >
               Cancel
             </Button>
-            {!isUserSaved ? (
+            {isUserSaved ? (
               <Button
                 className="btn-primary-cta"
-                type="submit"
                 disabled={isSaving}
+                type="button"
+                onClick={handleGrantPermissions}
               >
                 {isSaving ? (
                   <>
-                    <Spinner size="sm" animation="border" /> Adding...
+                    <Spinner animation="border" size="sm" /> Submitting...
                   </>
                 ) : (
-                  'Add User'
+                  'Submit'
                 )}
               </Button>
             ) : (
               <Button
                 className="btn-primary-cta"
-                type="button"
                 disabled={isSaving}
-                onClick={handleGrantPermissions}
+                type="submit"
               >
                 {isSaving ? (
                   <>
-                    <Spinner size="sm" animation="border" /> Submitting...
+                    <Spinner animation="border" size="sm" /> Adding...
                   </>
                 ) : (
-                  'Submit'
+                  'Add User'
                 )}
               </Button>
             )}
@@ -495,15 +507,17 @@ const AddUser = ({ show, onClose }) => {
       </Modal>
 
       {/* Toast Notification */}
-      {toast.show && (
-        <Toast
-          message={toast.message}
-          type={toast.type}
-          duration={toast.duration}
-          show={toast.show}
-          onClose={() => setToast({ ...toast, show: false })}
-        />
-      )}
+      {toast.show &&
+        ReactDOM.createPortal(
+          <Toast
+            message={toast.message}
+            type={toast.type}
+            show={toast.show}
+            duration={toast.duration}
+            onClose={() => setToast({ ...toast, show: false })}
+          />,
+          document.body
+        )}
     </>
   );
 };

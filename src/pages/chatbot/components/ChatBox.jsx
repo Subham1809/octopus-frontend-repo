@@ -1,11 +1,55 @@
 // ChatBox.jsx
+
 import PropTypes from 'prop-types';
 import React, { useEffect, useRef, useState } from 'react';
 import { AiOutlineLike, AiOutlineDislike } from 'react-icons/ai';
+
 import FeedbackModal from './FeedbackModal.jsx';
 import BotAvatar from '../../../assets/BotAvatar.png';
 import UserImage from '../../../assets/UserImage.png';
 import './ChatBox.css';
+
+// --- Helper functions (moved to outer scope for unicorn/consistent-function-scoping) ---
+
+const getUserData = () => {
+  const userData = JSON.parse(localStorage.getItem('user') || '{}');
+  const { username, backendToken } = userData;
+  const baseUrl = process.env.REACT_APP_API_BASE_URL;
+
+  if (!username || !backendToken || !baseUrl) {
+    return null;
+  }
+
+  return { username, backendToken, baseUrl };
+};
+
+const formatSessionMessages = (sessionData = []) =>
+  sessionData.flatMap((item) => {
+    const userMsg = {
+      id: `${item.MESSAGE_ID}-user`,
+      type: 'user',
+      text: item.QUERY_TEXT,
+      time: `${item.QUERY_DATE} ${item.QUERY_TIME}`,
+    };
+
+    const botMsg = {
+      id: `${item.MESSAGE_ID}-bot`,
+      type: 'bot',
+      text: item.BOT_RESPONSE,
+      sources: item.SOURCES || [],
+      followups: item.FOLLOW_UPS || [],
+      images: Array.isArray(item.IMAGES)
+        ? item.IMAGES
+        : item.IMAGES
+          ? [item.IMAGES]
+          : [],
+      time: item.QUERY_TIME,
+    };
+
+    return [userMsg, botMsg];
+  });
+
+// --- Main Component ---
 
 export default function ChatBox({ currentSessionId }) {
   const [messages, setMessages] = useState([]);
@@ -16,25 +60,23 @@ export default function ChatBox({ currentSessionId }) {
 
   // Fetch chat history when session changes
   useEffect(() => {
-    if (!currentSessionId) return;
+    if (!currentSessionId) {
+      return;
+    }
 
     const fetchChatHistory = async () => {
+      const creds = getUserData();
+      if (!creds) {
+        // eslint-disable-next-line no-console
+        console.warn(
+          'Missing token, username, or base URL in localStorage/env'
+        );
+        return;
+      }
+
+      const { username, backendToken, baseUrl } = creds;
+
       try {
-        // Parse the user object from localStorage
-        const userData = JSON.parse(localStorage.getItem('user') || '{}');
-        const username = userData.username;
-        const backendToken = userData.backendToken;
-        const baseUrl = process.env.REACT_APP_API_BASE_URL;
-
-        if (!backendToken || !username || !baseUrl) {
-          console.error(
-            'Missing token, username, or base URL in localStorage/env'
-          );
-          console.log('userData:', userData);
-          return;
-        }
-
-        // Correct endpoint → replace “email” with actual email from username
         const res = await fetch(`${baseUrl}/api/chat/${username}/view-chat`, {
           headers: {
             Authorization: `Bearer ${backendToken}`,
@@ -42,41 +84,16 @@ export default function ChatBox({ currentSessionId }) {
           },
         });
 
-        if (!res.ok)
+        if (!res.ok) {
           throw new Error(`Failed to fetch chat history: ${res.status}`);
+        }
+
         const data = await res.json();
-
         const sessionData = data?.sessions?.[currentSessionId] || [];
-        const formattedMessages = [];
-
-        sessionData.forEach((item) => {
-          // User message
-          formattedMessages.push({
-            id: `${item.MESSAGE_ID}-user`,
-            type: 'user',
-            text: item.QUERY_TEXT,
-            time: `${item.QUERY_DATE} ${item.QUERY_TIME}`,
-          });
-
-          // Bot message
-          formattedMessages.push({
-            id: `${item.MESSAGE_ID}-bot`,
-            type: 'bot',
-            text: item.BOT_RESPONSE,
-            sources: item.SOURCES || [],
-            followups: item.FOLLOW_UPS || [],
-            images: Array.isArray(item.IMAGES)
-              ? item.IMAGES
-              : item.IMAGES
-                ? [item.IMAGES]
-                : [],
-            time: item.QUERY_TIME,
-          });
-        });
-
-        setMessages(formattedMessages);
-      } catch (err) {
-        console.error('Error fetching chat history:', err);
+        setMessages(formatSessionMessages(sessionData));
+      } catch (error) {
+        // eslint-disable-next-line no-console
+        console.error('Error fetching chat history:', error);
       }
     };
 
@@ -93,26 +110,27 @@ export default function ChatBox({ currentSessionId }) {
     }
   }, [messages]);
 
-  // Handle feedback
+  // Handle like/dislike feedback
   const handleFeedback = (msgId, type) => {
     if (type === 'like') {
       setFeedback((prev) => ({
         ...prev,
         [msgId]: prev[msgId] === 'like' ? null : 'like',
       }));
-    } else if (type === 'dislike') {
+    } else {
       setSelectedMsgId(msgId);
       setShowModal(true);
     }
   };
 
-  const handleSubmitFeedback = async (remark) => {
+  // Submit feedback (simulate API)
+  const handleSubmitFeedback = async (_remark) => {
     try {
-      alert(`Submitting feedback for message ${selectedMsgId}: ${remark}`);
       await new Promise((resolve) => setTimeout(resolve, 500));
       setFeedback((prev) => ({ ...prev, [selectedMsgId]: 'dislike' }));
       setShowModal(false);
     } catch {
+      // eslint-disable-next-line no-alert
       alert('Failed to submit feedback. Please try again.');
     }
   };
@@ -148,7 +166,7 @@ export default function ChatBox({ currentSessionId }) {
                     <p className="bot-heading">
                       I&apos;d be happy to assist you.
                     </p>
-                    <p>Here is the response</p>
+                    <p>Here is the response:</p>
                     <p>{msg.text}</p>
 
                     {msg.sources?.length > 0 && (
@@ -159,8 +177,8 @@ export default function ChatBox({ currentSessionId }) {
                             <li key={i}>
                               <a
                                 href={src.url}
-                                target="_blank"
                                 rel="noopener noreferrer"
+                                target="_blank"
                               >
                                 {src.name || src.url}
                               </a>
@@ -186,7 +204,7 @@ export default function ChatBox({ currentSessionId }) {
                     {msg.images?.length > 0 && (
                       <div className="bot-images">
                         {msg.images.map((imgUrl, i) => (
-                          <img key={i} src={imgUrl} alt={`ChatImage-${i}`} />
+                          <img alt={`ChatImage-${i}`} key={i} src={imgUrl} />
                         ))}
                       </div>
                     )}
@@ -195,14 +213,18 @@ export default function ChatBox({ currentSessionId }) {
                   <div className="bubble-footer">
                     <div className="feedback-icons">
                       <AiOutlineLike
-                        className={`icon ${feedback[msg.id] === 'like' ? 'active-like' : ''}`}
-                        size={18}
+                        className={`icon ${
+                          feedback[msg.id] === 'like' ? 'active-like' : ''
+                        }`}
                         onClick={() => handleFeedback(msg.id, 'like')}
+                        size={18}
                       />
                       <AiOutlineDislike
-                        className={`icon ${feedback[msg.id] === 'dislike' ? 'active-dislike' : ''}`}
-                        size={18}
+                        className={`icon ${
+                          feedback[msg.id] === 'dislike' ? 'active-dislike' : ''
+                        }`}
                         onClick={() => handleFeedback(msg.id, 'dislike')}
+                        size={18}
                       />
                     </div>
                   </div>
@@ -215,9 +237,9 @@ export default function ChatBox({ currentSessionId }) {
       </div>
 
       <FeedbackModal
-        show={showModal}
         onClose={() => setShowModal(false)}
         onSubmit={handleSubmitFeedback}
+        show={showModal}
       />
     </>
   );
