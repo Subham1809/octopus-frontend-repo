@@ -129,7 +129,7 @@ const AddUser = ({ show, onClose }) => {
     setAssignedPaths((prev) => [
       ...prev,
       {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        id: `${Date.now()}-${self.crypto.randomUUID()}`,
         sharepointID,
         path,
         label,

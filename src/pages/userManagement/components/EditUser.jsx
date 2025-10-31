@@ -134,7 +134,7 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
     }
 
     const newPath = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      id: `${Date.now()}-${self.crypto.randomUUID()}`,
       sharepointID: sharepointIDs[businessUnit],
       path,
       label,
