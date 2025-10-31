@@ -176,22 +176,22 @@ export default function ChatWindow() {
         currentSessionId={currentSessionId}
         deleteSession={deleteSession}
         isOpen={sidebarOpen}
+        setActiveFilters={setActiveFilters}
         setCurrentSessionId={setCurrentSessionId}
         startNewChat={startNewChat}
         toggleSidebar={toggleSidebar}
-        setActiveFilters={setActiveFilters}
       />
       <ChatArea
+        activeFilters={activeFilters}
         addMessageToSession={addMessageToSession}
         chatStarted={chatStarted}
         createSessionFromMessage={createSessionFromMessage}
-        currentSessionId={currentSessionId}
         currentSession={currentSession}
+        currentSessionId={currentSessionId}
         handleTemporaryChatToggle={handleTemporaryChatToggle}
+        setActiveFilters={setActiveFilters}
         setChatStarted={setChatStarted}
         setCurrentSessionId={setCurrentSessionId}
-        activeFilters={activeFilters}
-        setActiveFilters={setActiveFilters}
       />
     </div>
   );

@@ -59,13 +59,13 @@ const UserTable = ({
 
   return (
     <>
-      <Table striped responsive variant="dark" className="user-table">
+      <Table responsive striped className="user-table" variant="dark">
         <thead>
           <tr>
             <th>
               <Form.Check
-                type="checkbox"
                 checked={selectAll}
+                type="checkbox"
                 onChange={toggleSelectAll}
               />
             </th>
@@ -79,19 +79,19 @@ const UserTable = ({
         <tbody>
           {Array.isArray(users) &&
             users.map((user, idx) => (
-              <tr key={user.id} className={idx % 2 === 0 ? 'alt-row' : ''}>
+              <tr className={idx % 2 === 0 ? 'alt-row' : ''} key={user.id}>
                 <td>
                   <Form.Check
-                    type="checkbox"
                     checked={selectedUsers.includes(user.id)}
+                    type="checkbox"
                     onChange={() => toggleUserSelect(user.id)}
                   />
                 </td>
                 <td className="d-flex align-items-center">
                   <img
-                    src={user.avatar || '/default-avatar.png'}
                     alt={user.name}
                     className="userManagement_UserTable_Avatar"
+                    src={user.avatar || '/default-avatar.png'}
                   />
                   <span className="ms-2">{user.name}</span>
                 </td>
@@ -120,17 +120,17 @@ const UserTable = ({
 
                 <td className="action-icons">
                   <button
-                    onClick={() => handleDeleteClick(user)}
                     aria-label="Delete user"
+                    onClick={() => handleDeleteClick(user)}
                   >
                     <DeleteIcon className="delete-icon" />
                   </button>
                   <button
+                    aria-label="Edit user"
                     onClick={() => {
                       setUserToEdit(user);
                       setShowEditUserModal(true);
                     }}
-                    aria-label="Edit user"
                   >
                     <EditIcon className="edit-icon" />
                   </button>
@@ -146,9 +146,9 @@ const UserTable = ({
       {/*  Delete User Modal */}
       {userToDelete && (
         <DeleteUserComp
-          show={showDeleteModal}
           handleClose={() => setShowDeleteModal(false)}
           handleDelete={handleConfirmDelete}
+          show={showDeleteModal}
           userName={userToDelete.name}
         />
       )}
@@ -162,8 +162,8 @@ const UserTable = ({
 
       {/*  Toast Notification */}
       <Toast
-        show={toast.show}
         message={toast.message}
+        show={toast.show}
         type={toast.type}
         onClose={() => setToast({ show: false, message: '', type: '' })}
       />

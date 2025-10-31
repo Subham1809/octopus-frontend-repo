@@ -7,16 +7,16 @@ import './DeleteUserComp.css'; // custom CSS
 const DeleteUserComp = ({ show, handleClose, handleDelete, userName }) => {
   return (
     <Modal
-      show={show}
-      onHide={handleClose}
       centered
       backdrop="static"
       keyboard={false}
+      show={show}
+      onHide={handleClose}
     >
       <Modal.Body className="delete-modal-body">
         {/* Icon with circle effect */}
         <div className="delete-icon-wrapper mb-3">
-          <FaTrashAlt size={30} color="#D6002A" />
+          <FaTrashAlt color="#D6002A" size={30} />
         </div>
 
         {/* Heading */}
@@ -31,15 +31,15 @@ const DeleteUserComp = ({ show, handleClose, handleDelete, userName }) => {
       {/* Footer with Buttons */}
       <Modal.Footer className="border-0 justify-content-end">
         <Button
-          variant="outline-danger"
           className="custom-cancel-btn"
+          variant="outline-danger"
           onClick={handleClose}
         >
           Cancel
         </Button>
         <Button
-          variant="danger"
           className="custom-delete-btn"
+          variant="danger"
           onClick={handleDelete}
         >
           Yes, Delete

@@ -8,6 +8,41 @@ import './HistorySidebar.css';
 
 Modal.setAppElement('#root');
 
+// Moved here to fix 'unicorn/consistent-function-scoping'
+const transformSessions = (sessionsObj) =>
+  Object.entries(sessionsObj).map(([id, messages]) => {
+    if (!Array.isArray(messages) || messages.length === 0) {
+      return { id, title: `Session ${id}`, messagesCount: 0, lastTs: 0 };
+    }
+
+    const lastMsgWithFilter = [...messages]
+      .reverse()
+      .find((m) => m?.FILTER && Object.values(m.FILTER).some(Boolean));
+
+    const sessionFilter = lastMsgWithFilter?.FILTER || {};
+
+    const firstUserMsg = messages.find(
+      (m) => m?.ROLE?.toLowerCase() === 'user' && m?.QUERY_TEXT
+    );
+
+    const rawTitle =
+      firstUserMsg?.QUERY_TEXT || messages[0]?.QUERY_TEXT || 'Untitled chat';
+
+    const title =
+      rawTitle.length > 60 ? `${rawTitle.slice(0, 60).trim()}…` : rawTitle;
+
+    const lastTs = Math.max(0, ...messages.map((m) => Number(m?._ts || 0)));
+
+    return {
+      id,
+      title,
+      messagesCount: messages.length,
+      lastTs,
+      filter: sessionFilter,
+      fullMessages: messages,
+    };
+  });
+
 export default function HistorySidebar({
   isOpen = true,
   toggleSidebar = () => {},
@@ -31,8 +66,7 @@ export default function HistorySidebar({
         setLoadError('');
 
         const userData = JSON.parse(localStorage.getItem('user') || '{}');
-        const username = userData.username;
-        const backendToken = userData.backendToken;
+        const { username, backendToken } = userData;
         const baseUrl = process.env.REACT_APP_API_BASE_URL;
 
         if (!backendToken || !username || !baseUrl) {
@@ -49,59 +83,19 @@ export default function HistorySidebar({
           }
         );
 
-        if (!res.ok)
+        if (!res.ok) {
           throw new Error(`Failed to fetch sessions (status ${res.status})`);
+        }
 
         const data = await res.json();
         const sessionsObj = data?.sessions || {};
 
-        // 🔹 Transform into array
-        const sessions = Object.entries(sessionsObj).map(([id, messages]) => {
-          if (!Array.isArray(messages) || messages.length === 0) {
-            return { id, title: `Session ${id}`, messagesCount: 0, lastTs: 0 };
-          }
-
-          // Find the last valid filter
-          const lastMsgWithFilter = [...messages]
-            .reverse()
-            .find((m) => m?.FILTER && Object.values(m.FILTER).some(Boolean));
-
-          const sessionFilter = lastMsgWithFilter?.FILTER || {};
-
-          const firstUserMsg = messages.find(
-            (m) => m?.ROLE?.toLowerCase() === 'user' && m?.QUERY_TEXT
-          );
-
-          const rawTitle =
-            firstUserMsg?.QUERY_TEXT ||
-            messages[0]?.QUERY_TEXT ||
-            'Untitled chat';
-
-          const title =
-            rawTitle.length > 60
-              ? `${rawTitle.slice(0, 60).trim()}…`
-              : rawTitle;
-
-          const lastTs = Math.max(
-            0,
-            ...messages.map((m) => Number(m?._ts || 0))
-          );
-
-          return {
-            id,
-            title,
-            messagesCount: messages.length,
-            lastTs,
-            filter: sessionFilter, // Store correct filter
-            fullMessages: messages, // Save full messages
-          };
-        });
-
+        const sessions = transformSessions(sessionsObj);
         sessions.sort((a, b) => b.lastTs - a.lastTs);
         setChatSessions(sessions);
-      } catch (err) {
-        console.error('[HistorySidebar] Error fetching sessions:', err);
-        setLoadError(err.message || 'Failed to fetch chat sessions.');
+      } catch (error) {
+        console.error('[HistorySidebar] Error fetching sessions:', error);
+        setLoadError(error.message || 'Failed to fetch chat sessions.');
       } finally {
         setLoading(false);
       }
@@ -113,11 +107,12 @@ export default function HistorySidebar({
   // Filter by search
   const filteredSessions = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
-    if (!term) return chatSessions;
+    if (!term) {
+      return chatSessions;
+    }
     return chatSessions.filter((s) => s.title.toLowerCase().includes(term));
   }, [searchTerm, chatSessions]);
 
-  // Delete modal actions
   const openDeleteModal = (session) => {
     setSessionToDelete(session);
     setIsDeleteModalOpen(true);
@@ -140,7 +135,6 @@ export default function HistorySidebar({
 
   return (
     <div className={`sidebar ${isOpen ? 'open' : 'collapsed'}`}>
-      {/* Header */}
       <div className="sidebar-header">
         {isOpen && <span className="sidebar-title">History</span>}
         <button
@@ -154,7 +148,6 @@ export default function HistorySidebar({
 
       {isOpen && (
         <>
-          {/* New Chat Button */}
           <div className="historySidebar_NewChatContainer">
             <button
               className="historySidebar_NewChatSessionIcon"
@@ -166,7 +159,6 @@ export default function HistorySidebar({
             </button>
           </div>
 
-          {/* Search */}
           <div className="historySidebar_SearchContainer">
             <BiSolidSearchAlt2 className="historySidebar_SearchContainer_SearchIcon" />
             <input
@@ -179,7 +171,6 @@ export default function HistorySidebar({
             />
           </div>
 
-          {/* Status */}
           {loading && (
             <div className="historySidebar_LoaderWrapper">
               <div className="historySidebar_Loader" />
@@ -191,7 +182,6 @@ export default function HistorySidebar({
             <div className="historySidebar_Status error">{loadError}</div>
           )}
 
-          {/* Session List */}
           {!loading && !loadError && (
             <ul className="historySidebar_ChatListContainer">
               {filteredSessions.length === 0 && (
@@ -210,8 +200,6 @@ export default function HistorySidebar({
                       title={session.title}
                       onClick={() => {
                         setCurrentSessionId(String(session.id));
-
-                        // Safely apply last known filter
                         if (
                           session.filter &&
                           Object.values(session.filter).some(Boolean)
@@ -245,7 +233,6 @@ export default function HistorySidebar({
         </>
       )}
 
-      {/* Delete Modal */}
       <Modal
         className="deleteModal"
         isOpen={isDeleteModalOpen}

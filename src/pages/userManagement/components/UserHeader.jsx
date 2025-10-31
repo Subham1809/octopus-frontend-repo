@@ -1,9 +1,9 @@
 import PropTypes from 'prop-types';
 import React, { useState } from 'react';
 import { Button, Form } from 'react-bootstrap';
+import { AiOutlineClose } from 'react-icons/ai';
 import { FaDownload, FaPlus, FaSearch } from 'react-icons/fa';
 import { LiaFilterSolid } from 'react-icons/lia';
-import { AiOutlineClose } from 'react-icons/ai';
 
 // Local components
 import AddUser from './AddUser.jsx';
@@ -61,18 +61,18 @@ const UserHeader = ({
             </div>
 
             <Form.Control
-              type="text"
               className="search-input"
+              type="text"
               value={searchQuery}
+              onBlur={(e) => e.target.parentNode.classList.remove('focused')}
               onChange={(e) => setSearchQuery(e.target.value)}
               onFocus={(e) => e.target.parentNode.classList.add('focused')}
-              onBlur={(e) => e.target.parentNode.classList.remove('focused')}
             />
 
             {/* Right filter icon (clickable) */}
             <button
-              type="button"
               className="filter-icon-btn"
+              type="button"
               onClick={() => setShowUserFilters(true)}
             >
               <LiaFilterSolid className="filter-icon" />
@@ -159,17 +159,17 @@ const UserHeader = ({
 
       {/* Export Chat History Modal */}
       <ExportChatHistoryModal
-        show={showExportModal}
         handleClose={() => setShowExportModal(false)}
         handleExport={handleExport}
+        show={showExportModal}
       />
 
       {/* User Filters Modal */}
       <UserFilters
-        show={showUserFilters}
-        handleClose={() => setShowUserFilters(false)}
         handleApply={handleApplyUserFilters}
+        handleClose={() => setShowUserFilters(false)}
         initialFilters={filters}
+        show={showUserFilters}
       />
     </>
   );

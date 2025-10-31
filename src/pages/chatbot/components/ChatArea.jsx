@@ -1,5 +1,6 @@
 import PropTypes from 'prop-types';
 import React, { useState, useEffect } from 'react';
+
 import ChatBox from './ChatBox.jsx';
 import FilterSection from './FilterSection.jsx';
 import InputBox from './InputBox.jsx';
@@ -61,24 +62,26 @@ export default function ChatArea({
       createSessionFromMessage(safeText, userMsg, botMsg, true);
       setCurrentSessionId('TEMP');
     } else {
-      if (!currentSessionId) {
-        createSessionFromMessage(safeText, userMsg, botMsg, false);
-      } else {
+      if (currentSessionId) {
         addMessageToSession(currentSessionId, userMsg, botMsg);
+      } else {
+        createSessionFromMessage(safeText, userMsg, botMsg, false);
       }
     }
 
-    if (!chatStarted) setChatStarted(true);
+    if (!chatStarted) {
+      setChatStarted(true);
+    }
   };
 
   return (
     <div className="chat-area">
       {/* Filters */}
       <FilterSection
-        isTemporary={isTemporary}
-        onTemporaryToggle={handleTemporaryToggle}
         filters={activeFilters}
+        isTemporary={isTemporary}
         onFiltersChange={setActiveFilters}
+        onTemporaryToggle={handleTemporaryToggle}
       />
 
       {/* Chat content */}

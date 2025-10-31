@@ -1,31 +1,29 @@
-import React, { useState, useEffect } from 'react'; // added useEffect
+import React, { useState, useEffect } from 'react';
 
 import UserHeader from './UserHeader.jsx';
 import UserPagination from './UserPagination.jsx';
 import UserTable from './UserTable.jsx';
-
 import './UserScreen.css';
-import { getAuthToken } from '../../../utils/auth.js';
-
-const ROLE_SUPER_ADMIN = 'Super Admin';
-const ROLE_BUSINESS_ADMIN = 'Business Admin';
-const ROLE_BOT_USER = 'Bot User';
-
-const STATUS_ACTIVE = 'Active';
-const STATUS_INACTIVE = 'Inactive';
 
 const UserScreen = () => {
-  const [users, setUsers] = useState([]); // changed to allow API data
+  const [users, setUsers] = useState([]);
+  const [selectedUsers, setSelectedUsers] = useState([]);
+  const [selectAll, setSelectAll] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [filters, setFilters] = useState({
+    status: '',
+    role: '',
+    businessUnit: '',
+  });
+
+  const rowsPerPage = 10;
 
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        // ...
-
         const user = JSON.parse(localStorage.getItem('user'));
         const token = user?.backendToken;
-
-        console.log(token, 'token');
 
         const response = await fetch(
           `${process.env.REACT_APP_API_BASE_URL}/api/users`,
@@ -41,37 +39,21 @@ const UserScreen = () => {
         if (!response.ok) {
           throw new Error('Failed to fetch users');
         }
-
         const data = await response.json();
         setUsers(data.data);
-        console.log('dataa', data.data);
-
-        // setUsers(data || []);
       } catch (error) {
         console.error('Error fetching users:', error);
       }
     };
 
     fetchUsers();
-  }, []); // run once on mount
+  }, []);
 
-  const [selectedUsers, setSelectedUsers] = useState([]);
-  const [selectAll, setSelectAll] = useState(false);
-  const [currentPage, setCurrentPage] = useState(1);
-
-  const rowsPerPage = 10;
-  const totalPages = Math.ceil(users.length / rowsPerPage);
-
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filters, setFilters] = useState({
-    status: '',
-    role: '',
-    businessUnit: '',
-  });
   const handleApplyUserFilters = (newFilters) => {
     setFilters(newFilters);
   };
 
+  // ---------------- FILTER LOGIC ----------------
   const filteredUsers = users.filter((u) => {
     const matchesSearch = u.name
       ?.toLowerCase()
@@ -84,59 +66,63 @@ const UserScreen = () => {
     const matchesRole =
       !filters.role || u.role?.toLowerCase() === filters.role.toLowerCase();
 
-    const matchesBusiness =
-      !filters.businessUnit ||
-      (filters.businessUnit === 'POSH/PCL'
-        ? u.business?.includes('POSH') && u.business?.includes('PCL')
-        : u.business?.includes(filters.businessUnit));
+    // Extract user business units
+    const userUnits =
+      u.userBusinessUnits?.map((bu) => bu.sharepointConfig?.name) || [];
+
+    let matchesBusiness = true;
+    if (filters.businessUnit) {
+      matchesBusiness =
+        filters.businessUnit === 'POSH/PCL'
+          ? userUnits.includes('POSH') && userUnits.includes('PCL')
+          : userUnits.includes(filters.businessUnit);
+    }
 
     return matchesSearch && matchesStatus && matchesRole && matchesBusiness;
   });
 
+  // ---------------- PAGINATION ----------------
+  const totalPages = Math.ceil(filteredUsers.length / rowsPerPage);
   const startIndex = (currentPage - 1) * rowsPerPage;
   const paginatedUsers = filteredUsers.slice(
     startIndex,
     startIndex + rowsPerPage
   );
 
+  // ---------------- SELECTION ----------------
   const toggleSelectAll = () => {
-    if (selectAll) {
-      setSelectedUsers([]);
-    } else {
-      setSelectedUsers(filteredUsers.map((u) => u.id));
-    }
+    setSelectedUsers(selectAll ? [] : filteredUsers.map((u) => u.id));
     setSelectAll(!selectAll);
   };
 
   const toggleUserSelect = (id) => {
-    if (selectedUsers.includes(id)) {
-      setSelectedUsers(selectedUsers.filter((uid) => uid !== id));
-    } else {
-      setSelectedUsers([...selectedUsers, id]);
-    }
+    setSelectedUsers((prev) =>
+      prev.includes(id) ? prev.filter((uid) => uid !== id) : [...prev, id]
+    );
   };
 
+  // ---------------- RENDER ----------------
   return (
     <div className="user-table-container">
       <UserHeader
+        filters={filters}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
-        filters={filters}
         onApplyFilters={handleApplyUserFilters}
       />
 
       <UserTable
-        users={paginatedUsers}
-        selectedUsers={selectedUsers}
         selectAll={selectAll}
+        selectedUsers={selectedUsers}
         toggleSelectAll={toggleSelectAll}
         toggleUserSelect={toggleUserSelect}
+        users={paginatedUsers}
       />
 
       <UserPagination
         currentPage={currentPage}
-        totalPages={totalPages}
         setCurrentPage={setCurrentPage}
+        totalPages={totalPages}
       />
     </div>
   );

@@ -2,7 +2,8 @@ import PropTypes from 'prop-types';
 import React, { useEffect, useState } from 'react';
 import { Modal, Button, Form, Row, Col } from 'react-bootstrap';
 import { MdDelete } from 'react-icons/md';
-import Toast from '../../../components/toast/Toast';
+
+import Toast from '../../../components/toast/Toast.jsx';
 
 const EditUser = ({ show, onClose, onSubmit, user }) => {
   const [formData, setFormData] = useState({
@@ -73,7 +74,7 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
     const { id, value } = e.target;
 
     switch (id) {
-      case 'businessUnit':
+      case 'businessUnit': {
         setFormData((prev) => ({
           ...prev,
           businessUnit: value,
@@ -82,7 +83,8 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
           docType: '',
         }));
         break;
-      case 'fleet':
+      }
+      case 'fleet': {
         setFormData((prev) => ({
           ...prev,
           fleet: value,
@@ -90,15 +92,18 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
           docType: '',
         }));
         break;
-      case 'vessel':
+      }
+      case 'vessel': {
         setFormData((prev) => ({
           ...prev,
           vessel: value,
           docType: '',
         }));
         break;
-      default:
+      }
+      default: {
         setFormData((prev) => ({ ...prev, [id]: value }));
+      }
     }
   };
 
@@ -110,9 +115,15 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
     }
 
     const parts = [];
-    if (fleet) parts.push(fleet);
-    if (vessel) parts.push(vessel);
-    if (docType) parts.push(docType);
+    if (fleet) {
+      parts.push(fleet);
+    }
+    if (vessel) {
+      parts.push(vessel);
+    }
+    if (docType) {
+      parts.push(docType);
+    }
 
     const path = parts.length > 0 ? parts.join('/') : '';
     const label = [businessUnit, ...parts].join(' / ');
@@ -142,7 +153,9 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
 
   const handleRemovePath = (id) => {
     const removed = assignedPaths.find((p) => p.id === id);
-    if (removed) setRemovedPaths((prev) => [...prev, removed]);
+    if (removed) {
+      setRemovedPaths((prev) => [...prev, removed]);
+    }
     setAssignedPaths((prev) => prev.filter((p) => p.id !== id));
     showToast('Path removed.', 'info');
   };
@@ -225,13 +238,13 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
               <Form.Group>
                 <Form.Label className="field-label">User Email</Form.Label>
                 <Form.Control
+                  disabled
                   required
                   className="kuok-input"
                   id="email"
                   placeholder="Enter Email ID"
                   type="email"
                   value={formData.email}
-                  disabled
                 />
               </Form.Group>
             </Col>
@@ -239,11 +252,11 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
               <Form.Group>
                 <Form.Label className="field-label">Role</Form.Label>
                 <Form.Control
+                  disabled
                   className="kuok-input"
                   id="role"
                   type="text"
                   value={formData.role}
-                  disabled
                 />
               </Form.Group>
             </Col>
@@ -348,12 +361,12 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
               </Form.Group>
             </Col>
 
-            <Col md={1} className="d-flex align-items-end">
+            <Col className="d-flex align-items-end" md={1}>
               <Button
                 className="add-btn w-100"
+                disabled={!formData.businessUnit}
                 type="button"
                 onClick={handleAddPath}
-                disabled={!formData.businessUnit}
               >
                 +
               </Button>

@@ -20,7 +20,9 @@ const fetchProfilePhoto = async (token) => {
         headers: { Authorization: `Bearer ${token}` },
       }
     );
-    if (!res.ok) return null;
+    if (!res.ok) {
+      return null;
+    }
     return await res.blob();
   } catch (error) {
     console.error('Error fetching profile photo:', error);
@@ -32,7 +34,9 @@ const uploadToBlobStorage = async (fileBlob, username) => {
   try {
     const connectionString = process.env.REACT_APP_AZURE_BLOB_CONNECTION_STRING;
     const containerName = process.env.REACT_APP_AZURE_BLOB_CONTAINER_NAME;
-    if (!connectionString || !containerName) return;
+    if (!connectionString || !containerName) {
+      return;
+    }
 
     const blobServiceClient =
       BlobServiceClient.fromConnectionString(connectionString);
@@ -50,7 +54,7 @@ const uploadToBlobStorage = async (fileBlob, username) => {
 };
 
 const LoginScreen = () => {
-  const { instance, accounts, inProgress } = useMsal();
+  const { instance, inProgress } = useMsal();
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(false);
@@ -76,7 +80,9 @@ const LoginScreen = () => {
       const decoded = jwtDecode(idToken);
 
       fetchProfilePhoto(accessToken).then((blob) => {
-        if (blob) uploadToBlobStorage(blob, user.username);
+        if (blob) {
+          uploadToBlobStorage(blob, user.username);
+        }
       });
 
       const loginRes = await fetch(
@@ -106,7 +112,6 @@ const LoginScreen = () => {
       }
 
       const data = await loginRes.json();
-      console.log(user, 'set');
       setUser({
         username: user.username,
         name: decoded.name,
@@ -181,8 +186,8 @@ const LoginScreen = () => {
           </p>
           <button
             className="login-button"
-            onClick={handleLoginClick}
             disabled={loading}
+            onClick={handleLoginClick}
           >
             <span className="icon">🔒</span> Login with Azure AD
           </button>
