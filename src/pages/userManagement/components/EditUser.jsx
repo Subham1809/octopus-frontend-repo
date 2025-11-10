@@ -5,7 +5,60 @@ import { MdDelete } from 'react-icons/md';
 
 import Toast from '../../../components/toast/Toast.jsx';
 
-const EditUser = ({ show, onClose, onSubmit, user }) => {
+// Helper to build payload for removed paths
+const buildRemovedPathsPayload = (removedPaths, user) =>
+  removedPaths.map((p) => {
+    // Derive sharepointID if missing
+    let sharepointID = p.sharepointID;
+    if (!sharepointID && p.userBuId && user?.userBusinessUnits) {
+      const bu = user.userBusinessUnits.find((b) => b.id === p.userBuId);
+      if (bu) {
+        sharepointID = bu.sharepointID;
+      }
+    }
+
+    const base = { sharepointID };
+
+    if (p.path) {
+      base.path = p.path;
+      base.itemId = p.itemId || '';
+      base.sharedId = p.sharedId || '';
+      base.userBuId = p.userBuId || '';
+    } else {
+      base.sharedId = p.sharedId || '';
+      base.userBuId = p.userBuId || '';
+    }
+
+    return base;
+  });
+
+// Helper to build payload for newly added paths only
+const buildAddedPathsPayload = (assignedPaths, originalPaths) =>
+  assignedPaths
+    // Only include newly added paths (not existing ones)
+    .filter(
+      (newPath) =>
+        !originalPaths.some(
+          (orig) =>
+            orig.sharepointID === newPath.sharepointID &&
+            orig.path === newPath.path
+        )
+    )
+    .map((p) => {
+      const base = { sharepointID: p.sharepointID };
+
+      if (p.path) {
+        // Strip the BU name (first segment before "/")
+        const relativePath = p.path.includes('/')
+          ? p.path.split('/').slice(1).join('/')
+          : '';
+        base.path = relativePath;
+      }
+
+      return base;
+    });
+
+const EditUser = ({ show, onClose, user }) => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -45,32 +98,82 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
       });
 
       // Preload assigned paths if provided by backend
-      setAssignedPaths(user.paths || []);
+      setAssignedPaths(
+        (user.permissions || []).map((perm) => {
+          // find matching business unit
+          const bu = user.userBusinessUnits?.find(
+            (b) => b.id === perm.userBuId
+          );
+          const buName = bu?.sharepointConfig?.name || 'Unknown BU';
+          const sharepointID = bu?.sharepointID || '';
+
+          return {
+            id: perm.id,
+            path: `${buName}/${perm.path}`, // display path prefixed with BU name
+            label: `${buName}/${perm.path}`,
+            sharepointID,
+            userBuId: perm.userBuId,
+            itemId: perm.itemId,
+            sharedId: perm.sharedId,
+          };
+        })
+      );
     }
   }, [user]);
 
+  const [isLoadingFolders, setIsLoadingFolders] = useState(false);
+  const [folderData, setFolderData] = useState([]);
+
   const businessUnits = {
-    PCL: {
-      fleets: {
-        'Fleet 1': { vessels: ['Vessel 1', 'Vessel 2'] },
-        'Fleet 2': { vessels: ['Vessel 3'] },
-      },
-    },
-    POSH: {
-      fleets: {
-        'Fleet A': { vessels: ['Vessel X', 'Vessel Y'] },
-      },
-    },
+    PCL: '26728e0b-f1ce-46dc-b23d-50e5834a538e',
+    POSH: '1a7b2f36-4c0c-4bc2-a70a-6d82a58b923a',
   };
 
-  const docTypes = ['Technical', 'Operational'];
+  const fetchFolderStructure = async (sharepointID) => {
+    try {
+      setIsLoadingFolders(true);
+      const baseUrl = process.env.REACT_APP_API_BASE_URL;
+      const backendToken = JSON.parse(
+        localStorage.getItem('user') || '{}'
+      ).backendToken;
+
+      if (!backendToken || !baseUrl) {
+        throw new Error('Missing token or API base URL');
+      }
+
+      const res = await fetch(
+        `${baseUrl}/api/business-units/folders/${sharepointID}`,
+        {
+          headers: {
+            Authorization: `Bearer ${backendToken}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(
+          `Failed to fetch folder structure: ${res.status} - ${text}`
+        );
+      }
+
+      const data = await res.json();
+      setFolderData(data?.folders ?? []);
+    } catch (error) {
+      console.error('Error fetching folder structure:', error);
+      showToast('Error fetching folder data.', 'error');
+    } finally {
+      setIsLoadingFolders(false);
+    }
+  };
 
   const sharepointIDs = {
     PCL: '26728e0b-f1ce-46dc-b23d-50e5834a538e',
     POSH: '1a7b2f36-4c0c-4bc2-a70a-6d82a58b923a',
   };
 
-  const handleChange = (e) => {
+  const handleChange = async (e) => {
     const { id, value } = e.target;
 
     switch (id) {
@@ -82,8 +185,16 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
           vessel: '',
           docType: '',
         }));
+
+        if (value) {
+          const sharepointID = businessUnits[value];
+          await fetchFolderStructure(sharepointID);
+        } else {
+          setFolderData([]);
+        }
         break;
       }
+
       case 'fleet': {
         setFormData((prev) => ({
           ...prev,
@@ -109,6 +220,7 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
 
   const handleAddPath = () => {
     const { businessUnit, fleet, vessel, docType } = formData;
+
     if (!businessUnit) {
       showToast('Please select Business Unit before adding.', 'error');
       return;
@@ -125,10 +237,14 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
       parts.push(docType);
     }
 
-    const path = parts.length > 0 ? parts.join('/') : '';
-    const label = [businessUnit, ...parts].join(' / ');
+    // Build clean relative path (excluding BU)
+    const relativePath = parts.join('/');
+    // Full label includes the Business Unit at the start
+    const displayPath =
+      parts.length > 0 ? `${businessUnit}/${relativePath}` : businessUnit;
 
-    if (assignedPaths.some((p) => p.label === label)) {
+    // Prevent duplicates by comparing display path
+    if (assignedPaths.some((p) => p.path === displayPath)) {
       showToast('This path is already assigned.', 'warning');
       return;
     }
@@ -136,11 +252,12 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
     const newPath = {
       id: `${Date.now()}-${globalThis.crypto.randomUUID()}`,
       sharepointID: sharepointIDs[businessUnit],
-      path,
-      label,
+      path: displayPath, // This will show "PCL/test_development_team/test2/Hii"
+      label: displayPath,
     };
 
     setAssignedPaths((prev) => [...prev, newPath]);
+
     setFormData((prev) => ({
       ...prev,
       businessUnit: '',
@@ -148,6 +265,7 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
       vessel: '',
       docType: '',
     }));
+
     showToast('Path added successfully.', 'success');
   };
 
@@ -163,7 +281,6 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const { name, status } = formData;
-
     if (!name || !status) {
       showToast('Please fill in all required fields.', 'error');
       return;
@@ -172,21 +289,33 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
     const payload = {
       name,
       status,
-      removedPaths: removedPaths.map((p) => ({
-        sharepointID: p.sharepointID,
-        path: p.path,
-        itemId: p.itemId || '',
-        sharedId: p.sharedId || '',
-        userBuId: p.userBuId || '',
-      })),
-      addedPaths: assignedPaths.map((p) => ({
-        sharepointID: p.sharepointID,
-        path: p.path,
-      })),
+      removedPaths: buildRemovedPathsPayload(removedPaths, user),
+      addedPaths: buildAddedPathsPayload(assignedPaths, user.permissions || []),
     };
 
     try {
-      await onSubmit(payload);
+      const baseUrl = process.env.REACT_APP_API_BASE_URL;
+      const backendToken = JSON.parse(
+        localStorage.getItem('user') || '{}'
+      ).backendToken;
+      if (!backendToken || !baseUrl) {
+        throw new Error('Missing token or API base URL');
+      }
+
+      const res = await fetch(`${baseUrl}/api/users/${user.id}`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${backendToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const err = await res.text();
+        throw new Error(`API Error ${res.status}: ${err}`);
+      }
+
       showToast('User updated successfully.', 'success');
       onClose();
     } catch (error) {
@@ -195,14 +324,36 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
     }
   };
 
-  const availableFleets = formData.businessUnit
-    ? Object.keys(businessUnits[formData.businessUnit].fleets)
+  const availableFleets = folderData.map((f) => f.name);
+
+  const availableVessels = formData.fleet
+    ? (folderData
+        .find((f) => f.name === formData.fleet)
+        ?.children?.map((v) => v.name) ?? [])
     : [];
 
-  const availableVessels =
-    formData.fleet && formData.businessUnit
-      ? businessUnits[formData.businessUnit].fleets[formData.fleet].vessels
-      : [];
+  const availableDocTypes = formData.vessel
+    ? (folderData
+        .find((f) => f.name === formData.fleet)
+        ?.children?.find((v) => v.name === formData.vessel)
+        ?.children?.map((d) => d.name) ?? [])
+    : [];
+  const handleClose = () => {
+    setFormData({
+      name: '',
+      email: '',
+      role: '',
+      status: '',
+      businessUnit: '',
+      fleet: '',
+      vessel: '',
+      docType: '',
+    });
+    setAssignedPaths([]);
+    setRemovedPaths([]);
+    setFolderData([]);
+    onClose();
+  };
 
   return (
     <Modal
@@ -210,7 +361,7 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
       dialogClassName="EditUser-modal"
       show={show}
       size="xl"
-      onHide={onClose}
+      onHide={handleClose}
     >
       <Form noValidate onSubmit={handleSubmit}>
         <Modal.Header closeButton className="kuok-modal-header">
@@ -271,8 +422,8 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
                   onChange={handleChange}
                 >
                   <option value="">Select</option>
-                  <option value="Active">Active</option>
-                  <option value="Inactive">Inactive</option>
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
                 </Form.Select>
               </Form.Group>
             </Col>
@@ -306,7 +457,7 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
                 <Form.Label className="field-label">Fleet</Form.Label>
                 <Form.Select
                   className="kuok-select"
-                  disabled={!formData.businessUnit}
+                  disabled={!formData.businessUnit || isLoadingFolders}
                   id="fleet"
                   value={formData.fleet}
                   onChange={handleChange}
@@ -326,7 +477,7 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
                 <Form.Label className="field-label">Vessel</Form.Label>
                 <Form.Select
                   className="kuok-select"
-                  disabled={!formData.fleet}
+                  disabled={!formData.fleet || isLoadingFolders}
                   id="vessel"
                   value={formData.vessel}
                   onChange={handleChange}
@@ -341,18 +492,18 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
               </Form.Group>
             </Col>
 
-            <Col md={2}>
+            <Col md={3}>
               <Form.Group>
                 <Form.Label className="field-label">Document Type</Form.Label>
                 <Form.Select
                   className="kuok-select"
-                  disabled={!formData.vessel}
+                  disabled={!formData.vessel || isLoadingFolders}
                   id="docType"
                   value={formData.docType}
                   onChange={handleChange}
                 >
                   <option value="">Select</option>
-                  {docTypes.map((d) => (
+                  {availableDocTypes.map((d) => (
                     <option key={d} value={d}>
                       {d}
                     </option>
@@ -379,15 +530,15 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
               <p className="total-count">Total: {assignedPaths.length}</p>
               <div className="assigned-paths-scroll">
                 <ul className="assigned-paths-list">
-                  {assignedPaths.map((path, index) => (
-                    <li className="assigned-path-item" key={path.id}>
+                  {assignedPaths.map((item, index) => (
+                    <li className="assigned-path-item" key={item.id}>
                       <span className="path-text">
-                        {index + 1}. {path.label}
+                        {index + 1}. {item.path}
                       </span>
                       <button
                         className="path-remove"
                         type="button"
-                        onClick={() => handleRemovePath(path.id)}
+                        onClick={() => handleRemovePath(item.id)}
                       >
                         <MdDelete size={20} />
                       </button>
@@ -403,7 +554,7 @@ const EditUser = ({ show, onClose, onSubmit, user }) => {
           <Button
             className="cancel-btn"
             variant="outline-secondary"
-            onClick={onClose}
+            onClick={handleClose}
           >
             Cancel
           </Button>

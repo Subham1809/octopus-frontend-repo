@@ -23,6 +23,8 @@ const UserTable = ({
   const [userToDelete, setUserToDelete] = useState(null);
   const [showEditUserModal, setShowEditUserModal] = useState(false);
   const [userToEdit, setUserToEdit] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
   //  Handle Edit User submit
   const handleSubmit = (data) => {
     alert(`User submitted successfully: ${data.name} (${data.email})`);
@@ -48,13 +50,39 @@ const UserTable = ({
   };
 
   //  Confirm delete
-  const handleConfirmDelete = () => {
-    if (userToDelete) {
-      // Later: call API to delete user here
-      showToast(`User "${userToDelete.name}" deleted successfully`, 'success');
+  // Confirm delete (API integrated)
+  const handleConfirmDelete = async () => {
+    if (!userToDelete) {
+      return;
     }
-    setShowDeleteModal(false);
-    setUserToDelete(null);
+    setIsDeleting(true);
+
+    try {
+      const baseUrl = process.env.REACT_APP_API_BASE_URL;
+      const backendToken = JSON.parse(
+        localStorage.getItem('user') || '{}'
+      ).backendToken;
+
+      const response = await fetch(`${baseUrl}/api/users/${userToDelete.id}`, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${backendToken}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to delete user');
+      }
+
+      showToast(`User "${userToDelete.name}" deleted successfully.`, 'success');
+      setShowDeleteModal(false);
+      setUserToDelete(null);
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      showToast('Failed to delete user.', 'error');
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   return (
@@ -150,6 +178,7 @@ const UserTable = ({
           handleDelete={handleConfirmDelete}
           show={showDeleteModal}
           userName={userToDelete.name}
+          isDeleting={isDeleting}
         />
       )}
       {/*  Edit User Modal */}

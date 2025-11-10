@@ -7,6 +7,8 @@ import { MdDelete } from 'react-icons/md';
 
 import Toast from '../../../components/toast/Toast.jsx';
 
+const ERROR_MISSING_CREDS = 'Missing token or API base URL';
+
 const AddUser = ({ show, onClose }) => {
   const [formData, setFormData] = useState({
     name: '',
@@ -21,6 +23,9 @@ const AddUser = ({ show, onClose }) => {
   const [assignedPaths, setAssignedPaths] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
   const [isUserSaved, setIsUserSaved] = useState(false);
+  const [isLoadingFolders, setIsLoadingFolders] = useState(false);
+  const [folderData, setFolderData] = useState([]);
+
   const [toast, setToast] = useState({
     show: false,
     message: '',
@@ -36,22 +41,11 @@ const AddUser = ({ show, onClose }) => {
   };
 
   const businessUnits = {
-    PCL: {
-      fleets: {
-        'Fleet 1': { vessels: ['Vessel 1', 'Vessel 2'] },
-        'Fleet 2': { vessels: ['Vessel 3'] },
-      },
-    },
-    POSH: {
-      fleets: {
-        'Fleet A': { vessels: ['Vessel X', 'Vessel Y'] },
-      },
-    },
+    PCL: '26728e0b-f1ce-46dc-b23d-50e5834a538e',
+    POSH: '1a7b2f36-4c0c-4bc2-a70a-6d82a58b923a',
   };
 
-  const docTypes = ['Technical', 'Operational'];
-
-  const handleChange = (e) => {
+  const handleChange = async (e) => {
     const { id, value } = e.target;
 
     switch (id) {
@@ -63,8 +57,16 @@ const AddUser = ({ show, onClose }) => {
           vessel: '',
           docType: '',
         }));
+
+        if (value) {
+          const sharepointID = businessUnits[value];
+          await fetchFolderStructure(sharepointID);
+        } else {
+          setFolderData([]);
+        }
         break;
       }
+
       case 'fleet': {
         setFormData((prev) => ({
           ...prev,
@@ -74,6 +76,7 @@ const AddUser = ({ show, onClose }) => {
         }));
         break;
       }
+
       case 'vessel': {
         setFormData((prev) => ({
           ...prev,
@@ -82,11 +85,64 @@ const AddUser = ({ show, onClose }) => {
         }));
         break;
       }
+
       default: {
         setFormData((prev) => ({ ...prev, [id]: value }));
       }
     }
   };
+
+  const fetchFolderStructure = async (sharepointID) => {
+    try {
+      setIsLoadingFolders(true);
+      const baseUrl = process.env.REACT_APP_API_BASE_URL;
+      const backendToken = JSON.parse(
+        localStorage.getItem('user') || '{}'
+      ).backendToken;
+
+      if (!backendToken || !baseUrl) {
+        throw new Error(ERROR_MISSING_CREDS);
+      }
+
+      const res = await fetch(
+        `${baseUrl}/api/business-units/folders/${sharepointID}`,
+        {
+          headers: {
+            Authorization: `Bearer ${backendToken}`,
+            'Content-Type': 'application/json',
+          },
+        }
+      );
+
+      if (!res.ok) {
+        const text = await res.text();
+        throw new Error(
+          `Failed to fetch folder structure: ${res.status} - ${text}`
+        );
+      }
+
+      const data = await res.json();
+      setFolderData(data?.folders ?? []);
+    } catch (error) {
+      console.error('Error fetching folder structure:', error);
+      showToast('Error fetching folder data.', 'error');
+    } finally {
+      setIsLoadingFolders(false);
+    }
+  };
+
+  const availableFleets = folderData.map((f) => f.name);
+  const availableVessels = formData.fleet
+    ? (folderData
+        .find((f) => f.name === formData.fleet)
+        ?.children?.map((v) => v.name) ?? [])
+    : [];
+  const availableDocTypes = formData.vessel
+    ? (folderData
+        .find((f) => f.name === formData.fleet)
+        ?.children?.find((v) => v.name === formData.vessel)
+        ?.children?.map((d) => d.name) ?? [])
+    : [];
 
   const handleAddPath = () => {
     const { businessUnit, fleet, vessel, docType } = formData;
@@ -96,47 +152,24 @@ const AddUser = ({ show, onClose }) => {
       return;
     }
 
-    const parts = [];
-    if (fleet) {
-      parts.push(fleet);
-    }
-    if (vessel) {
-      parts.push(vessel);
-    }
-    if (docType) {
-      parts.push(docType);
-    }
-
-    // Label includes BU for display, but not in the path itself
-    const labelParts = [businessUnit, ...parts];
-    const label = labelParts.join(' / ');
+    const parts = [fleet, vessel, docType].filter(Boolean);
+    const label = [businessUnit, ...parts].join(' / ');
 
     if (assignedPaths.some((p) => p.label === label)) {
       showToast('This path is already assigned.', 'warning');
       return;
     }
 
-    const sharepointIDs = {
-      PCL: '26728e0b-f1ce-46dc-b23d-50e5834a538e',
-      POSH: '1a7b2f36-4c0c-4bc2-a70a-6d82a58b923a',
-    };
-
-    const sharepointID = sharepointIDs[businessUnit] || '';
-
-    // Path will only include fleet/vessel/docType (not BU)
-    const path = parts.length > 0 ? parts.join('/') : '';
-
     setAssignedPaths((prev) => [
       ...prev,
       {
-        id: `${Date.now()}-${globalThis.crypto.randomUUID()}`,
-        sharepointID,
-        path,
+        id: `${Date.now()}-${crypto.randomUUID()}`,
+        sharepointID: businessUnits[businessUnit],
+        path: parts.join('/'),
         label,
       },
     ]);
 
-    // Reset form selections
     setFormData((prev) => ({
       ...prev,
       businessUnit: '',
@@ -144,7 +177,6 @@ const AddUser = ({ show, onClose }) => {
       vessel: '',
       docType: '',
     }));
-
     showToast('Path added successfully.', 'success');
   };
 
@@ -163,13 +195,13 @@ const AddUser = ({ show, onClose }) => {
 
     try {
       setIsSaving(true);
-
       const baseUrl = process.env.REACT_APP_API_BASE_URL;
-      const userData = JSON.parse(localStorage.getItem('user') || '{}');
-      const backendToken = userData.backendToken;
+      const backendToken = JSON.parse(
+        localStorage.getItem('user') || '{}'
+      ).backendToken;
 
       if (!backendToken || !baseUrl) {
-        throw new Error('Missing token or API base URL');
+        throw new Error(ERROR_MISSING_CREDS);
       }
 
       const res = await fetch(`${baseUrl}/api/users`, {
@@ -178,11 +210,7 @@ const AddUser = ({ show, onClose }) => {
           Authorization: `Bearer ${backendToken}`,
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          name,
-          email,
-          role,
-        }),
+        body: JSON.stringify({ name, email, role }),
       });
 
       if (!res.ok) {
@@ -208,22 +236,14 @@ const AddUser = ({ show, onClose }) => {
 
     try {
       setIsSaving(true);
-
       const baseUrl = process.env.REACT_APP_API_BASE_URL;
-      const userData = JSON.parse(localStorage.getItem('user') || '{}');
-      const backendToken = userData.backendToken;
+      const backendToken = JSON.parse(
+        localStorage.getItem('user') || '{}'
+      ).backendToken;
 
       if (!backendToken || !baseUrl) {
-        throw new Error('Missing token or API base URL');
+        throw new Error(ERROR_MISSING_CREDS);
       }
-
-      const permissionPayload = {
-        email: formData.email,
-        paths: assignedPaths.map((p) => ({
-          sharepointID: p.sharepointID,
-          path: p.path,
-        })),
-      };
 
       const res = await fetch(
         `${baseUrl}/api/business-units/grant-permission`,
@@ -233,14 +253,18 @@ const AddUser = ({ show, onClose }) => {
             Authorization: `Bearer ${backendToken}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify(permissionPayload),
+          body: JSON.stringify({
+            email: formData.email,
+            paths: assignedPaths.map((p) => ({
+              sharepointID: p.sharepointID,
+              path: p.path,
+            })),
+          }),
         }
       );
 
       if (!res.ok) {
-        const errText = await res.text();
-        console.error('Permission grant failed:', errText);
-        throw new Error('Failed to grant permissions');
+        throw new Error(await res.text());
       }
 
       showToast('User permissions granted successfully.', 'success');
@@ -252,15 +276,20 @@ const AddUser = ({ show, onClose }) => {
       setIsSaving(false);
     }
   };
-
-  const availableFleets = formData.businessUnit
-    ? Object.keys(businessUnits[formData.businessUnit].fleets)
-    : [];
-
-  const availableVessels =
-    formData.fleet && formData.businessUnit
-      ? businessUnits[formData.businessUnit].fleets[formData.fleet].vessels
-      : [];
+  const handleClose = () => {
+    setFormData({
+      name: '',
+      email: '',
+      role: '',
+      businessUnit: '',
+      fleet: '',
+      vessel: '',
+      docType: '',
+    });
+    setAssignedPaths([]);
+    setIsUserSaved(false);
+    onClose();
+  };
 
   return (
     <>
@@ -269,7 +298,7 @@ const AddUser = ({ show, onClose }) => {
         dialogClassName="adduser-modal"
         show={show}
         size="xl"
-        onHide={onClose}
+        onHide={handleClose}
       >
         <Form noValidate onSubmit={handleSaveUser}>
           <Modal.Header closeButton className="kuok-modal-header">
@@ -278,6 +307,7 @@ const AddUser = ({ show, onClose }) => {
 
           <Modal.Body className="kuok-modal-body">
             <h6 className="section-title">User details</h6>
+
             <Row className="g-3 mb-3">
               <Col md={4}>
                 <Form.Group>
@@ -294,6 +324,7 @@ const AddUser = ({ show, onClose }) => {
                   />
                 </Form.Group>
               </Col>
+
               <Col md={4}>
                 <Form.Group>
                   <Form.Label className="field-label">User Email</Form.Label>
@@ -309,6 +340,7 @@ const AddUser = ({ show, onClose }) => {
                   />
                 </Form.Group>
               </Col>
+
               <Col md={4}>
                 <Form.Group>
                   <Form.Label className="field-label">Role</Form.Label>
@@ -362,7 +394,7 @@ const AddUser = ({ show, onClose }) => {
                       <Form.Label className="field-label">Fleet</Form.Label>
                       <Form.Select
                         className="kuok-select"
-                        disabled={!formData.businessUnit}
+                        disabled={!formData.businessUnit || isLoadingFolders}
                         id="fleet"
                         value={formData.fleet}
                         onChange={handleChange}
@@ -410,7 +442,7 @@ const AddUser = ({ show, onClose }) => {
                         onChange={handleChange}
                       >
                         <option value="">Select</option>
-                        {docTypes.map((d) => (
+                        {availableDocTypes.map((d) => (
                           <option key={d} value={d}>
                             {d}
                           </option>
@@ -467,10 +499,11 @@ const AddUser = ({ show, onClose }) => {
               className="btn-cancel"
               disabled={isSaving}
               variant="outline-secondary"
-              onClick={onClose}
+              onClick={handleClose}
             >
               Cancel
             </Button>
+
             {isUserSaved ? (
               <Button
                 className="btn-primary-cta"
@@ -505,14 +538,12 @@ const AddUser = ({ show, onClose }) => {
         </Form>
       </Modal>
 
-      {/* Toast Notification */}
       {toast.show &&
         ReactDOM.createPortal(
           <Toast
             message={toast.message}
             type={toast.type}
             show={toast.show}
-            duration={toast.duration}
             onClose={() => setToast({ ...toast, show: false })}
           />,
           document.body
