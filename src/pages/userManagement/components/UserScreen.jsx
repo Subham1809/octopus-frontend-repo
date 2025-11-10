@@ -16,8 +16,14 @@ const UserScreen = () => {
     role: '',
     businessUnit: '',
   });
+  const [loading, setLoading] = useState(false);
 
   const rowsPerPage = 10;
+  const handleUserDeleted = (deletedUserId) => {
+    setUsers((prevUsers) =>
+      prevUsers.filter((user) => user.id !== deletedUserId)
+    );
+  };
 
   useEffect(() => {
     const fetchUsers = async () => {
@@ -104,6 +110,11 @@ const UserScreen = () => {
   // ---------------- RENDER ----------------
   return (
     <div className="user-table-container">
+      {loading && (
+        <div className="loader-overlay">
+          <div className="loader" />
+        </div>
+      )}
       <UserHeader
         filters={filters}
         searchQuery={searchQuery}
@@ -117,6 +128,8 @@ const UserScreen = () => {
         toggleSelectAll={toggleSelectAll}
         toggleUserSelect={toggleUserSelect}
         users={paginatedUsers}
+        onUserDeleted={handleUserDeleted}
+        setLoading={setLoading}
       />
 
       <UserPagination

@@ -7,6 +7,7 @@ import { Form, Table } from 'react-bootstrap';
 import DeleteUserComp from './DeleteUserComp.jsx';
 //  Import Toast
 import EditUser from './EditUser.jsx';
+import avatarPlaceholder from '../../../assets/BotAvatar.png';
 import { ReactComponent as DeleteIcon } from '../../../assets/DeleteIcon.svg';
 import { ReactComponent as EditIcon } from '../../../assets/EditIcon.svg';
 import { ReactComponent as ViewIcon } from '../../../assets/ViewIcon.svg';
@@ -18,12 +19,13 @@ const UserTable = ({
   selectAll,
   toggleSelectAll,
   toggleUserSelect,
+  onUserDeleted,
+  setLoading,
 }) => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [userToDelete, setUserToDelete] = useState(null);
   const [showEditUserModal, setShowEditUserModal] = useState(false);
   const [userToEdit, setUserToEdit] = useState(null);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   //  Handle Edit User submit
   const handleSubmit = (data) => {
@@ -55,7 +57,10 @@ const UserTable = ({
     if (!userToDelete) {
       return;
     }
-    setIsDeleting(true);
+
+    // close the modal immediately
+    setShowDeleteModal(false);
+    setLoading(true); // show loader
 
     try {
       const baseUrl = process.env.REACT_APP_API_BASE_URL;
@@ -75,13 +80,16 @@ const UserTable = ({
       }
 
       showToast(`User "${userToDelete.name}" deleted successfully.`, 'success');
-      setShowDeleteModal(false);
-      setUserToDelete(null);
+
+      if (onUserDeleted) {
+        onUserDeleted(userToDelete.id);
+      }
     } catch (error) {
       console.error('Error deleting user:', error);
       showToast('Failed to delete user.', 'error');
     } finally {
-      setIsDeleting(false);
+      setLoading(false); // hide loader after completion
+      setUserToDelete(null);
     }
   };
 
@@ -119,7 +127,7 @@ const UserTable = ({
                   <img
                     alt={user.name}
                     className="userManagement_UserTable_Avatar"
-                    src={user.avatar || '/default-avatar.png'}
+                    src={avatarPlaceholder}
                   />
                   <span className="ms-2">{user.name}</span>
                 </td>
@@ -178,7 +186,6 @@ const UserTable = ({
           handleDelete={handleConfirmDelete}
           show={showDeleteModal}
           userName={userToDelete.name}
-          isDeleting={isDeleting}
         />
       )}
       {/*  Edit User Modal */}
@@ -206,6 +213,8 @@ UserTable.propTypes = {
   selectAll: PropTypes.bool.isRequired,
   toggleSelectAll: PropTypes.func.isRequired,
   toggleUserSelect: PropTypes.func.isRequired,
+  onUserDeleted: PropTypes.func,
+  setLoading: PropTypes.func.isRequired,
 };
 
 export default UserTable;

@@ -5,10 +5,9 @@ import { MdDelete } from 'react-icons/md';
 
 import Toast from '../../../components/toast/Toast.jsx';
 
-// Helper to build payload for removed paths
+// Build payload for removed paths only
 const buildRemovedPathsPayload = (removedPaths, user) =>
   removedPaths.map((p) => {
-    // Derive sharepointID if missing
     let sharepointID = p.sharepointID;
     if (!sharepointID && p.userBuId && user?.userBusinessUnits) {
       const bu = user.userBusinessUnits.find((b) => b.id === p.userBuId);
@@ -19,43 +18,38 @@ const buildRemovedPathsPayload = (removedPaths, user) =>
 
     const base = { sharepointID };
 
-    if (p.path) {
-      base.path = p.path;
-      base.itemId = p.itemId || '';
-      base.sharedId = p.sharedId || '';
-      base.userBuId = p.userBuId || '';
-    } else {
-      base.sharedId = p.sharedId || '';
-      base.userBuId = p.userBuId || '';
+    if (p.path && p.path.includes('/')) {
+      base.path = p.path.split('/').slice(1).join('/');
     }
+
+    base.itemId = p.itemId || '';
+    base.sharedId = p.sharedId || '';
+    base.userBuId = p.userBuId || '';
 
     return base;
   });
 
-// Helper to build payload for newly added paths only
+// Build payload for newly added paths only
 const buildAddedPathsPayload = (assignedPaths, originalPaths) =>
   assignedPaths
-    // Only include newly added paths (not existing ones)
-    .filter(
-      (newPath) =>
-        !originalPaths.some(
-          (orig) =>
-            orig.sharepointID === newPath.sharepointID &&
-            orig.path === newPath.path
-        )
-    )
     .map((p) => {
-      const base = { sharepointID: p.sharepointID };
+      // Remove BU prefix for relative path
+      const relativePath = p.path.includes('/')
+        ? p.path.split('/').slice(1).join('/')
+        : '';
 
-      if (p.path) {
-        // Strip the BU name (first segment before "/")
-        const relativePath = p.path.includes('/')
-          ? p.path.split('/').slice(1).join('/')
-          : '';
-        base.path = relativePath;
-      }
-
-      return base;
+      return {
+        sharepointID: p.sharepointID,
+        path: relativePath, // always include path, even if empty
+      };
+    })
+    .filter((p) => {
+      // Skip if this path already exists in original permissions
+      return !originalPaths.some(
+        (orig) =>
+          orig.sharepointID === p.sharepointID &&
+          (orig.path || '') === (p.path || '')
+      );
     });
 
 const EditUser = ({ show, onClose, user }) => {
@@ -70,7 +64,9 @@ const EditUser = ({ show, onClose, user }) => {
     docType: '',
   });
 
-  const [assignedPaths, setAssignedPaths] = useState([]);
+  const [existingPaths, setExistingPaths] = useState([]); // original permissions
+  const [assignedPaths, setAssignedPaths] = useState([]); // newly added only
+
   const [removedPaths, setRemovedPaths] = useState([]);
 
   const [toast, setToast] = useState({
@@ -79,6 +75,7 @@ const EditUser = ({ show, onClose, user }) => {
     type: 'info',
     duration: 3000,
   });
+  const [isChanged, setIsChanged] = useState(false);
 
   const showToast = (message, type = 'info', duration = 3000) => {
     setToast({ show: true, message, type, duration });
@@ -86,6 +83,8 @@ const EditUser = ({ show, onClose, user }) => {
 
   useEffect(() => {
     if (user) {
+      // eslint-disable-next-line no-console
+      console.log('test', user);
       setFormData({
         name: user.name || '',
         email: user.email || '',
@@ -97,10 +96,9 @@ const EditUser = ({ show, onClose, user }) => {
         docType: '',
       });
 
-      // Preload assigned paths if provided by backend
-      setAssignedPaths(
+      // Store existing permissions separately
+      setExistingPaths(
         (user.permissions || []).map((perm) => {
-          // find matching business unit
           const bu = user.userBusinessUnits?.find(
             (b) => b.id === perm.userBuId
           );
@@ -109,7 +107,7 @@ const EditUser = ({ show, onClose, user }) => {
 
           return {
             id: perm.id,
-            path: `${buName}/${perm.path}`, // display path prefixed with BU name
+            path: `${buName}/${perm.path}`,
             label: `${buName}/${perm.path}`,
             sharepointID,
             userBuId: perm.userBuId,
@@ -118,8 +116,24 @@ const EditUser = ({ show, onClose, user }) => {
           };
         })
       );
+
+      setAssignedPaths([]); // start with empty, user will add new paths
     }
   }, [user]);
+  useEffect(() => {
+    const hasFieldChange =
+      formData.name !== (user?.name || '') ||
+      formData.status !== (user?.status || '');
+
+    const hasPathChange = removedPaths.length > 0 || assignedPaths.length > 0;
+
+    setIsChanged(hasFieldChange || hasPathChange);
+  }, [formData, removedPaths, assignedPaths, user]);
+
+  const allPaths = [
+    ...existingPaths.map((p) => ({ ...p, isExisting: true })),
+    ...assignedPaths.map((p) => ({ ...p, isExisting: false })),
+  ];
 
   const [isLoadingFolders, setIsLoadingFolders] = useState(false);
   const [folderData, setFolderData] = useState([]);
@@ -269,12 +283,13 @@ const EditUser = ({ show, onClose, user }) => {
     showToast('Path added successfully.', 'success');
   };
 
-  const handleRemovePath = (id) => {
-    const removed = assignedPaths.find((p) => p.id === id);
-    if (removed) {
-      setRemovedPaths((prev) => [...prev, removed]);
+  const handleRemovePath = (item) => {
+    if (item.isExisting) {
+      setRemovedPaths((prev) => [...prev, item]);
+      setExistingPaths((prev) => prev.filter((p) => p.id !== item.id));
+    } else {
+      setAssignedPaths((prev) => prev.filter((p) => p.id !== item.id));
     }
-    setAssignedPaths((prev) => prev.filter((p) => p.id !== id));
     showToast('Path removed.', 'info');
   };
 
@@ -290,7 +305,7 @@ const EditUser = ({ show, onClose, user }) => {
       name,
       status,
       removedPaths: buildRemovedPathsPayload(removedPaths, user),
-      addedPaths: buildAddedPathsPayload(assignedPaths, user.permissions || []),
+      addedPaths: buildAddedPathsPayload(assignedPaths, existingPaths),
     };
 
     try {
@@ -524,13 +539,13 @@ const EditUser = ({ show, onClose, user }) => {
             </Col>
           </Row>
 
-          {assignedPaths.length > 0 && (
+          {allPaths.length > 0 && (
             <div className="mb-2">
               <h6 className="section-title">Assigned Paths</h6>
-              <p className="total-count">Total: {assignedPaths.length}</p>
+              <p className="total-count">Total: {allPaths.length}</p>
               <div className="assigned-paths-scroll">
                 <ul className="assigned-paths-list">
-                  {assignedPaths.map((item, index) => (
+                  {allPaths.map((item, index) => (
                     <li className="assigned-path-item" key={item.id}>
                       <span className="path-text">
                         {index + 1}. {item.path}
@@ -538,7 +553,7 @@ const EditUser = ({ show, onClose, user }) => {
                       <button
                         className="path-remove"
                         type="button"
-                        onClick={() => handleRemovePath(item.id)}
+                        onClick={() => handleRemovePath(item)}
                       >
                         <MdDelete size={20} />
                       </button>
@@ -558,7 +573,11 @@ const EditUser = ({ show, onClose, user }) => {
           >
             Cancel
           </Button>
-          <Button className="btn-primary-cta" type="submit">
+          <Button
+            className="btn-primary-cta"
+            type="submit"
+            disabled={!isChanged}
+          >
             Submit
           </Button>
         </Modal.Footer>
