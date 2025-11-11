@@ -61,7 +61,7 @@ const UserPagination = ({ currentPage, totalPages, setCurrentPage }) => {
       <div className="pagination-container">
         <button
           aria-label="Previous page"
-          className="page-nav arrow-btn"
+          className="page-nav arrow-btn prev"
           disabled={currentPage === 1}
           type="button"
           onClick={handlePrevious}
@@ -73,7 +73,7 @@ const UserPagination = ({ currentPage, totalPages, setCurrentPage }) => {
 
         <button
           aria-label="Next page"
-          className="page-nav arrow-btn"
+          className="page-nav arrow-btn next"
           disabled={currentPage === totalPages}
           type="button"
           onClick={handleNext}

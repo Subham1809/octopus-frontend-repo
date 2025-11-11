@@ -496,9 +496,9 @@ const AddUser = ({ show, onClose }) => {
 
           <Modal.Footer className="kuok-modal-footer">
             <Button
-              className="btn-cancel"
+              className="custom-cancel-btn"
+              variant="outline-danger"
               disabled={isSaving}
-              variant="outline-secondary"
               onClick={handleClose}
             >
               Cancel

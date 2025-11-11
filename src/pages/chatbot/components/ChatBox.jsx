@@ -32,7 +32,7 @@ const formatSessionMessages = (sessionData = []) =>
       time: `${item.QUERY_DATE} ${item.QUERY_TIME}`,
     };
 
-    // ✅ Extracted nested ternary into an independent statement
+    //  Extracted nested ternary into an independent statement
     let images = [];
     if (Array.isArray(item.IMAGES)) {
       images = item.IMAGES;

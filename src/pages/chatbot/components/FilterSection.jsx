@@ -66,7 +66,7 @@ const FilterSection = ({
   };
   const wrapperRef = useRef(null);
 
-  // ✅ Prefill when filters prop changes
+  //  Prefill when filters prop changes
   useEffect(() => {
     if (filters && Object.keys(filters).length > 0) {
       setSelectedFilters({
@@ -78,7 +78,7 @@ const FilterSection = ({
     }
   }, [filters]);
 
-  // ✅ Click-outside closes dropdowns
+  //  Click-outside closes dropdowns
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
@@ -89,7 +89,7 @@ const FilterSection = ({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // ✅ Handle select + propagate to parent
+  //  Handle select + propagate to parent
   const handleSelect = (level, value) => {
     setSelectedFilters((prev) => {
       const updated = { ...prev, [level]: value };

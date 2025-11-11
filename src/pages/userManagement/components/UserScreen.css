@@ -284,38 +284,6 @@
   color: #fff;
 }
 
-/* Page numbers */
-.page-link {
-  padding: 6px 12px;
-  border: 1px solid #dcdcdc;
-  border-radius: 6px;
-  font-size: 14px;
-  font-weight: 500;
-  background: #fff;
-  color: #333;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.page-link:hover {
-  border-color: #d6002a;
-  color: #d6002a;
-}
-
-/*Active (selected) page */
-.page-link.active {
-  background: #d6002a;
-  border-color: #d6002a;
-  color: #fff;
-}
-
-/* Ellipsis */
-.ellipsis {
-  padding: 6px 10px;
-  font-size: 16px;
-  color: #999;
-}
-
 /*Previous / Next buttons */
 .prev-btn,
 .next-btn {
@@ -364,4 +332,122 @@
   to {
     transform: rotate(360deg);
   }
+}
+/* Arrow buttons (Prev/Next) - styled like Figma */
+.arrow-btn {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 36px;
+  height: 36px;
+  background: #ffffff;
+  border: 1px solid #d0d5dd;
+  box-shadow: 0px 1px 2px rgba(16, 24, 40, 0.05);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+/* Hover effect */
+.arrow-btn:hover:not(:disabled) {
+  background: #f9fafb;
+  border-color: #c5cad3;
+}
+
+/* Disabled state */
+.arrow-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: #f3f4f6;
+  border-color: #e5e7eb;
+}
+
+/* Icon styling inside arrow buttons */
+.arrow-btn svg {
+  width: 20px;
+  height: 20px;
+  color: #344054;
+}
+
+/* Pagination container */
+.pagination-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: 'Inter', sans-serif;
+  margin-top: 20px;
+}
+
+/* Arrow buttons */
+.arrow-btn {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 36px;
+  height: 36px;
+  background: #ffffff;
+  border: 1px solid #d0d5dd;
+  box-shadow: 0px 1px 2px rgba(16, 24, 40, 0.05);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.arrow-btn:hover:not(:disabled) {
+  background: #f9fafb;
+}
+
+.arrow-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: #f3f4f6;
+}
+
+/* Arrow icons */
+.arrow-btn svg {
+  width: 18px;
+  height: 18px;
+  color: #344054;
+}
+
+/* Page numbers */
+.pagination-list {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.page-link {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #344054;
+  background: #ffffff;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.page-link:hover {
+  background: #f9fafb;
+}
+
+.page-link.active {
+  color: #ffffff;
+  background: #344054;
+  border-color: #344054;
+  font-weight: 600;
+}
+
+/* Ellipsis */
+.ellipsis {
+  color: #98a2b3;
+  font-size: 16px;
+  padding: 0 4px;
 }
