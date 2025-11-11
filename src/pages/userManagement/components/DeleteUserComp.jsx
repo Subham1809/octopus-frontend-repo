@@ -1,8 +1,9 @@
 import PropTypes from 'prop-types';
 import React from 'react';
 import { Modal, Button } from 'react-bootstrap';
-import { FaTrashAlt } from 'react-icons/fa';
 import './DeleteUserComp.css'; // custom CSS
+
+import { ReactComponent as DeleteIconRed } from '../../../assets/DeleteIconRed.svg';
 
 const DeleteUserComp = ({ show, handleClose, handleDelete, userName }) => {
   return (
@@ -15,8 +16,8 @@ const DeleteUserComp = ({ show, handleClose, handleDelete, userName }) => {
     >
       <Modal.Body className="delete-modal-body">
         {/* Icon with circle effect */}
-        <div className="delete-icon-wrapper mb-3">
-          <FaTrashAlt color="#D6002A" size={30} />
+        <div className=" mb-3">
+          <DeleteIconRed />
         </div>
 
         {/* Heading */}

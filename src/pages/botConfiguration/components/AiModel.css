@@ -1,0 +1,115 @@
+/* ===== AI Model Section ===== */
+.ai-card {
+  background: #fff;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  width: 300px;
+}
+
+.ai-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.ai-card-header h3 {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.edit-btn {
+  background: none;
+  border: none;
+  color: #d6002a;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.ai-label {
+  font-size: 14px;
+  font-weight: 400;
+  color: #696c60;
+  margin-bottom: 6px;
+}
+
+/* Dropdown toggle (selected value box) */
+.custom-toggle {
+  width: 100%;
+  background: #f7f7f7 !important;
+  border: 1px solid #e7e7e7 !important;
+  color: #1a1b18 !important;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: left !important; /*  Force left alignment */
+  border-radius: 6px;
+  padding: 10px 14px;
+
+  display: flex; /*  Use flexbox */
+  justify-content: flex-start; /*  Align text left */
+  align-items: center; /*  Keep vertical alignment */
+}
+
+/* Dropdown caret */
+.custom-toggle::after {
+  margin-left: 167px;
+}
+
+.dropdown-menu {
+  width: 100% !important;
+  border-radius: 8px;
+  box-shadow:
+    0px 0px 2px rgba(0, 0, 0, 0.12),
+    0px 2px 4px rgba(0, 0, 0, 0.14);
+  border: none;
+  padding: 4px 0;
+}
+
+/* Dropdown items */
+.dropdown-item-custom {
+  font-size: 16px;
+  padding: 12px 14px;
+  color: #676161;
+  text-align: left;
+  display: block;
+  background: transparent;
+}
+
+.dropdown-item-custom::before {
+  content: none !important; /* remove icons */
+}
+
+.active-item {
+  background: #fff7f7 !important;
+  color: #d6002a !important;
+  font-weight: 600;
+  border-radius: 8px;
+}
+
+/* Action buttons row */
+.ai-actions {
+  display: flex;
+  justify-content: flex-end; /*  align buttons to the right */
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.cancel-btn {
+  background: none;
+  border: none;
+  color: #d6002a;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.save-btn {
+  background: #d6002a;
+  border: none;
+  color: #fff;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+}

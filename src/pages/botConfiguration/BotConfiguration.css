@@ -1,0 +1,45 @@
+/* ===== BotConfig Page Layout ===== */
+
+.bot-config-wrapper {
+  position: relative;
+  margin-top: -3rem;
+  z-index: 20;
+  max-width: 1600px;
+  width: 95%;
+  margin-left: auto;
+  margin-right: auto;
+  background-color: transparent;
+  border-radius: 12px;
+  min-height: auto;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.bot-config-container {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
+  /* remove scrolling, expand naturally */
+  overflow: visible;
+}
+
+.content-row {
+  display: grid;
+  grid-template-columns: 0fr 2fr;
+  gap: 20px;
+}
+
+.left-column {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.messages-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}

@@ -1,0 +1,97 @@
+import PropTypes from 'prop-types';
+import React, { useState, useEffect } from 'react';
+import './WelcomeMessage.css';
+
+const WelcomeMessage = ({ config, loading, saving, onSave }) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const [savedMessage, setSavedMessage] = useState('');
+  const [tempMessage, setTempMessage] = useState('');
+
+  // Initialize from parent prop
+  useEffect(() => {
+    if (config && config.welcomeMessage) {
+      setSavedMessage(config.welcomeMessage);
+      setTempMessage(config.welcomeMessage);
+    }
+  }, [config]);
+
+  const handleSave = () => {
+    if (onSave && tempMessage) {
+      onSave(tempMessage);
+      setSavedMessage(tempMessage);
+      setIsEditing(false);
+    }
+  };
+
+  const handleCancel = () => {
+    setTempMessage(savedMessage);
+    setIsEditing(false);
+  };
+
+  const [firstLine, ...restLines] = savedMessage.split('\n');
+  const restText = restLines.join('\n');
+
+  return (
+    <div className="welcome-card">
+      <div className="welcome-header">
+        <h3>Welcome Message</h3>
+        {!isEditing && !loading && (
+          <button
+            className="edit-btn"
+            onClick={() => setIsEditing(true)}
+            aria-label="Edit welcome message"
+          >
+            Edit
+          </button>
+        )}
+      </div>
+
+      {!loading &&
+        (isEditing ? (
+          <div className="welcome-edit">
+            <textarea
+              value={tempMessage}
+              onChange={(e) => setTempMessage(e.target.value)}
+              rows={3}
+            />
+            <div className="welcome-actions">
+              <button
+                className="cancel-btn"
+                onClick={handleCancel}
+                disabled={saving}
+              >
+                Cancel
+              </button>
+              <button
+                className="save-btn"
+                onClick={handleSave}
+                disabled={saving}
+              >
+                {saving ? 'Saving...' : 'Save Changes'}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="welcome-body">
+            <p>
+              <strong>{firstLine}</strong>
+            </p>
+            <p>{restText}</p>
+          </div>
+        ))}
+    </div>
+  );
+};
+
+// ---------------- PropTypes ----------------
+WelcomeMessage.propTypes = {
+  config: PropTypes.shape({
+    id: PropTypes.string,
+    welcomeMessage: PropTypes.string,
+  }),
+  loading: PropTypes.bool,
+  saving: PropTypes.bool,
+  onSave: PropTypes.func,
+};
+
+export default WelcomeMessage;

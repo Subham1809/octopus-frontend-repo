@@ -1,0 +1,65 @@
+.trends-card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 16px;
+  width: 300px;
+  min-height: 377px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  display: flex;
+  flex-direction: column;
+}
+
+.trends-header {
+  font-family: 'Roboto', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: #1a1b18;
+  border-bottom: 1px solid #ededed;
+  padding-bottom: 6px;
+}
+
+.trends-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* center everything inside */
+}
+
+.trends-legend {
+  display: flex;
+  flex-direction: column;
+  justify-content: center; /* center Like & Dislike */
+  gap: 20px; /* equal spacing between items */
+  width: auto; /* shrink to content instead of 100% */
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px; /* space between dot and label */
+  font-family: 'Roboto', sans-serif;
+  font-size: 14px;
+  color: #3d3d3d;
+}
+
+.legend-label {
+  margin-right: 8px; /* 👈 add space between label and value */
+}
+
+.legend-value {
+  font-weight: 600;
+  color: #4f4f4f;
+}
+
+.legend-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.legend-like {
+  background: #212121;
+}
+
+.legend-dislike {
+  background: #d6002a;
+}

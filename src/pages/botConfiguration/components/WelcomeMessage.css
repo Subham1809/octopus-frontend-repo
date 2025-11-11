@@ -1,0 +1,85 @@
+/* Card container */
+.welcome-card {
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* Header */
+.welcome-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #f1f1f1;
+  padding-bottom: 8px;
+}
+
+.welcome-header h3 {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.edit-btn {
+  background: none;
+  border: none;
+  color: #d6002a;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* Read-only mode */
+.welcome-body {
+  background: #f7f7f7;
+  padding: 16px 16px 0 16px;
+  border-radius: 8px;
+  color: #333;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Edit mode */
+.welcome-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.welcome-edit textarea {
+  width: 100%;
+  /* min-height: 120px; */
+  border: 1px solid #e7e7e7;
+  border-radius: 8px;
+  padding: 12px;
+  font-size: 14px;
+  font-family: 'Roboto', sans-serif;
+  resize: vertical;
+}
+
+.welcome-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.cancel-btn {
+  background: none;
+  border: none;
+  color: #d6002a;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.save-btn {
+  background: #d6002a;
+  border: none;
+  color: #fff;
+  font-size: 14px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+}
