@@ -433,8 +433,10 @@ export default function ChatWindow() {
         const allUserMsgs = mapped.filter((m) => m.type === 'user');
         const firstUserMsg =
           allUserMsgs.length > 0
-            ? allUserMsgs.reduce((earliest, curr) =>
-                curr._when < earliest._when ? curr : earliest
+            ? allUserMsgs.reduce(
+                (earliest, curr) =>
+                  curr._when < earliest._when ? curr : earliest,
+                allUserMsgs[0]
               )
             : null;
 
