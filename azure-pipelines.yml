@@ -83,6 +83,7 @@ stages:
                 --build-arg AZURE_STORAGE_CONNECTION_STRING=$(AZURE_STORAGE_CONNECTION_STRING)
                 --build-arg AZURE_STORAGE_CONTAINER_NAME=$(AZURE_STORAGE_CONTAINER_NAME)
                 --build-arg REACT_APP_API_BASE_URL=$(REACT_APP_API_BASE_URL)
+                --build-arg REACT_APP_BOT_APP_API_BASE_URL=$(REACT_APP_BOT_APP_API_BASE_URL)
 
           - task: Docker@2
             displayName: Push an Image to ACR
