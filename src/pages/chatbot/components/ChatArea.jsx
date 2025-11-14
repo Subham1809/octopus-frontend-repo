@@ -439,8 +439,7 @@ export default function ChatArea({
       sessionId = createSessionFromMessage(safeText, userMsg, null, false);
     }
 
-    const tempBotId = `bot_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-    messageWatermarks.current[tempBotId] = 0;
+    const tempBotId = `bot_${Date.now()}_${crypto.randomUUID()}`;
     setChatStarted(true);
     setIsBotTyping(true);
 
