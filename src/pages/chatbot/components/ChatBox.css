@@ -19,7 +19,7 @@
   -webkit-overflow-scrolling: touch;
 }
 
-/* Message Row */
+/* ===================== Message Row ===================== */
 .message-row {
   display: flex;
   align-items: flex-start;
@@ -33,34 +33,29 @@
   flex-shrink: 0;
   object-fit: cover;
 }
-
 .user-avatar {
   border-radius: 50%;
 }
-
 .bot-avatar {
   border-radius: 4px;
 }
 
-/* Bubbles */
+/* ===================== Message Bubbles ===================== */
 .message-bubble {
   max-width: 600px;
   padding: 10px 14px;
   border-radius: 8px;
   font-size: 14px;
   position: relative;
-
-  /* 👇 fixes long text overflow */
-  word-wrap: break-word; /* legacy support */
-  overflow-wrap: break-word; /* modern browsers */
-  white-space: pre-wrap; /* preserve spaces & line breaks but wrap text */
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
 }
 
 .user-bubble {
   background-color: #f7f7f6;
   color: black;
 }
-
 .bot-bubble {
   background-color: #f5f5f5;
   color: black;
@@ -73,105 +68,115 @@
   color: #002d72;
 }
 
-/* Source styling */
-.source {
-  font-size: 13px;
-}
-
-.source a {
-  color: #006eff;
-  text-decoration: none;
-}
-
-.source a:hover {
-  text-decoration: underline;
-}
-
+/* ===================== Source & Follow-ups ===================== */
+.source-title,
 .follow-up-title {
   font-weight: bold;
   margin-top: 8px;
+  color: #002d72;
+}
+.source-list,
+.follow-up-list {
+  font-size: 13px;
+  padding-left: 18px;
+}
+.source-list a {
+  color: #006eff;
+  text-decoration: none;
+}
+.source-list a:hover {
+  text-decoration: underline;
 }
 
-.message-text ul {
-  margin: 4px 0 0 18px;
-  padding: 0;
-}
-
-/* Footer (time + feedback) */
+/* ===================== Time Labels ===================== */
 .message-time {
   font-size: 12px;
   color: #666;
 }
-
-/* Time where old feedback was */
 .outside-time {
   margin-top: 4px;
 }
 
-/* Feedback icons inside bubble */
-.bubble-footer {
+/* ===================== Feedback (Outside Bubble) ===================== */
+.feedback-container {
   display: flex;
   justify-content: flex-end;
-  margin-top: 8px;
+  margin-top: 6px;
+  margin-left: 46px; /* move to left instead of right */
 }
 
 .feedback-icons {
   display: flex;
-  gap: 6px;
+  gap: 8px;
 }
 
-.icon {
+.feedback-icon {
   cursor: pointer;
-  color: #666;
-  transition: color 0.2s;
+  color: #999;
+  transition:
+    color 0.25s ease,
+    transform 0.2s ease;
 }
 
-.icon:hover {
-  color: #000;
+.feedback-icon:hover {
+  color: #333;
+  transform: scale(1.15);
 }
 
-.active-like {
-  color: green;
+/* Active (filled) states */
+.feedback-icon.like.filled {
+  color: #2e7d32; /* green */
+  animation: pop 0.25s ease;
+}
+.feedback-icon.dislike.filled {
+  color: #d32f2f; /* red */
+  animation: pop 0.25s ease;
 }
 
-.active-dislike {
-  color: red;
+/* Pop animation */
+@keyframes pop {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.4);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
-/* User alignment */
+/* ===================== User Alignment ===================== */
 .user {
   flex-direction: row-reverse;
 }
 
-/* ===================== Loader (Shimmer / Thinking Dots) ===================== */
-.chat-loader {
+/* ===================== Thinking / Typing Dots ===================== */
+.typing-dots {
   display: flex;
+  gap: 6px;
   justify-content: center;
   align-items: center;
-  margin-top: 50px;
-  height: 100%;
-  gap: 6px;
+  margin-top: 4px;
 }
 
-.chat-loader .dot {
-  width: 10px;
-  height: 10px;
-  background-color: #666;
+.typing-dots span {
+  width: 8px;
+  height: 8px;
+  background-color: #888;
   border-radius: 50%;
-  animation: pulse 1.4s infinite ease-in-out;
+  animation: blink 1.4s infinite ease-in-out;
 }
-
-.chat-loader .dot:nth-child(1) {
-  animation-delay: 0s;
-}
-.chat-loader .dot:nth-child(2) {
+.typing-dots span:nth-child(2) {
   animation-delay: 0.2s;
 }
-.chat-loader .dot:nth-child(3) {
+.typing-dots span:nth-child(3) {
   animation-delay: 0.4s;
 }
 
-@keyframes pulse {
+@keyframes blink {
   0%,
   80%,
   100% {
@@ -184,11 +189,10 @@
   }
 }
 
-/* ===================== Smooth Fade-In for Messages ===================== */
+/* ===================== Smooth Fade-in ===================== */
 .fade-in {
   animation: fadeIn 0.4s ease-in;
 }
-
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -200,7 +204,7 @@
   }
 }
 
-/* ===================== Empty and Error States ===================== */
+/* ===================== Empty / Error States ===================== */
 .chat-empty,
 .chat-error {
   text-align: center;
@@ -212,8 +216,44 @@
   color: #e63946;
 }
 
-.error-text {
-  color: #e63946;
-  font-size: 13px;
-  margin-top: 4px;
+/* ===================== Bot Images ===================== */
+.bot-images-section {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.bot-image {
+  width: 100px;
+  height: auto;
+  border-radius: 6px;
+}
+
+/* ===================== Scrollbar ===================== */
+.chat-box::-webkit-scrollbar {
+  width: 6px;
+}
+.chat-box::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 4px;
+}
+.chat-box::-webkit-scrollbar-thumb:hover {
+  background: #aaa;
+}
+
+.fade-in {
+  opacity: 0;
+  animation: fadeIn 0.8s ease-in forwards;
+  animation-delay: 0.2s;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

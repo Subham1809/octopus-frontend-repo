@@ -13,6 +13,19 @@
   margin-top: 4rem !important;
 }
 
+/* NEW: Left toggle section - fixed width to prevent input shift */
+.chatWindow_leftToggleSection {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between; /* label top, switch bottom */
+  align-items: center;
+  flex: 0 0 72px; /* fixed width — prevents horizontal shifting when text changes */
+  box-sizing: border-box;
+  padding-top: 6px; /* matches input box vertical padding */
+  padding-bottom: 6px; /* matches input box vertical padding */
+  margin-right: 8px;
+}
+
 /* Keep label small and single-line to avoid wrapping */
 .chatWindow_toggleLabel {
   font-size: 11px;
@@ -121,6 +134,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  /* color: #666; */
   color: red;
 }
 
@@ -151,6 +165,7 @@
   padding: 6px 44px; /* space for icons */
   background-color: white;
   width: 100%;
+  /* max-width: 800px; */
   margin: 0 auto;
   box-shadow: 0 0 3px rgba(0, 0, 0, 0.05);
   transition: border-radius 160ms ease;
@@ -257,8 +272,14 @@
 /* For larger screens (desktops) */
 @media screen and (min-width: 1440px) {
   .chatWindow_inputBoxMainContainer {
-    margin-top: 13rem !important;
+    /* margin-top: 13rem !important; */
+    padding-top: 5rem;
   }
+}
+
+/* Keep whole container bottom-aligned so items don't stretch upward */
+.chatWindow_inputBoxMainContainer {
+  align-items: flex-end !important;
 }
 
 /* Left toggle: fixed HEIGHT (matches initial oval), fixed WIDTH to avoid horizontal shift. */
@@ -274,7 +295,6 @@
   padding-bottom: 6px;
   align-self: flex-end; /* keep it pinned to the bottom of the sticky container */
   overflow: visible;
-  margin-right: 8px;
 }
 
 /* Keep the label single-line and stable */

@@ -112,13 +112,16 @@ const LoginScreen = () => {
       }
 
       const data = await loginRes.json();
+
       setUser({
         username: user.username,
         name: decoded.name,
         token: idToken,
         backendToken: data.token,
         role: data.user.role || null,
+        userBusinessUnits: data.user.userBusinessUnits || [],
       });
+
       navigate('/chatwindow', { replace: true });
     } catch (error) {
       console.error('Login flow error:', error);
@@ -152,13 +155,19 @@ const LoginScreen = () => {
 
   // Detect when user comes back from redirect and call the login flow
   useEffect(() => {
-    if (inProgress === 'none') {
-      const accounts = instance.getAllAccounts();
-      if (accounts.length > 0) {
-        completeLoginFlow(accounts[0]);
-      }
+    const accounts = instance.getAllAccounts();
+    if (inProgress === 'none' && accounts.length > 0) {
+      completeLoginFlow(accounts[0]);
     }
-  }, [inProgress, instance]);
+  }, [inProgress, instance]); //   keep as-is
+
+  // 👇 ADD THIS NEW EFFECT (this guarantees login always fires)
+  useEffect(() => {
+    const accounts = instance.getAllAccounts();
+    if (accounts.length > 0) {
+      completeLoginFlow(accounts[0]);
+    }
+  }, []); //   runs once when redirected back
 
   return (
     <div className="login-container">

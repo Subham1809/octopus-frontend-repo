@@ -1,4 +1,4 @@
-// 📂 UserTable.jsx
+// UserTable.jsx
 import PropTypes from 'prop-types';
 import React, { useState } from 'react';
 import { Form, Table } from 'react-bootstrap';

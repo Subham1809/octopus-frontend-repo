@@ -110,7 +110,7 @@
 
 .historySidebar_NewChatSessionIcon {
   background-color: #f8f8f8;
-  color: #555555;
+  color: gray;
   border: none;
   font-size: 18px;
   width: 100%;
@@ -169,7 +169,7 @@
   right: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.5);
-  z-index: 998;
+  z-index: 9998;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -182,7 +182,7 @@
   border-radius: 12px;
   max-width: 420px;
   width: 90%;
-  z-index: 999;
+  z-index: 9999;
   text-align: left; /* ⬅️ ensure text is left aligned */
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   animation: fadeIn 0.2s ease-in-out;
@@ -210,8 +210,8 @@
 }
 
 .confirm-btn {
-  background: #c0392b;
-  color: #ffffff;
+  background: #e74c3c;
+  color: #fff;
   border: none;
   padding: 8px 16px;
   border-radius: 6px;
