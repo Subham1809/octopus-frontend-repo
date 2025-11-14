@@ -14,12 +14,19 @@ export default function InputBox({ onSend }) {
   const [message, setMessage] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
   const [isExpanded, setIsExpanded] = useState(false);
-
-  // Removed unused `toggleOn` state to satisfy `no-unused-vars` rule.
-  // If needed later, it can be reintroduced with actual usage.
+  const [fileBase64, setFileBase64] = useState(null); //   new state to store base64
 
   const textareaRef = useRef(null);
   const fileRef = useRef(null);
+
+  // Utility: Convert file to base64 asynchronously
+  const fileToBase64 = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
 
   // Trigger hidden file input when paperclip icon is clicked
   const handleFileClick = () => {
@@ -27,15 +34,26 @@ export default function InputBox({ onSend }) {
   };
 
   // Set selected file in state when user picks one
-  const handleFileChange = (e) => {
-    if (e.target.files && e.target.files.length > 0) {
-      setSelectedFile(e.target.files[0]);
+  const handleFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setSelectedFile(file);
+
+    //   Convert to base64 immediately and store in state
+    try {
+      const base64String = await fileToBase64(file);
+      setFileBase64(base64String);
+    } catch (err) {
+      console.error('Error converting file to base64:', err);
+      setFileBase64(null);
     }
   };
 
   // Remove selected file and clear file input value
   const removeFile = () => {
     setSelectedFile(null);
+    setFileBase64(null); //   clear base64
     if (fileRef.current) {
       fileRef.current.value = null;
     }
@@ -51,12 +69,13 @@ export default function InputBox({ onSend }) {
     ta.style.height = 'auto';
     ta.style.height = `${ta.scrollHeight}px`;
 
-    const cs = globalThis.getComputedStyle(ta);
+    const cs = window.getComputedStyle(ta);
     const lineHeight = Number.parseInt(cs.lineHeight, 10) || 20;
     const lines = Math.max(1, Math.floor(ta.scrollHeight / lineHeight));
 
     setIsExpanded(lines > 1);
   }, []);
+
   // Update message state and trigger textarea resize
   const handleChange = (e) => {
     setMessage(e.target.value);
@@ -71,19 +90,29 @@ export default function InputBox({ onSend }) {
     }
   };
 
-  // Send message and/or file to parent via onSend callback
+  //   Send message and/or file (with base64) to parent
   const submitMessage = () => {
     if (!message.trim() && !selectedFile) {
       return;
     }
 
     if (typeof onSend === 'function') {
-      onSend({ text: message.trim(), file: selectedFile || null });
+      onSend({
+        text: message.trim(),
+        file: selectedFile
+          ? {
+              name: selectedFile.name,
+              type: selectedFile.type,
+              base64: fileBase64, //   base64 data included here
+            }
+          : null,
+      });
     }
 
     // Reset input state
     setMessage('');
     setSelectedFile(null);
+    setFileBase64(null);
     if (fileRef.current) {
       fileRef.current.value = null;
     }
