@@ -24,34 +24,33 @@ const UserScreen = () => {
       prevUsers.filter((user) => user.id !== deletedUserId)
     );
   };
+  const fetchUsers = async () => {
+    try {
+      const user = JSON.parse(localStorage.getItem('user'));
+      const token = user?.backendToken;
+
+      const response = await fetch(
+        `${process.env.REACT_APP_API_BASE_URL}/api/users`,
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('Failed to fetch users');
+      }
+      const data = await response.json();
+      setUsers(data.data);
+    } catch (error) {
+      console.error('Error fetching users:', error);
+    }
+  };
 
   useEffect(() => {
-    const fetchUsers = async () => {
-      try {
-        const user = JSON.parse(localStorage.getItem('user'));
-        const token = user?.backendToken;
-
-        const response = await fetch(
-          `${process.env.REACT_APP_API_BASE_URL}/api/users`,
-          {
-            method: 'GET',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error('Failed to fetch users');
-        }
-        const data = await response.json();
-        setUsers(data.data);
-      } catch (error) {
-        console.error('Error fetching users:', error);
-      }
-    };
-
     fetchUsers();
   }, []);
 
@@ -120,6 +119,7 @@ const UserScreen = () => {
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         onApplyFilters={handleApplyUserFilters}
+        refreshUsers={fetchUsers}
       />
 
       <UserTable

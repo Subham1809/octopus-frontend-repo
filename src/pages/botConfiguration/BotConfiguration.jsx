@@ -6,13 +6,21 @@ import FailureMessage from './components/FailureMessage.jsx';
 import Overview from './components/Overview.jsx';
 import Trends from './components/Trends.jsx';
 import WelcomeMessage from './components/WelcomeMessage.jsx';
+import { getUser } from '../../utils/auth.js';
 
 const BotConfiguration = () => {
   const [summary, setSummary] = useState(null);
   const [config, setConfig] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false); // PATCH API in progress
+  const [saving, setSaving] = useState(false);
+  const [userRole, setUserRole] = useState('user');
 
+  useEffect(() => {
+    const user = getUser();
+    if (user?.role) {
+      setUserRole(user.role.toLowerCase());
+    }
+  }, []);
   // ----------------- FETCH HELPERS -----------------
   const fetchSummary = async (token) => {
     try {
@@ -123,6 +131,7 @@ const BotConfiguration = () => {
           <div className="left-column">
             <Trends summary={summary} loading={loading} />
             <AiModel
+              userRole={userRole}
               config={config}
               loading={loading}
               saving={saving}
@@ -132,6 +141,7 @@ const BotConfiguration = () => {
 
           <div className="messages-container">
             <WelcomeMessage
+              userRole={userRole}
               config={config}
               loading={loading}
               saving={saving}
@@ -140,6 +150,7 @@ const BotConfiguration = () => {
               }
             />
             <FailureMessage
+              userRole={userRole}
               config={config}
               loading={loading}
               saving={saving}

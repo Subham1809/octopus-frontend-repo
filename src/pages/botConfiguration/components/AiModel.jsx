@@ -5,12 +5,11 @@ import './AiModel.css';
 
 const MODELS = ['GPT 4o', 'GPT 5', 'GPT 4.1'];
 
-const AiModel = ({ config, loading, saving, onSave }) => {
+const AiModel = ({ config, loading, saving, onSave, userRole }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [selectedModel, setSelectedModel] = useState('GPT 4o');
   const [tempModel, setTempModel] = useState(selectedModel);
 
-  // Load model from config when available
   useEffect(() => {
     if (config && config.AiModel) {
       setSelectedModel(config.AiModel);
@@ -23,7 +22,6 @@ const AiModel = ({ config, loading, saving, onSave }) => {
     setIsEditing(false);
 
     if (onSave) {
-      // Call parent handler to PATCH
       await onSave({ AiModel: tempModel });
     }
   };
@@ -41,7 +39,7 @@ const AiModel = ({ config, loading, saving, onSave }) => {
     <div className="ai-card">
       <div className="ai-card-header">
         <h3>AI Model</h3>
-        {!isEditing && !saving && (
+        {userRole === 'super_admin' && !isEditing && !saving && (
           <button className="edit-btn" onClick={() => setIsEditing(true)}>
             Edit
           </button>
@@ -103,6 +101,7 @@ AiModel.propTypes = {
   loading: PropTypes.bool,
   saving: PropTypes.bool,
   onSave: PropTypes.func,
+  userRole: PropTypes.string,
 };
 
 AiModel.defaultProps = {

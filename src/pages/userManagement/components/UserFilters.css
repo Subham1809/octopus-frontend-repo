@@ -1,12 +1,15 @@
 /* Overlay */
 .filter-modal-overlay {
   position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 999;
   display: flex;
   justify-content: center;
   align-items: center;
-  z-index: 999;
 }
 
 /* Modal */
@@ -38,7 +41,7 @@
 .filter-close {
   cursor: pointer;
   font-size: 18px;
-  color: #676161; /* Updated */
+  color: #676161;
   border: none;
   background: transparent;
 }
@@ -54,10 +57,12 @@
 .filter-group span {
   font-size: 14px;
   font-weight: 500;
-  margin-bottom: 8px;
-  color: #676161; /* Updated */
+  color: #676161;
 }
 
+.filter-group label {
+  margin-top: 8px;
+}
 /* Status Options */
 .filter-status-options {
   display: flex;
@@ -65,42 +70,43 @@
 }
 
 .filter-status-options label {
-  font-size: 14px;
-  cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 6px;
-  color: #676161; /* Updated */
+  gap: 8px;
+  line-height: 1;
 }
 
 /* Custom radio buttons */
 .filter-status-options input[type='radio'] {
-  accent-color: #e7e7e7; /* Custom selected radio color */
-  appearance: none; /* Remove default radio */
+  appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
+
   width: 16px;
   height: 16px;
-  border: 2px solid #e7e7e7; /* Outer circle */
+  border: 2px solid #e7e7e7;
   border-radius: 50%;
-  display: inline-block;
-  position: relative;
   cursor: pointer;
+  padding: 0;
+  margin: 0;
+
+  display: flex; /* <-- centers radio circle & dot */
+  justify-content: center;
+  align-items: center;
+
+  box-sizing: border-box; /* <-- prevents weird size shifts */
 }
+
 .filter-status-options input[type='radio']:checked {
   border: 2px solid #d6002a; /* Make the outer circle red when active */
 }
 
 .filter-status-options input[type='radio']:checked::before {
   content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
   width: 8px;
   height: 8px;
-  background: #d6002a; /* Inner dot */
+  background: #d6002a;
   border-radius: 50%;
-  transform: translate(-50%, -50%);
 }
 
 /* Dropdown */
