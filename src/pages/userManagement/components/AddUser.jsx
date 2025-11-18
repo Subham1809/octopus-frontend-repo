@@ -9,7 +9,7 @@ import Toast from '../../../components/toast/Toast.jsx';
 
 const ERROR_MISSING_CREDS = 'Missing token or API base URL';
 
-const AddUser = ({ show, onClose }) => {
+const AddUser = ({ show, onClose, onSubmit }) => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -183,6 +183,10 @@ const AddUser = ({ show, onClose }) => {
   const handleRemovePath = (id) => {
     setAssignedPaths((prev) => prev.filter((p) => p.id !== id));
   };
+  const isValidCompanyEmail = (email) => {
+    const regex = /^[A-Za-z0-9._%+-]+@kuokgroup\.com\.sg$/;
+    return regex.test(email);
+  };
 
   const handleSaveUser = async (e) => {
     e.preventDefault();
@@ -190,6 +194,11 @@ const AddUser = ({ show, onClose }) => {
 
     if (!name || !email || !role) {
       showToast('Please fill in all required fields.', 'error');
+      return;
+    }
+
+    if (!isValidCompanyEmail(email)) {
+      showToast('Email must be a valid kuokgroup.com.sg address.', 'error');
       return;
     }
 
@@ -268,6 +277,10 @@ const AddUser = ({ show, onClose }) => {
       }
 
       showToast('User permissions granted successfully.', 'success');
+
+      //trigger user list refresh inside UserScreen
+      if (onSubmit) onSubmit();
+
       onClose();
     } catch (error) {
       console.error('Error granting permission:', error);
@@ -555,6 +568,7 @@ const AddUser = ({ show, onClose }) => {
 AddUser.propTypes = {
   show: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
+  onSubmit: PropTypes.func,
 };
 
 export default AddUser;

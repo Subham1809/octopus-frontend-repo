@@ -11,7 +11,7 @@ const DEFAULT_MESSAGES = [
   { id: 3, label: 'Failure message 3 (Failure Secondary)', text: DEFAULT_TEXT },
 ];
 
-const FailureMessage = ({ config, loading, saving, onSave }) => {
+const FailureMessage = ({ config, loading, saving, onSave, userRole }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [savedMessages, setSavedMessages] = useState(DEFAULT_MESSAGES);
   const [tempMessages, setTempMessages] = useState(DEFAULT_MESSAGES);
@@ -73,7 +73,7 @@ const FailureMessage = ({ config, loading, saving, onSave }) => {
     <div className="failure-card">
       <div className="failure-header">
         <h3>Failure Message</h3>
-        {!isEditing && !loading && (
+        {userRole === 'super_admin' && !isEditing && !loading && (
           <button
             className="edit-btn"
             onClick={() => setIsEditing(true)}
@@ -133,6 +133,7 @@ FailureMessage.propTypes = {
   loading: PropTypes.bool,
   saving: PropTypes.bool,
   onSave: PropTypes.func,
+  userRole: PropTypes.string,
 };
 
 FailureMessage.defaultProps = {

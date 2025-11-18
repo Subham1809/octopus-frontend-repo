@@ -1,6 +1,7 @@
 import PropTypes from 'prop-types';
 import React, { useEffect, useState } from 'react';
 import './UserFilters.css';
+import { Button } from 'react-bootstrap';
 
 const UserFilters = ({ show, handleClose, handleApply, initialFilters }) => {
   const [filters, setFilters] = useState(initialFilters);
@@ -24,7 +25,8 @@ const UserFilters = ({ show, handleClose, handleApply, initialFilters }) => {
   };
 
   return (
-    <dialog open className="filter-modal-overlay">
+    // <dialog open className="filter-modal-overlay">
+    <div className="filter-modal-overlay">
       <div className="filter-modal">
         {/* Header */}
         <div className="filter-header">
@@ -105,23 +107,23 @@ const UserFilters = ({ show, handleClose, handleApply, initialFilters }) => {
 
         {/* Footer */}
         <div className="filter-footer">
-          <button
-            className="filter-btn-cancel"
-            type="button"
+          <Button
+            className="custom-cancel-btn"
+            variant="outline-danger"
             onClick={handleClose}
           >
             Cancel
-          </button>
-          <button
-            className="filter-btn-apply"
-            type="button"
+          </Button>
+          <Button
+            className="btn-primary-cta"
+            type="submit"
             onClick={applyFilters}
           >
             Apply
-          </button>
+          </Button>
         </div>
       </div>
-    </dialog>
+    </div>
   );
 };
 

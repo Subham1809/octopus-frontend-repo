@@ -9,12 +9,16 @@ import { LiaFilterSolid } from 'react-icons/lia';
 import AddUser from './AddUser.jsx';
 import ExportChatHistoryModal from './ExportChatHistoryModal.jsx';
 import UserFilters from './UserFilters.jsx'; // your filter modal
+import { ReactComponent as SearchIcon } from '../../../assets/searchIcon.svg';
+import { ReactComponent as FilterIcon } from '../../../assets/filterIcon.svg';
+import Toast from '../../../components/toast/Toast.jsx';
 
 const UserHeader = ({
   searchQuery,
   setSearchQuery,
   onApplyFilters,
   filters,
+  refreshUsers,
 }) => {
   // Add User Modal state
   const [showAddUserModal, setShowAddUserModal] = useState(false);
@@ -24,10 +28,18 @@ const UserHeader = ({
 
   // User Filter Modal state
   const [showUserFilters, setShowUserFilters] = useState(false);
-
+  const [toast, setToast] = useState({
+    show: false,
+    message: '',
+    type: 'info',
+    duration: 3000,
+  });
+  const showToast = (message, type = 'info', duration = 3000) => {
+    setToast({ show: true, message, type, duration });
+  };
   // Handle Add User submit
   const handleSubmit = (data) => {
-    alert(`User submitted successfully: ${data.name} (${data.email})`);
+    showToast('User added successfully.', 'success');
     setShowAddUserModal(false);
   };
 
@@ -56,7 +68,9 @@ const UserHeader = ({
           >
             {/* Custom placeholder with icon + text */}
             <div className="search-placeholder">
-              <FaSearch />
+              {/* <FaSearch /> */}
+              <SearchIcon />
+
               <span>Search</span>
             </div>
 
@@ -75,7 +89,8 @@ const UserHeader = ({
               type="button"
               onClick={() => setShowUserFilters(true)}
             >
-              <LiaFilterSolid className="filter-icon" />
+              {/* <LiaFilterSolid className="filter-icon" /> */}
+              <FilterIcon />
             </button>
           </div>
 
@@ -184,6 +199,7 @@ UserHeader.propTypes = {
     role: PropTypes.string,
     businessUnit: PropTypes.string,
   }).isRequired,
+  refreshUsers: PropTypes.func.isRequired,
 };
 
 export default UserHeader;

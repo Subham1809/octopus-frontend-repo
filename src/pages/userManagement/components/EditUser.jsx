@@ -76,6 +76,7 @@ const EditUser = ({ show, onClose, user }) => {
     duration: 3000,
   });
   const [isChanged, setIsChanged] = useState(false);
+  const [originalUserData, setOriginalUserData] = useState(null);
 
   const showToast = (message, type = 'info', duration = 3000) => {
     setToast({ show: true, message, type, duration });
@@ -83,8 +84,8 @@ const EditUser = ({ show, onClose, user }) => {
 
   useEffect(() => {
     if (user) {
-      // eslint-disable-next-line no-console
-      console.log('test', user);
+      setOriginalUserData(user); // save original user data
+
       setFormData({
         name: user.name || '',
         email: user.email || '',
@@ -96,7 +97,6 @@ const EditUser = ({ show, onClose, user }) => {
         docType: '',
       });
 
-      // Store existing permissions separately
       setExistingPaths(
         (user.permissions || []).map((perm) => {
           const bu = user.userBusinessUnits?.find(
@@ -117,9 +117,11 @@ const EditUser = ({ show, onClose, user }) => {
         })
       );
 
-      setAssignedPaths([]); // start with empty, user will add new paths
+      setAssignedPaths([]);
+      setRemovedPaths([]);
     }
   }, [user]);
+
   useEffect(() => {
     const hasFieldChange =
       formData.name !== (user?.name || '') ||
@@ -301,6 +303,11 @@ const EditUser = ({ show, onClose, user }) => {
       return;
     }
 
+    if (existingPaths.length === 0 && assignedPaths.length === 0) {
+      showToast('User must have at least one assigned path.', 'error');
+      return;
+    }
+
     const payload = {
       name,
       status,
@@ -354,18 +361,42 @@ const EditUser = ({ show, onClose, user }) => {
         ?.children?.map((d) => d.name) ?? [])
     : [];
   const handleClose = () => {
-    setFormData({
-      name: '',
-      email: '',
-      role: '',
-      status: '',
-      businessUnit: '',
-      fleet: '',
-      vessel: '',
-      docType: '',
-    });
-    setAssignedPaths([]);
-    setRemovedPaths([]);
+    if (originalUserData) {
+      setFormData({
+        name: originalUserData.name || '',
+        email: originalUserData.email || '',
+        role: originalUserData.role || '',
+        status: originalUserData.status || '',
+        businessUnit: '',
+        fleet: '',
+        vessel: '',
+        docType: '',
+      });
+
+      setExistingPaths(
+        (originalUserData.permissions || []).map((perm) => {
+          const bu = originalUserData.userBusinessUnits?.find(
+            (b) => b.id === perm.userBuId
+          );
+          const buName = bu?.sharepointConfig?.name || 'Unknown BU';
+          const sharepointID = bu?.sharepointID || '';
+
+          return {
+            id: perm.id,
+            path: `${buName}/${perm.path}`,
+            label: `${buName}/${perm.path}`,
+            sharepointID,
+            userBuId: perm.userBuId,
+            itemId: perm.itemId,
+            sharedId: perm.sharedId,
+          };
+        })
+      );
+
+      setAssignedPaths([]);
+      setRemovedPaths([]);
+    }
+
     setFolderData([]);
     onClose();
   };
@@ -567,8 +598,8 @@ const EditUser = ({ show, onClose, user }) => {
 
         <Modal.Footer className="kuok-modal-footer">
           <Button
-            className="cancel-btn"
-            variant="outline-secondary"
+            className="custom-cancel-btn"
+            variant="outline-danger"
             onClick={handleClose}
           >
             Cancel

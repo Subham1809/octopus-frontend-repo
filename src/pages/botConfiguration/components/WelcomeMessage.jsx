@@ -2,7 +2,7 @@ import PropTypes from 'prop-types';
 import React, { useState, useEffect } from 'react';
 import './WelcomeMessage.css';
 
-const WelcomeMessage = ({ config, loading, saving, onSave }) => {
+const WelcomeMessage = ({ config, loading, saving, onSave, userRole }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [savedMessage, setSavedMessage] = useState('');
   const [tempMessage, setTempMessage] = useState('');
@@ -35,7 +35,7 @@ const WelcomeMessage = ({ config, loading, saving, onSave }) => {
     <div className="welcome-card">
       <div className="welcome-header">
         <h3>Welcome Message</h3>
-        {!isEditing && !loading && (
+        {userRole === 'super_admin' && !isEditing && !loading && (
           <button
             className="edit-btn"
             onClick={() => setIsEditing(true)}
@@ -92,6 +92,7 @@ WelcomeMessage.propTypes = {
   loading: PropTypes.bool,
   saving: PropTypes.bool,
   onSave: PropTypes.func,
+  userRole: PropTypes.string,
 };
 
 export default WelcomeMessage;
