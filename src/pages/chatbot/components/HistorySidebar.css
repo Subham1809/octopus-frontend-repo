@@ -161,6 +161,34 @@
   color: #e74c3c;
 }
 
+/* Highlight the active selected session */
+.historySidebar_ChatListItem.active {
+  background-color: #ececec !important;
+  border-radius: 8px;
+}
+
+/* Optional: Improve readability */
+.historySidebar_ChatListItem.active .historySidebar_ChatTitle {
+  font-weight: 600;
+  color: #000;
+}
+
+/* Optional subtle left indicator bar */
+.historySidebar_ChatListItem.active {
+  position: relative;
+}
+
+.historySidebar_ChatListItem.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 4px;
+  height: 100%;
+  background-color: #999; /* or #007bff if you want blue */
+  border-radius: 4px 0 0 4px;
+}
+
 /* ---------- Delete Modal Overlay ---------- */
 .deleteModalOverlay {
   position: fixed;

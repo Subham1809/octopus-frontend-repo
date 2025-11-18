@@ -73,6 +73,7 @@ export default function FilterSection({
   onTemporaryToggle,
   isTemporary,
   onFiltersChange,
+  activeFilters = {},
 }) {
   const [businessUnits, setBusinessUnits] = useState([]);
   const [fleets, setFleets] = useState([]);
@@ -100,6 +101,7 @@ export default function FilterSection({
 
   const wrapperRef = useRef(null);
 
+  /* ---------------- INITIAL LOAD OF BUSINESS UNITS ---------------- */
   useEffect(() => {
     const stored = safeLocalUser();
     const list = Array.isArray(stored.userBusinessUnits)
@@ -116,20 +118,28 @@ export default function FilterSection({
     setBusinessUnits(next);
   }, []);
 
+  /* ---------------- CLOSE DROPDOWNS ON OUTSIDE CLICK ---------------- */
   useEffect(() => {
     const onDocClick = (e) => {
       if (wrapperRef.current && !wrapperRef.current.contains(e.target)) {
-        setDropdownOpen({ bu: false, fleet: false, vessel: false, dt: false });
+        setDropdownOpen({
+          bu: false,
+          fleet: false,
+          vessel: false,
+          dt: false,
+        });
       }
     };
     document.addEventListener('mousedown', onDocClick);
     return () => document.removeEventListener('mousedown', onDocClick);
   }, []);
 
+  /* ---------------- WHEN BU CHANGES → LOAD FLEETS ---------------- */
   useEffect(() => {
     if (!selectedBU?.id) {
       return;
     }
+
     resetLowerLevels();
     fetchFleetData(selectedBU.id);
   }, [selectedBU]);
@@ -138,6 +148,7 @@ export default function FilterSection({
     setSelectedFleet(null);
     setSelectedVessel(null);
     setSelectedDocType(null);
+
     setFleets([]);
     setVessels([]);
     setDocTypes([]);
@@ -149,11 +160,14 @@ export default function FilterSection({
 
     const allowed =
       role === 'super_admin' || role === 'superadmin' || role === 'business';
+
     if (!allowed || !baseUrl || !token) {
       return;
     }
 
-    const url = `${baseUrl}/api/business-units/folders/${encodeURIComponent(buId)}`;
+    const url = `${baseUrl}/api/business-units/folders/${encodeURIComponent(
+      buId
+    )}`;
 
     fetch(url, {
       headers: {
@@ -170,6 +184,7 @@ export default function FilterSection({
       .catch(() => {});
   };
 
+  /* ---------------- WHEN FLEET CHANGES ---------------- */
   useEffect(() => {
     if (!selectedFleet) {
       setVessels([]);
@@ -178,22 +193,26 @@ export default function FilterSection({
       setSelectedDocType(null);
       return;
     }
+
     setSelectedVessel(null);
     setSelectedDocType(null);
     setVessels(mapVessels(selectedFleet));
     setDocTypes([]);
   }, [selectedFleet]);
 
+  /* ---------------- WHEN VESSEL CHANGES ---------------- */
   useEffect(() => {
     if (!selectedVessel) {
       setDocTypes([]);
       setSelectedDocType(null);
       return;
     }
+
     setSelectedDocType(null);
     setDocTypes(mapDocTypes(selectedVessel));
   }, [selectedVessel]);
 
+  /* ---------------- FILTER CHANGE EMIT ---------------- */
   useEffect(() => {
     const payload = {
       businessUnit: selectedBU?.label || '',
@@ -214,21 +233,158 @@ export default function FilterSection({
     if (typeof onFiltersChange === 'function') {
       onFiltersChange(payload);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedBU, selectedFleet, selectedVessel, selectedDocType]);
+
+  /* ------------------------------------------------------------------
+       MASTER FIX — RESET FILTERS WHEN ChatWindow RESETS activeFilters
+  ------------------------------------------------------------------ */
+  useEffect(() => {
+    const noFilters =
+      !activeFilters?.businessUnit &&
+      !activeFilters?.fleet &&
+      !activeFilters?.vessel &&
+      !activeFilters?.documentType;
+
+    if (!activeFilters) {
+      return;
+    }
+
+    if (noFilters) {
+      setSelectedBU(null);
+      setSelectedFleet(null);
+      setSelectedVessel(null);
+      setSelectedDocType(null);
+
+      setFleets([]);
+      setVessels([]);
+      setDocTypes([]);
+
+      setSearch({ bu: '', fleet: '', vessel: '', dt: '' });
+      setDropdownOpen({
+        bu: false,
+        fleet: false,
+        vessel: false,
+        dt: false,
+      });
+    }
+  }, [activeFilters]);
+
+  /* ------------------------------------------------------------------
+    SONAR LOW COMPLEXITY — REFACTORED HYDRATION LOGIC
+  ------------------------------------------------------------------ */
+
+  const hydrateBU = () => {
+    if (activeFilters.businessUnit && businessUnits.length > 0 && !selectedBU) {
+      const foundBU = businessUnits.find(
+        (b) =>
+          b.label === activeFilters.businessUnit ||
+          b.id === activeFilters.businessUnitId
+      );
+      if (foundBU) {
+        setSelectedBU(foundBU);
+        fetchFleetData(foundBU.id);
+      }
+    }
+  };
+
+  const hydrateFleet = () => {
+    if (activeFilters.fleet && fleets.length > 0 && !selectedFleet) {
+      const foundFleet = fleets.find(
+        (f) =>
+          f.label === activeFilters.fleet || f.path === activeFilters.fleetPath
+      );
+      if (foundFleet) {
+        setSelectedFleet(foundFleet);
+        setVessels(mapVessels(foundFleet));
+      }
+    }
+  };
+
+  const hydrateVessel = () => {
+    if (activeFilters.vessel && vessels.length > 0 && !selectedVessel) {
+      const foundVessel = vessels.find(
+        (v) =>
+          v.label === activeFilters.vessel ||
+          v.path === activeFilters.vesselPath
+      );
+      if (foundVessel) {
+        setSelectedVessel(foundVessel);
+        setDocTypes(mapDocTypes(foundVessel));
+      }
+    }
+  };
+
+  const hydrateDocType = () => {
+    if (activeFilters.documentType && docTypes.length > 0 && !selectedDocType) {
+      const foundDocType = docTypes.find(
+        (d) =>
+          d.label === activeFilters.documentType ||
+          d.path === activeFilters.documentTypePath
+      );
+      if (foundDocType) {
+        setSelectedDocType(foundDocType);
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (!activeFilters) {
+      return;
+    }
+
+    const same =
+      selectedBU?.label === activeFilters.businessUnit &&
+      selectedBU?.id === activeFilters.businessUnitId &&
+      selectedFleet?.label === activeFilters.fleet &&
+      selectedFleet?.path === activeFilters.fleetPath &&
+      selectedVessel?.label === activeFilters.vessel &&
+      selectedVessel?.path === activeFilters.vesselPath &&
+      selectedDocType?.label === activeFilters.documentType &&
+      selectedDocType?.path === activeFilters.documentTypePath;
+
+    if (same) {
+      return;
+    }
+
+    hydrateBU();
+    hydrateFleet();
+    hydrateVessel();
+    hydrateDocType();
+  }, [activeFilters, businessUnits, fleets, vessels, docTypes]);
+
+  /* ---------------- existing isTemporary reset ---------------- */
+  useEffect(() => {
+    if (!isTemporary) {
+      setSelectedBU(null);
+      setSelectedFleet(null);
+      setSelectedVessel(null);
+      setSelectedDocType(null);
+
+      setFleets([]);
+      setVessels([]);
+      setDocTypes([]);
+
+      setSearch({ bu: '', fleet: '', vessel: '', dt: '' });
+    }
+  }, [isTemporary]);
+
+  /* ---------------- Dropdown options ---------------- */
 
   const buOptions = useMemo(
     () => filterBySearch(businessUnits, search.bu),
     [businessUnits, search.bu]
   );
+
   const fleetOptions = useMemo(
     () => filterBySearch(fleets, search.fleet),
     [fleets, search.fleet]
   );
+
   const vesselOptions = useMemo(
     () => filterBySearch(vessels, search.vessel),
     [vessels, search.vessel]
   );
+
   const docTypeOptions = useMemo(
     () => filterBySearch(docTypes, search.dt),
     [docTypes, search.dt]
@@ -276,6 +432,7 @@ export default function FilterSection({
     setSearch((prev) => ({ ...prev, dt: '' }));
   };
 
+  /* ---------------- Dropdown renderer ---------------- */
   const renderDropdown = (key, options, onSelect) => (
     <div className="Filterdropdown">
       <div className="search-container">
@@ -285,7 +442,10 @@ export default function FilterSection({
           type="text"
           value={search[key] || ''}
           onChange={(e) =>
-            setSearch((prev) => ({ ...prev, [key]: e.target.value }))
+            setSearch((prev) => ({
+              ...prev,
+              [key]: e.target.value,
+            }))
           }
         />
       </div>
@@ -312,11 +472,13 @@ export default function FilterSection({
     </div>
   );
 
+  /* ---------------- JSX ---------------- */
   return (
     <div className="filters-wrapper" ref={wrapperRef}>
       <div className="filter-header">
         {!isTemporary && (
           <div className="breadcrumb-filter">
+            {/* Business Unit */}
             <div className="filter-block">
               <span className="filter-label">Business Unit</span>
               <button
@@ -328,15 +490,19 @@ export default function FilterSection({
                   {dropdownOpen.bu ? '▴' : '▾'}
                 </span>
               </button>
+
               {dropdownOpen.bu && renderDropdown('bu', buOptions, selectBU)}
             </div>
 
             <span className="breadcrumb-slash">/</span>
 
+            {/* Fleet */}
             <div className="filter-block">
               <span className="filter-label">Fleet</span>
               <button
-                className={`breadcrumb-item ${dropdownOpen.fleet ? 'active' : ''}`}
+                className={`breadcrumb-item ${
+                  dropdownOpen.fleet ? 'active' : ''
+                }`}
                 disabled={!selectedBU}
                 onClick={() => toggleDropdown('fleet')}
               >
@@ -345,16 +511,20 @@ export default function FilterSection({
                   {dropdownOpen.fleet ? '▴' : '▾'}
                 </span>
               </button>
+
               {dropdownOpen.fleet &&
                 renderDropdown('fleet', fleetOptions, selectFleet)}
             </div>
 
             <span className="breadcrumb-slash">/</span>
 
+            {/* Vessel */}
             <div className="filter-block">
               <span className="filter-label">Vessel</span>
               <button
-                className={`breadcrumb-item ${dropdownOpen.vessel ? 'active' : ''}`}
+                className={`breadcrumb-item ${
+                  dropdownOpen.vessel ? 'active' : ''
+                }`}
                 disabled={!selectedFleet}
                 onClick={() => toggleDropdown('vessel')}
               >
@@ -363,12 +533,14 @@ export default function FilterSection({
                   {dropdownOpen.vessel ? '▴' : '▾'}
                 </span>
               </button>
+
               {dropdownOpen.vessel &&
                 renderDropdown('vessel', vesselOptions, selectVessel)}
             </div>
 
             <span className="breadcrumb-slash">/</span>
 
+            {/* Doc Type */}
             <div className="filter-block">
               <span className="filter-label">Document Type</span>
               <button
@@ -381,6 +553,7 @@ export default function FilterSection({
                   {dropdownOpen.dt ? '▴' : '▾'}
                 </span>
               </button>
+
               {dropdownOpen.dt &&
                 renderDropdown('dt', docTypeOptions, selectDocType)}
             </div>
@@ -405,11 +578,6 @@ export default function FilterSection({
 FilterSection.propTypes = {
   onTemporaryToggle: PropTypes.func.isRequired,
   isTemporary: PropTypes.bool.isRequired,
-  filters: PropTypes.shape({
-    businessUnit: PropTypes.string,
-    fleet: PropTypes.string,
-    vessel: PropTypes.string,
-    documentType: PropTypes.string,
-  }),
+  activeFilters: PropTypes.object,
   onFiltersChange: PropTypes.func,
 };
