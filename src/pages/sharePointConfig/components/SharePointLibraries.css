@@ -1,0 +1,173 @@
+/* Card */
+.spl-card {
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  padding: 24px;
+  border: 1px solid #f1f1f2;
+}
+
+/* Header */
+.spl-card-header {
+  padding-bottom: 16px;
+  border-bottom: 1px solid #ededee;
+}
+
+.spl-title {
+  font-size: 22px;
+  margin: 0;
+  font-weight: 600;
+  color: #1d1d1d;
+}
+
+/* Controls */
+.spl-controls {
+  gap: 12px;
+  min-width: auto;
+}
+
+/* Search */
+.spl-search {
+  position: relative;
+  width: 260px;
+}
+
+.spl-search-icon-inside {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  transform: translateY(-50%);
+  color: #8f8f8f;
+  font-size: 14px;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  opacity: 1;
+}
+
+.spl-search-input {
+  border: 1px solid #e2e3e5;
+  border-radius: 6px;
+  height: 38px;
+  font-size: 14px;
+  padding-left: 25px !important;
+  box-shadow: none;
+  background: #fafafa;
+}
+
+.spl-search-input:focus {
+  background: #fff;
+  border-color: #d7d7d9 !important;
+}
+
+/* Hide icon when typing or focus */
+/* .spl-search.has-text .spl-search-icon-inside,
+.spl-search:focus-within .spl-search-icon-inside {
+  opacity: 0;
+} */
+
+/* Add button */
+.spl-add-btn {
+  background: #d6002a !important;
+  border: 1px solid #d6002a !important;
+  border-radius: 6px;
+  height: 38px;
+  padding: 0 18px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: 0.25s ease;
+}
+
+.spl-add-btn:hover {
+  background: #bb0025 !important;
+}
+
+/* Table header */
+.spl-table thead th {
+  color: #6e6e6e;
+  font-weight: 600;
+  border-bottom: 1px solid #e1e2e5;
+  padding: 14px 12px;
+  background: #fafafa;
+}
+
+/* Table body */
+.spl-table tbody td {
+  padding: 20px 12px;
+  vertical-align: middle;
+  color: #303030;
+  font-size: 14px;
+}
+
+.spl-row-alt {
+  background-color: #f6f6f7; /* light grey like image 2 */
+}
+
+/* Action button */
+.spl-action-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #f4f4f5;
+  border: 1px solid #e2e2e3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: 0.25s ease;
+}
+
+.spl-action-btn svg {
+  color: #6e6e6e;
+  font-size: 15px;
+}
+
+.spl-action-btn:hover {
+  background: #ececec;
+}
+
+.spl-url {
+  padding-top: 13px !important;
+}
+.spl-name {
+  padding-top: 9px !important;
+}
+/* URL text */
+.spl-url-link {
+  color: #1b1b1b;
+  text-decoration: none;
+  display: inline-block;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Center align all table cells */
+.user-table td,
+.user-table th {
+  vertical-align: middle !important;
+}
+
+/* Responsive */
+@media (max-width: 576px) {
+  .spl-card-header {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .spl-controls {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .spl-search {
+    width: 100%;
+  }
+
+  .spl-add-btn {
+    width: 100%;
+  }
+}

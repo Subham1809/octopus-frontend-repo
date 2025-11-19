@@ -9,8 +9,8 @@ import { LiaFilterSolid } from 'react-icons/lia';
 import AddUser from './AddUser.jsx';
 import ExportChatHistoryModal from './ExportChatHistoryModal.jsx';
 import UserFilters from './UserFilters.jsx'; // your filter modal
-import { ReactComponent as SearchIcon } from '../../../assets/searchIcon.svg';
 import { ReactComponent as FilterIcon } from '../../../assets/filterIcon.svg';
+import { ReactComponent as SearchIcon } from '../../../assets/searchIcon.svg';
 import Toast from '../../../components/toast/Toast.jsx';
 
 const UserHeader = ({
@@ -68,9 +68,7 @@ const UserHeader = ({
           >
             {/* Custom placeholder with icon + text */}
             <div className="search-placeholder">
-              {/* <FaSearch /> */}
               <SearchIcon />
-
               <span>Search</span>
             </div>
 

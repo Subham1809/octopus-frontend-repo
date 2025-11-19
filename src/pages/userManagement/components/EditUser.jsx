@@ -606,8 +606,8 @@ const EditUser = ({ show, onClose, user }) => {
           </Button>
           <Button
             className="btn-primary-cta"
-            type="submit"
             disabled={!isChanged}
+            type="submit"
           >
             Submit
           </Button>

@@ -40,8 +40,8 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
         <Form.Group className="mb-3">
           <Form.Label className="form-label-custom">From</Form.Label>
           <button
-            type="button"
             className="custom-input-wrapper-btn"
+            type="button"
             onClick={() => fromDateRef.current.showPicker()}
             onKeyDown={(e) => handleKeyDown(e, fromDateRef)}
           >
@@ -49,9 +49,9 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
               readOnly
               className="custom-date-input"
               placeholder="Select date"
+              tabIndex={-1}
               type="text"
               value={fromDate}
-              tabIndex={-1}
             />
             <span className="calendar-icon">
               <FaRegCalendarAlt />
@@ -69,8 +69,8 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
         <Form.Group className="mb-3">
           <Form.Label className="form-label-custom">To</Form.Label>
           <button
-            type="button"
             className="custom-input-wrapper-btn"
+            type="button"
             onClick={() => toDateRef.current.showPicker()}
             onKeyDown={(e) => handleKeyDown(e, toDateRef)}
           >
@@ -78,9 +78,9 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
               readOnly
               className="custom-date-input"
               placeholder="Select date"
+              tabIndex={-1}
               type="text"
               value={toDate}
-              tabIndex={-1}
             />
             <span className="calendar-icon">
               <FaRegCalendarAlt />

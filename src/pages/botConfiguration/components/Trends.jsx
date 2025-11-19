@@ -22,18 +22,18 @@ const Trends = ({ summary }) => {
 
       <div className="trends-body">
         {/* Donut Chart */}
-        <PieChart width={220} height={220}>
+        <PieChart height={220} width={220}>
           <Pie
-            data={data}
-            dataKey="value"
             cx="50%"
             cy="50%"
+            data={data}
+            dataKey="value"
             innerRadius={42}
             outerRadius={85}
             paddingAngle={2}
           >
             {data.map((entry, index) => (
-              <Cell key={`cell-${index}`} fill={entry.color} />
+              <Cell fill={entry.color} key={`cell-${index}`} />
             ))}
           </Pie>
         </PieChart>

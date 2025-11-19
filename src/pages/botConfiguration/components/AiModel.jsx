@@ -48,21 +48,21 @@ const AiModel = ({ config, loading, saving, onSave, userRole }) => {
 
       {isEditing ? (
         <div className="ai-edit-section">
-          <label htmlFor="aiModelDropdown" className="ai-label">
+          <label className="ai-label" htmlFor="aiModelDropdown">
             Select Model
           </label>
           <Dropdown className="custom-dropdown">
-            <Dropdown.Toggle id="aiModelDropdown" className="custom-toggle">
+            <Dropdown.Toggle className="custom-toggle" id="aiModelDropdown">
               {tempModel}
             </Dropdown.Toggle>
 
             <Dropdown.Menu className="custom-menu">
               {MODELS.map((model) => (
                 <Dropdown.Item
-                  key={model}
                   className={`dropdown-item-custom ${
                     tempModel === model ? 'active-item' : ''
                   }`}
+                  key={model}
                   onClick={() => setTempModel(model)}
                 >
                   {model}
@@ -74,12 +74,12 @@ const AiModel = ({ config, loading, saving, onSave, userRole }) => {
           <div className="ai-actions">
             <button
               className="cancel-btn"
-              onClick={handleCancel}
               disabled={saving}
+              onClick={handleCancel}
             >
               Cancel
             </button>
-            <button className="save-btn" onClick={handleSave} disabled={saving}>
+            <button className="save-btn" disabled={saving} onClick={handleSave}>
               Save Changes
             </button>
           </div>
