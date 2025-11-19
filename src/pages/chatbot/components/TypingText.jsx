@@ -4,7 +4,6 @@ import React, { useEffect, useState, useRef } from 'react';
 
 import './ChatBox.css'; // ✔ newline before non-import
 
-/* eslint-disable-next-line sonarjs/cognitive-complexity */
 export default function TypingText({
   text = '',
   speed = 20,
@@ -29,7 +28,6 @@ export default function TypingText({
   }, [loadedFromHistory, text]);
 
   // -------- Live typing mode --------
-  /* eslint-disable-next-line sonarjs/cognitive-complexity */
   useEffect(() => {
     if (loadedFromHistory) {
       return;

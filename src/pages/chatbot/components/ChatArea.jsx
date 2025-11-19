@@ -483,7 +483,6 @@ export default function ChatArea({
     }
   };
 
-  /* eslint-disable-next-line sonarjs/cognitive-complexity */
   const handleBotActivity = useCallback(
     createHandleBotActivity(
       directLineRef,
@@ -624,7 +623,7 @@ export default function ChatArea({
   };
 
   /* ---------------- Handle User Message ---------------- */
-  /* eslint-disable-next-line sonarjs/cognitive-complexity */
+
   const handleUserMessage = async (input) => {
     const safeText = (typeof input === 'string' && input) || input?.text || '';
     if (!safeText.trim() && !input?.file) {

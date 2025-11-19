@@ -69,7 +69,6 @@ export default function HistorySidebar({
   /* ----------------------------------------------------
      FETCH ALL SESSIONS — reduce complexity rule
   ---------------------------------------------------- */
-  /* eslint-disable-next-line sonarjs/cognitive-complexity */
   useEffect(() => {
     const fetchChatSessions = async () => {
       try {
