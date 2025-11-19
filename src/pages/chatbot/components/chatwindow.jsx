@@ -93,7 +93,6 @@ function hasVisiblePayload(m) {
   );
 }
 /* ---------------------- main resolver ---------------------- */
-// eslint-disable-next-line sonarjs/cognitive-complexity
 function resolveNextMessages(base, userMsgObj, botMsgObj, options = {}) {
   const list = Array.isArray(base) ? base : [];
 
@@ -193,7 +192,6 @@ function parseEpochOrDateString(ts, qDate, qTime) {
     const [dd, mm, yyyy] = qDate.split('-').map(Number);
     const [hh, min, ss] = qTime.split(':').map(Number);
 
-    // eslint-disable-next-line unicorn/no-array-callback-reference
     if ([dd, mm, yyyy, hh, min].every((v) => Number.isFinite(v))) {
       return new Date(yyyy, mm - 1, dd, hh, min, ss || 0).getTime();
     }
@@ -277,7 +275,6 @@ function mapRecordToMessages(m) {
   return out;
 }
 
-// eslint-disable-next-line unicorn/no-array-reduce
 function normalizeBackendMessages(list) {
   if (!Array.isArray(list)) {
     return [];
