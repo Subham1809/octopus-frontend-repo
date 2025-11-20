@@ -8,7 +8,10 @@ import { MdDelete } from 'react-icons/md';
 import Toast from '../../../components/toast/Toast.jsx';
 
 const ERROR_MISSING_CREDS = 'Missing token or API base URL';
-
+const isValidCompanyEmail = (email) => {
+  const regex = /^[\w%+.-]+@kuokgroup\.com\.sg$/;
+  return regex.test(email);
+};
 const AddUser = ({ show, onClose, onSubmit }) => {
   const [formData, setFormData] = useState({
     name: '',
@@ -182,10 +185,6 @@ const AddUser = ({ show, onClose, onSubmit }) => {
 
   const handleRemovePath = (id) => {
     setAssignedPaths((prev) => prev.filter((p) => p.id !== id));
-  };
-  const isValidCompanyEmail = (email) => {
-    const regex = /^[\w%+.-]+@kuokgroup\.com\.sg$/;
-    return regex.test(email);
   };
 
   const handleSaveUser = async (e) => {

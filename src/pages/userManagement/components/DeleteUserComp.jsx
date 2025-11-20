@@ -13,11 +13,12 @@ const DeleteUserComp = ({ show, handleClose, handleDelete, userName }) => {
       keyboard={false}
       show={show}
       onHide={handleClose}
+      dialogClassName="custom-modal-width"
     >
       <Modal.Body className="delete-modal-body">
         {/* Icon with circle effect */}
         <div className=" mb-3">
-          <DeleteIconRed />
+          <DeleteIconRed style={{ width: '50px' }} />
         </div>
 
         {/* Heading */}
@@ -25,12 +26,12 @@ const DeleteUserComp = ({ show, handleClose, handleDelete, userName }) => {
 
         {/* Content */}
         <p className="mb-0 text-start">
-          Are you sure you want to delete user <b>{userName}</b> ?
+          Are you sure you want to delete user &quot;<b>{userName}</b>&quot; ?
         </p>
       </Modal.Body>
 
       {/* Footer with Buttons */}
-      <Modal.Footer className="border-0 justify-content-end">
+      <Modal.Footer className="delete-footer justify-content-end">
         <Button
           className="custom-cancel-btn"
           variant="outline-danger"

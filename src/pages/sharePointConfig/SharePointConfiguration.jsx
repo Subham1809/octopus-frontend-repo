@@ -7,17 +7,12 @@ import {
   generateCorrelationId,
 } from '../../telemetry/index.js';
 
+const handleEdit = () => {};
+
+const handleAdd = () => {};
 const SharePointConfiguration = () => {
   const [libraries, setLibraries] = useState([]);
   const [loading, setLoading] = useState(false);
-
-  const handleEdit = (id) => {
-    console.log('Edit library:', id);
-  };
-
-  const handleAdd = () => {
-    console.log('Add new library');
-  };
 
   // ---------------- GET SHAREPOINT LIBRARIES ----------------
   const fetchSharePoints = async () => {

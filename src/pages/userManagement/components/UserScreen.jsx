@@ -61,7 +61,13 @@ const UserScreen = () => {
       }
 
       const data = await response.json();
-      setUsers(data.data);
+
+      // Sort: newest users first, based on createdAt
+      const sortedUsers = [...data.data].sort((a, b) => {
+        return new Date(b.createdAt) - new Date(a.createdAt);
+      });
+
+      setUsers(sortedUsers);
 
       // TELEMETRY: API response received
       logUIEvent('FetchUsers_ResponseReceived', {

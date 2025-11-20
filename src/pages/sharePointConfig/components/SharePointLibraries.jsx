@@ -12,7 +12,9 @@ const SharePointLibraries = ({ initialLibraries, onEdit, onAdd }) => {
   // Search filter (name or URL)
   const filteredLibraries = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return initialLibraries;
+    if (!q) {
+      return initialLibraries;
+    }
 
     return initialLibraries.filter((lib) => {
       const name = lib?.name?.toLowerCase() || '';
@@ -22,11 +24,15 @@ const SharePointLibraries = ({ initialLibraries, onEdit, onAdd }) => {
   }, [query, initialLibraries]);
 
   const handleEdit = (id) => {
-    if (typeof onEdit === 'function') onEdit(id);
+    if (typeof onEdit === 'function') {
+      onEdit(id);
+    }
   };
 
   const handleAdd = () => {
-    if (typeof onAdd === 'function') onAdd();
+    if (typeof onAdd === 'function') {
+      onAdd();
+    }
   };
 
   return (
