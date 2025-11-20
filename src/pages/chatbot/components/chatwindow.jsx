@@ -1,9 +1,6 @@
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
-
 import ChatArea from './ChatArea.jsx';
 import HistorySidebar from './HistorySidebar.jsx';
-
-// import/order FIX: blank line between import groups
 import './chatwindow.css';
 
 const TEMP_SESSION_ID = 'TEMP';
@@ -18,34 +15,22 @@ const EMPTY_FILTERS = Object.freeze({
 /* ---------------------- helpers ---------------------- */
 const lastIndex = (arr, predicate) => {
   for (let i = arr.length - 1; i >= 0; i -= 1) {
-    if (predicate(arr[i], i, arr)) {
-      return i;
-    }
+    if (predicate(arr[i], i, arr)) return i;
   }
   return -1;
 };
 
-/* eslint-disable no-unused-vars */
 const appendMessages = (messages, userMsgObj, botMsgObj) => {
   const additions = [];
-  if (userMsgObj) {
-    additions.push(userMsgObj);
-  }
-  if (botMsgObj) {
-    additions.push(botMsgObj);
-  }
+  if (userMsgObj) additions.push(userMsgObj);
+  if (botMsgObj) additions.push(botMsgObj);
   return [...messages, ...additions];
 };
-/* eslint-enable no-unused-vars */
 
 /* ---------------------- merge helpers ---------------------- */
-/* eslint-disable no-unused-vars */
 function attachImagesToLastBot(messages, images) {
   const idx = lastIndex(messages, (m) => m && m.type === 'bot');
-  if (idx === -1) {
-    return null;
-  }
-
+  if (idx === -1) return null;
   const msg = messages[idx];
   return [
     ...messages.slice(0, idx),
@@ -57,23 +42,14 @@ function attachImagesToLastBot(messages, images) {
     ...messages.slice(idx + 1),
   ];
 }
-/* eslint-enable no-unused-vars */
 
-/* eslint-disable no-unused-vars */
 function mergeBotByText(messages, botMsg) {
-  if (!botMsg?.text) {
-    return null;
-  }
-
+  if (!botMsg?.text) return null;
   const idx = lastIndex(
     messages,
     (m) => m && m.type === 'bot' && m.text === botMsg.text
   );
-
-  if (idx === -1) {
-    return null;
-  }
-
+  if (idx === -1) return null;
   const msg = messages[idx];
   return [
     ...messages.slice(0, idx),
@@ -81,60 +57,29 @@ function mergeBotByText(messages, botMsg) {
     ...messages.slice(idx + 1),
   ];
 }
-/* eslint-enable no-unused-vars */
 
-/* eslint-disable no-unused-vars */
+/* ---------------------- main resolver ---------------------- */
 function hasVisiblePayload(m) {
   return Boolean(
     (m?.text && m.text.trim()) ||
-      (Array.isArray(m?.images) && m.images.length > 0) ||
-      (Array.isArray(m?.sources) && m.sources.length > 0) ||
-      (Array.isArray(m?.followups) && m.followups.length > 0)
+      (Array.isArray(m?.images) && m.images.length) ||
+      (Array.isArray(m?.sources) && m.sources.length) ||
+      (Array.isArray(m?.followups) && m.followups.length)
   );
 }
-/* ---------------------- main resolver ---------------------- */
+
 function resolveNextMessages(base, userMsgObj, botMsgObj, options = {}) {
   const list = Array.isArray(base) ? base : [];
 
-  // User message → append
+  //   User message → append
   if (userMsgObj) {
     return [...list, userMsgObj, ...(botMsgObj ? [botMsgObj] : [])];
   }
 
-  // SAFE PATCH BLOCK (follow-up chunks)
-  if (botMsgObj && botMsgObj.type === 'bot') {
-    const isFollowUpChunk = list.some(
-      (m) => m.type === 'bot' && m.correlationId === botMsgObj.correlationId
-    );
+  // if no bot message → skip
+  if (!botMsgObj) return list;
 
-    if (isFollowUpChunk) {
-      const hasImages =
-        Array.isArray(botMsgObj.images) && botMsgObj.images.length > 0;
-
-      if (
-        botMsgObj.text ||
-        (botMsgObj.sources && botMsgObj.sources.length > 0) ||
-        (botMsgObj.followups && botMsgObj.followups.length > 0)
-      ) {
-        botMsgObj = {
-          ...botMsgObj,
-          text: '',
-          sources: [],
-          followups: [],
-          images: hasImages ? botMsgObj.images : [],
-        };
-      }
-
-      if (!hasImages) {
-        return list;
-      }
-    }
-  }
-
-  if (!botMsgObj) {
-    return list;
-  }
-
+  //   Use correlationId ONLY for merging stream chunks
   const mergeKey =
     botMsgObj.correlationId || botMsgObj.activityId || botMsgObj.id;
 
@@ -142,17 +87,25 @@ function resolveNextMessages(base, userMsgObj, botMsgObj, options = {}) {
     (m) => m.type === 'bot' && m.correlationId === mergeKey
   );
 
-  // merge
+  //   Case 1 → Merge into SAME bubble
   if (idx !== -1) {
     const existing = list[idx];
 
     const merged = {
       ...existing,
+
+      //   Keep REAL DirectLine ids
       id: botMsgObj.id || existing.id,
       activityId: botMsgObj.activityId || existing.activityId,
+
+      //   channelMessageId is ALWAYS the bot activity id
       channelMessageId:
         existing.channelMessageId || botMsgObj.activityId || botMsgObj.id,
+
+      //   correlation id for future merges
       correlationId: botMsgObj.correlationId || existing.correlationId,
+
+      // merge content
       text: botMsgObj.text || existing.text,
       images: [...(existing.images || []), ...(botMsgObj.images || [])],
       sources: [...(existing.sources || []), ...(botMsgObj.sources || [])],
@@ -160,6 +113,7 @@ function resolveNextMessages(base, userMsgObj, botMsgObj, options = {}) {
         ...(existing.followups || []),
         ...(botMsgObj.followups || []),
       ],
+
       loading: false,
       animateTyping: false,
     };
@@ -167,15 +121,22 @@ function resolveNextMessages(base, userMsgObj, botMsgObj, options = {}) {
     return [...list.slice(0, idx), merged, ...list.slice(idx + 1)];
   }
 
-  // new bubble
+  //   Case 2 → NEW bubble (first chunk of reply)
   return [
     ...list,
     {
       ...botMsgObj,
+
+      //   MUST attach DirectLine activity id here
       id: botMsgObj.id,
       activityId: botMsgObj.activityId,
+
+      //   this is what ChatBox uses in keys, but it’s still the bot id
       channelMessageId: botMsgObj.activityId || botMsgObj.id,
+
+      //   correlation key for future chunks
       correlationId: mergeKey,
+
       loading: false,
       animateTyping: false,
     },
@@ -184,19 +145,13 @@ function resolveNextMessages(base, userMsgObj, botMsgObj, options = {}) {
 
 /* ---------------------- time + text utils ---------------------- */
 function parseEpochOrDateString(ts, qDate, qTime) {
-  if (typeof ts === 'number' && Number.isFinite(ts)) {
-    return ts * 1000;
-  }
-
+  if (typeof ts === 'number' && Number.isFinite(ts)) return ts * 1000;
   if (typeof qDate === 'string' && typeof qTime === 'string') {
     const [dd, mm, yyyy] = qDate.split('-').map(Number);
     const [hh, min, ss] = qTime.split(':').map(Number);
-
-    if ([dd, mm, yyyy, hh, min].every((v) => Number.isFinite(v))) {
+    if ([dd, mm, yyyy, hh, min].every(Number.isFinite))
       return new Date(yyyy, mm - 1, dd, hh, min, ss || 0).getTime();
-    }
   }
-
   return Date.now();
 }
 
@@ -210,9 +165,7 @@ function toDisplayTime(ms) {
 function pickFirstString(obj, keys) {
   for (const k of keys) {
     const v = obj?.[k];
-    if (typeof v === 'string' && v.trim() !== '') {
-      return v.trim();
-    }
+    if (typeof v === 'string' && v.trim() !== '') return v.trim();
   }
   return '';
 }
@@ -229,17 +182,13 @@ function mapRecordToMessages(m) {
     'PROMPT',
     'QUERY',
   ]);
-
   const botText = pickFirstString(m, ['BOT_RESPONSE', 'BOT_TEXT', 'RESPONSE']);
-
   const images = Array.isArray(m?.IMAGES)
     ? m.IMAGES
     : typeof m?.IMAGES === 'string' && m.IMAGES.trim()
       ? [m.IMAGES.trim()]
       : [];
-
   const sources = Array.isArray(m?.SOURCES) ? m.SOURCES : [];
-
   const followups = Array.isArray(m?.FOLLOW_UPS)
     ? m.FOLLOW_UPS
     : Array.isArray(m?.FOLLOWUPS)
@@ -247,7 +196,6 @@ function mapRecordToMessages(m) {
       : [];
 
   const out = [];
-
   if (userText) {
     out.push({
       id: `${m?.MESSAGE_ID || crypto.randomUUID()}__user`,
@@ -257,7 +205,6 @@ function mapRecordToMessages(m) {
       _when: when,
     });
   }
-
   if (botText) {
     out.push({
       id: `${m?.MESSAGE_ID || crypto.randomUUID()}__bot`,
@@ -268,120 +215,18 @@ function mapRecordToMessages(m) {
       followups,
       time,
       _when: when,
-      thumbFeedback: m?.THUMB_FEEDBACK || null,
     });
   }
-
   return out;
 }
 
 function normalizeBackendMessages(list) {
-  if (!Array.isArray(list)) {
-    return [];
-  }
-
+  if (!Array.isArray(list)) return [];
   const msgs = [];
-  for (const rec of list) {
-    msgs.push(...mapRecordToMessages(rec));
-  }
-
+  for (const rec of list) msgs.push(...mapRecordToMessages(rec));
   return msgs.sort((a, b) =>
     a._when === b._when ? (a.type === 'user' ? -1 : 1) : a._when - b._when
   );
-}
-
-/* ------------------------------------------------------------
-   Shared helpers to reduce complexity
------------------------------------------------------------- */
-
-/* Avoid duplicate literal */
-const UNTITLED = 'Untitled chat';
-
-/* Derive title without reduce + no-duplicate-string */
-function getFirstUserMessage(mappedMessages) {
-  let earliest = null;
-
-  for (const msg of mappedMessages) {
-    if (msg.type !== 'user') {
-      continue;
-    }
-
-    if (!earliest || msg._when < earliest._when) {
-      earliest = msg;
-    }
-  }
-  return earliest;
-}
-
-function deriveTitle(mappedMessages) {
-  const first = getFirstUserMessage(mappedMessages);
-
-  if (!first?.text) {
-    return UNTITLED;
-  }
-
-  const txt = first.text.trim();
-  return txt.length > 60 ? `${txt.slice(0, 60)}…` : txt;
-}
-
-function updateOrInsertSession(
-  prev,
-  sessionId,
-  title,
-  mapped,
-  backendMessages
-) {
-  let exists = false;
-
-  const updated = prev.map((s) => {
-    if (s.id === sessionId) {
-      exists = true;
-
-      if (!s.title || s.title === UNTITLED) {
-        return { ...s, title };
-      }
-    }
-    return s;
-  });
-
-  if (exists) {
-    return updated;
-  }
-
-  return [
-    {
-      id: sessionId,
-      title,
-      lastTs: Math.floor(Date.now() / 1000),
-      messagesCount: mapped.filter((m) => m.type === 'user').length,
-      fullMessages: backendMessages,
-    },
-    ...prev,
-  ];
-}
-
-/* FILTER helpers */
-function extractFilter(backendMessages) {
-  if (backendMessages?.[0]?.FILTER) {
-    return backendMessages[0].FILTER;
-  }
-  if (backendMessages?.data?.FILTER) {
-    return backendMessages.data.FILTER;
-  }
-  return null;
-}
-
-function mapFilter(filterObj) {
-  return {
-    businessUnit: filterObj?.BU?.name || '',
-    businessUnitId: filterObj?.BU?.id || '',
-    fleet: filterObj?.Fleet?.name || '',
-    fleetPath: filterObj?.Fleet?.path || '',
-    vessel: filterObj?.Vessel?.name || '',
-    vesselPath: filterObj?.Vessel?.path || '',
-    documentType: filterObj?.DocumentFolderType?.name || '',
-    documentTypePath: filterObj?.DocumentFolderType?.path || '',
-  };
 }
 
 /* ---------------------- component ---------------------- */
@@ -392,45 +237,31 @@ export default function ChatWindow() {
   const [currentSessionId, setCurrentSessionId] = useState(null);
   const [chatStarted, setChatStarted] = useState(false);
   const [sessionLiveMessages, setSessionLiveMessages] = useState({});
-  // NEW — store filters per session
-  const [sessionFilters, setSessionFilters] = useState({});
-
   const [activeFilters, setActiveFilters] = useState(EMPTY_FILTERS);
-  const [sessionLoading, setSessionLoading] = useState(false);
+
   const toggleSidebar = useCallback(() => setSidebarOpen((p) => !p), []);
 
-  /* -----------------------------------------------------------------------------------------
-       PATCH 1: FULL FILTER RESET on "New Chat" with localStorage cleanup
-  -------------------------------------------------------------------------------------------- */
   const startNewChat = useCallback(() => {
     setCurrentSessionId(null);
     setChatStarted(false);
     setTemporarySession(null);
-
     setActiveFilters(EMPTY_FILTERS);
-    localStorage.removeItem('activeFilters'); //   NEW
-
     setSessionLiveMessages((p) => {
       const n = { ...p };
       delete n[TEMP_SESSION_ID];
       return n;
     });
 
+    //   NEW: clear persisted session when starting new chat
     localStorage.removeItem('currentSessionId');
   }, []);
 
-  /* ---------------- persist and restore session id ---------------- */
+  //   NEW: persist and restore session id
   useEffect(() => {
     if (currentSessionId) {
       localStorage.setItem('currentSessionId', currentSessionId);
     }
   }, [currentSessionId]);
-
-  useEffect(() => {
-    setCurrentSessionId(null);
-    setChatStarted(false);
-    localStorage.removeItem('currentSessionId');
-  }, []);
 
   useEffect(() => {
     const savedSessionId = localStorage.getItem('currentSessionId');
@@ -459,6 +290,7 @@ export default function ChatWindow() {
         return TEMP_SESSION_ID;
       }
 
+      //   NEW: reuse persisted session after refresh if available
       const existingSessionId =
         currentSessionId || localStorage.getItem('currentSessionId');
 
@@ -483,10 +315,12 @@ export default function ChatWindow() {
           )
         );
 
+        // persist reused id
         localStorage.setItem('currentSessionId', existingSessionId);
         return existingSessionId;
       }
 
+      //   Case 2: new chat — create with first message title
       const id = crypto.randomUUID();
       const epochSec = Math.floor(Date.now() / 1000);
       const trimmedMsg = userMessage.trim();
@@ -505,7 +339,8 @@ export default function ChatWindow() {
       setChatSessions((prev) => [newSession, ...prev]);
       setSessionLiveMessages((p) => ({ ...p, [id]: [userMsgObj] }));
       setCurrentSessionId(id);
-      localStorage.setItem('currentSessionId', id);
+      localStorage.setItem('currentSessionId', id); //   persist new session
+      console.log('  Created session:', id, title);
       return id;
     },
     [currentSessionId, sessionLiveMessages]
@@ -513,6 +348,7 @@ export default function ChatWindow() {
 
   const addMessageToSession = useCallback(
     (sessionId, userMsgObj, botMsgObj, options = {}) => {
+      //   RESET TEMP SESSION WHEN REQUESTED
       if (options?.resetSession && sessionId === TEMP_SESSION_ID) {
         setSessionLiveMessages((prev) => {
           const clone = { ...prev };
@@ -556,11 +392,10 @@ export default function ChatWindow() {
         delete n[sessionId];
         return n;
       });
-
       if (currentSessionId === sessionId) {
         setCurrentSessionId(null);
         setChatStarted(false);
-        localStorage.removeItem('currentSessionId');
+        localStorage.removeItem('currentSessionId'); //   clear if deleted
       }
     },
     [currentSessionId]
@@ -573,7 +408,6 @@ export default function ChatWindow() {
         : chatSessions.find((s) => s.id === currentSessionId) || null,
     [currentSessionId, temporarySession, chatSessions]
   );
-
   const liveMessages = useMemo(
     () => sessionLiveMessages[currentSessionId] || [],
     [sessionLiveMessages, currentSessionId]
@@ -593,67 +427,59 @@ export default function ChatWindow() {
 
   const setCurrentSessionIdWithMessages = useCallback(
     (sessionId, backendMessages) => {
-      if (Array.isArray(backendMessages) && backendMessages.length > 0) {
+      if (Array.isArray(backendMessages) && backendMessages.length) {
         const mapped = normalizeBackendMessages(backendMessages);
 
-        const derivedTitle = deriveTitle(mapped);
+        const allUserMsgs = mapped.filter((m) => m.type === 'user');
+        const firstUserMsg =
+          allUserMsgs.length > 0
+            ? allUserMsgs.reduce(
+                (earliest, curr) =>
+                  curr._when < earliest._when ? curr : earliest,
+                allUserMsgs[0]
+              )
+            : null;
 
-        setChatSessions((prev) =>
-          updateOrInsertSession(
-            prev,
-            sessionId,
-            derivedTitle,
-            mapped,
-            backendMessages
-          )
-        );
+        const derivedTitle = firstUserMsg?.text
+          ? firstUserMsg.text.length > 60
+            ? `${firstUserMsg.text.slice(0, 60).trim()}…`
+            : firstUserMsg.text.trim()
+          : 'Untitled chat';
 
-        setSessionLiveMessages((prev) => ({
-          ...prev,
-          [String(sessionId)]: mapped.map((m) => ({
-            ...m,
-            loadedFromHistory: true,
-          })),
+        console.log('🟣 Loaded session:', sessionId, derivedTitle);
+
+        setChatSessions((prev) => {
+          const exists = prev.some((s) => s.id === sessionId);
+          if (exists) {
+            return prev.map((s) =>
+              s.id === sessionId && (!s.title || s.title === 'Untitled chat')
+                ? { ...s, title: derivedTitle }
+                : s
+            );
+          }
+          return [
+            {
+              id: sessionId,
+              title: derivedTitle,
+              lastTs: Math.floor(Date.now() / 1000),
+              messagesCount: mapped.filter((m) => m.type === 'user').length,
+              fullMessages: backendMessages,
+            },
+            ...prev,
+          ];
+        });
+
+        setSessionLiveMessages((p) => ({
+          ...p,
+          [String(sessionId)]: mapped,
         }));
       }
 
-      localStorage.removeItem('activeFilters');
       setCurrentSessionId(String(sessionId));
       setChatStarted(true);
-      localStorage.setItem('currentSessionId', String(sessionId));
+      localStorage.setItem('currentSessionId', String(sessionId)); //   persist on load
     },
     []
-  );
-
-  const loadBackendSession = useCallback(
-    (sessionId, backendMessages) => {
-      try {
-        const filterObj = extractFilter(backendMessages);
-
-        if (filterObj) {
-          const mapped = mapFilter(filterObj);
-
-          setSessionFilters((prev) => ({
-            ...prev,
-            [sessionId]: mapped,
-          }));
-
-          setActiveFilters((prev) => {
-            const next = mapped;
-            return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
-          });
-        }
-      } catch (error) {
-        console.warn('FILTER hydration skipped:', error);
-      }
-
-      if (Array.isArray(backendMessages) && backendMessages.length > 0) {
-        return setCurrentSessionIdWithMessages(sessionId, backendMessages);
-      }
-
-      return setCurrentSessionIdWithMessages(sessionId, []);
-    },
-    [setCurrentSessionIdWithMessages]
   );
 
   return (
@@ -665,18 +491,13 @@ export default function ChatWindow() {
         currentSessionId={currentSessionId}
         deleteSession={deleteSession}
         isOpen={sidebarOpen}
-        setActiveFilters={(filters) => {
-          localStorage.removeItem('activeFilters'); // force clear
-          setActiveFilters(filters);
-        }}
-        setCurrentSessionId={loadBackendSession}
+        setActiveFilters={setActiveFilters}
+        setCurrentSessionId={setCurrentSessionIdWithMessages}
         startNewChat={startNewChat}
         toggleSidebar={toggleSidebar}
-        setSessionLoading={setSessionLoading}
       />
-
       <ChatArea
-        activeFilters={sessionFilters[currentSessionId] || activeFilters}
+        activeFilters={activeFilters}
         addMessageToSession={addMessageToSession}
         chatStarted={chatStarted}
         createSessionFromMessage={createSessionFromMessage}
@@ -684,14 +505,10 @@ export default function ChatWindow() {
         currentSessionId={currentSessionId}
         liveMessages={liveMessages}
         handleTemporaryChatToggle={() => {}}
-        setActiveFilters={(filters) => {
-          localStorage.removeItem('activeFilters'); // force clear
-          setActiveFilters(filters);
-        }}
+        setActiveFilters={setActiveFilters}
         setChatStarted={setChatStarted}
         setCurrentSessionId={setCurrentSessionId}
         onTypingComplete={(id) => stopTypingOnMessage(currentSessionId, id)}
-        isSessionLoading={sessionLoading}
       />
     </div>
   );

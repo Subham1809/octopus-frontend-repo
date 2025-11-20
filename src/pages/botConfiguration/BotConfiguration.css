@@ -21,8 +21,7 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 20px;
-  /* remove scrolling, expand naturally */
+  padding: 20px 0;
   overflow: visible;
 }
 

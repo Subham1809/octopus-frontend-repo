@@ -37,9 +37,9 @@ const WelcomeMessage = ({ config, loading, saving, onSave, userRole }) => {
         <h3>Welcome Message</h3>
         {userRole === 'super_admin' && !isEditing && !loading && (
           <button
+            aria-label="Edit welcome message"
             className="edit-btn"
             onClick={() => setIsEditing(true)}
-            aria-label="Edit welcome message"
           >
             Edit
           </button>
@@ -50,22 +50,22 @@ const WelcomeMessage = ({ config, loading, saving, onSave, userRole }) => {
         (isEditing ? (
           <div className="welcome-edit">
             <textarea
+              rows={3}
               value={tempMessage}
               onChange={(e) => setTempMessage(e.target.value)}
-              rows={3}
             />
             <div className="welcome-actions">
               <button
                 className="cancel-btn"
-                onClick={handleCancel}
                 disabled={saving}
+                onClick={handleCancel}
               >
                 Cancel
               </button>
               <button
                 className="save-btn"
-                onClick={handleSave}
                 disabled={saving}
+                onClick={handleSave}
               >
                 {saving ? 'Saving...' : 'Save Changes'}
               </button>

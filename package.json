@@ -6,6 +6,7 @@
     "@azure/msal-browser": "^4.21.0",
     "@azure/msal-react": "^3.0.19",
     "@azure/storage-blob": "^12.28.0",
+    "@microsoft/applicationinsights-web": "^3.3.10",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",

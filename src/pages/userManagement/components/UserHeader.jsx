@@ -2,16 +2,14 @@ import PropTypes from 'prop-types';
 import React, { useState } from 'react';
 import { Button, Form } from 'react-bootstrap';
 import { AiOutlineClose } from 'react-icons/ai';
-import { FaDownload, FaPlus, FaSearch } from 'react-icons/fa';
-import { LiaFilterSolid } from 'react-icons/lia';
+import { FaDownload, FaPlus } from 'react-icons/fa';
 
 // Local components
 import AddUser from './AddUser.jsx';
 import ExportChatHistoryModal from './ExportChatHistoryModal.jsx';
 import UserFilters from './UserFilters.jsx'; // your filter modal
-import { ReactComponent as SearchIcon } from '../../../assets/searchIcon.svg';
 import { ReactComponent as FilterIcon } from '../../../assets/filterIcon.svg';
-import Toast from '../../../components/toast/Toast.jsx';
+import { ReactComponent as SearchIcon } from '../../../assets/searchIcon.svg';
 
 const UserHeader = ({
   searchQuery,
@@ -28,19 +26,15 @@ const UserHeader = ({
 
   // User Filter Modal state
   const [showUserFilters, setShowUserFilters] = useState(false);
-  const [toast, setToast] = useState({
-    show: false,
-    message: '',
-    type: 'info',
-    duration: 3000,
-  });
-  const showToast = (message, type = 'info', duration = 3000) => {
-    setToast({ show: true, message, type, duration });
-  };
+
   // Handle Add User submit
-  const handleSubmit = (data) => {
-    showToast('User added successfully.', 'success');
+  const handleSubmit = () => {
     setShowAddUserModal(false);
+
+    // trigger parent refresh (UserScreen)
+    if (refreshUsers) {
+      refreshUsers();
+    }
   };
 
   // Handle Export
@@ -68,9 +62,7 @@ const UserHeader = ({
           >
             {/* Custom placeholder with icon + text */}
             <div className="search-placeholder">
-              {/* <FaSearch /> */}
               <SearchIcon />
-
               <span>Search</span>
             </div>
 

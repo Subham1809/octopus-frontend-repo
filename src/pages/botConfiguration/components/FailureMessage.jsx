@@ -75,9 +75,9 @@ const FailureMessage = ({ config, loading, saving, onSave, userRole }) => {
         <h3>Failure Message</h3>
         {userRole === 'super_admin' && !isEditing && !loading && (
           <button
+            aria-label="Edit failure messages"
             className="edit-btn"
             onClick={() => setIsEditing(true)}
-            aria-label="Edit failure messages"
           >
             Edit
           </button>
@@ -87,7 +87,7 @@ const FailureMessage = ({ config, loading, saving, onSave, userRole }) => {
       {isEditing ? (
         <div className="failure-edit">
           {tempMessages.map((msg) => (
-            <div key={msg.id} className="failure-edit-item">
+            <div className="failure-edit-item" key={msg.id}>
               <label>{msg.label}</label>
               <input
                 type="text"
@@ -100,12 +100,12 @@ const FailureMessage = ({ config, loading, saving, onSave, userRole }) => {
           <div className="failure-actions">
             <button
               className="cancel-btn"
-              onClick={handleCancel}
               disabled={saving}
+              onClick={handleCancel}
             >
               Cancel
             </button>
-            <button className="save-btn" onClick={handleSave} disabled={saving}>
+            <button className="save-btn" disabled={saving} onClick={handleSave}>
               {saving ? 'Saving...' : 'Save Changes'}
             </button>
           </div>
@@ -113,7 +113,7 @@ const FailureMessage = ({ config, loading, saving, onSave, userRole }) => {
       ) : (
         <div className="failure-body">
           {savedMessages.map((msg) => (
-            <div key={msg.id} className="failure-item">
+            <div className="failure-item" key={msg.id}>
               <span className="failure-label">{msg.label}</span>
               <p className="failure-text">{msg.text}</p>
             </div>

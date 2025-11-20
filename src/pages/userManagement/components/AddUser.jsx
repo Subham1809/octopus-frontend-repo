@@ -8,7 +8,10 @@ import { MdDelete } from 'react-icons/md';
 import Toast from '../../../components/toast/Toast.jsx';
 
 const ERROR_MISSING_CREDS = 'Missing token or API base URL';
-
+const isValidCompanyEmail = (email) => {
+  const regex = /^[\w%+.-]+@kuokgroup\.com\.sg$/;
+  return regex.test(email);
+};
 const AddUser = ({ show, onClose, onSubmit }) => {
   const [formData, setFormData] = useState({
     name: '',
@@ -183,10 +186,6 @@ const AddUser = ({ show, onClose, onSubmit }) => {
   const handleRemovePath = (id) => {
     setAssignedPaths((prev) => prev.filter((p) => p.id !== id));
   };
-  const isValidCompanyEmail = (email) => {
-    const regex = /^[A-Za-z0-9._%+-]+@kuokgroup\.com\.sg$/;
-    return regex.test(email);
-  };
 
   const handleSaveUser = async (e) => {
     e.preventDefault();
@@ -279,7 +278,9 @@ const AddUser = ({ show, onClose, onSubmit }) => {
       showToast('User permissions granted successfully.', 'success');
 
       //trigger user list refresh inside UserScreen
-      if (onSubmit) onSubmit();
+      if (onSubmit) {
+        onSubmit();
+      }
 
       onClose();
     } catch (error) {
@@ -510,8 +511,8 @@ const AddUser = ({ show, onClose, onSubmit }) => {
           <Modal.Footer className="kuok-modal-footer">
             <Button
               className="custom-cancel-btn"
-              variant="outline-danger"
               disabled={isSaving}
+              variant="outline-danger"
               onClick={handleClose}
             >
               Cancel
@@ -555,8 +556,8 @@ const AddUser = ({ show, onClose, onSubmit }) => {
         ReactDOM.createPortal(
           <Toast
             message={toast.message}
-            type={toast.type}
             show={toast.show}
+            type={toast.type}
             onClose={() => setToast({ ...toast, show: false })}
           />,
           document.body

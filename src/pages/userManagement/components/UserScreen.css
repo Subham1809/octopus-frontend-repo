@@ -1,24 +1,24 @@
+/* User table container */
 .user-table-container {
   background: #fff;
-  padding: 12px; /* reduced padding so pagination is visible */
+  padding: 12px;
   border-radius: 12px;
-  font-size: 13px; /* smaller base font */
+  font-size: 13px;
 }
 
 /* Search box wrapper */
-/* Wrapper for search box */
 .search-wrapper {
   position: relative;
   display: flex;
   align-items: center;
-  width: 400px; /* so it wraps input + button neatly */
+  width: 400px;
 }
 
 /* Input field */
 .search-input {
   width: 220px;
-  padding-left: 2.2rem; /* space for icon + placeholder */
-  padding-right: 2rem; /* space for filter icon */
+  padding-left: 2.2rem;
+  padding-right: 2rem;
   box-shadow: none !important;
   outline: none !important;
   border: 1px solid #ccc;
@@ -26,7 +26,6 @@
   transition: border 0.2s ease;
 }
 
-/* Make sure input takes full width inside wrapper */
 .search-wrapper .search-input {
   flex: 1;
 }
@@ -51,14 +50,13 @@
   transition: opacity 0.2s ease;
 }
 
-/* Hide icon + text when input focused or has value */
 .search-wrapper.focused .search-placeholder,
 .search-wrapper.has-text .search-placeholder {
   opacity: 0;
   visibility: hidden;
 }
 
-/* Filter button INSIDE input on right side */
+/* Filter button */
 .filter-icon-btn {
   position: absolute;
   right: 8px;
@@ -82,25 +80,29 @@
   color: #d6002a;
 }
 
-/*Export button (smaller & compact) */
-.userManagement_Header_ExportButton {
+/* Export button */
+.userManagement_Header_ExportButton,
+.userManagement_Header_AddUserButton {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: #d6002a !important;
-  border: none !important;
   font-weight: 500;
   border-radius: 4px;
-  padding: 2px 6px !important; /* reduced padding */
-  font-size: 11px !important; /* smaller font */
+  padding: 2px 6px !important;
+  font-size: 11px !important;
   line-height: 1.2;
-  height: 37px; /* force compact height */
-  background: transparent !important;
+  height: 37px;
   transition: 0.2s;
 }
 
+.userManagement_Header_ExportButton {
+  color: #d6002a !important;
+  border: none !important;
+  background: transparent !important;
+}
+
 .userManagement_Header_ExportButton svg {
-  font-size: 11px; /* smaller icon */
+  font-size: 11px;
 }
 
 .userManagement_Header_ExportButton:hover {
@@ -108,27 +110,17 @@
   color: #fff !important;
 }
 
-/*Add User button (smaller & compact) */
 .userManagement_Header_AddUserButton {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   background: #d6002a !important;
   border: none !important;
-  font-weight: 500;
-  border-radius: 4px;
-  padding: 2px 8px !important; /* reduced padding */
-  font-size: 11px !important;
-  line-height: 1.2;
-  height: 37px; /* force compact height */
   color: #fff !important;
 }
 
 .userManagement_Header_AddUserButton svg {
-  font-size: 11px; /* smaller icon */
+  font-size: 11px;
 }
 
-/*Table styling */
+/* Table styling */
 .user-table {
   width: 100%;
   border-collapse: collapse;
@@ -136,22 +128,21 @@
 }
 
 .user-table thead th {
-  background-color: #ececec !important; /* light gray header */
+  background-color: #ececec !important;
   color: #333;
   font-weight: 600;
   border: none;
   vertical-align: middle;
-  font-size: 13px;
 }
-/* Override Bootstrap's odd row striping */
+
 .table-striped tbody tr:nth-child(odd) {
   background-color: #fff !important;
 }
 
-/* Apply custom striping on even rows */
 .table-striped tbody tr:nth-child(even) {
   background-color: #ececec !important;
 }
+
 .table-dark {
   color: #000000 !important;
   --bs-table-color: #000000 !important;
@@ -160,7 +151,6 @@
   --bs-table-border-color: #dee2e6 !important;
 }
 
-/* Make sure table cells don't override row background */
 .table-striped tbody tr td,
 .table-striped tbody tr th {
   background-color: inherit !important;
@@ -171,7 +161,7 @@
   font-size: 12px;
 }
 
-/*Avatar */
+/* Avatar */
 .userManagement_UserTable_Avatar {
   width: 26px;
   height: 26px;
@@ -179,7 +169,7 @@
   object-fit: cover;
 }
 
-/*Status pill */
+/* Status pill */
 .status-pill {
   display: inline-flex;
   align-items: center;
@@ -215,7 +205,7 @@
   background: #6c757d;
 }
 
-/*Action icons */
+/* Action icons */
 .action-icons button {
   border-radius: 50%;
   margin-right: 3px;
@@ -224,6 +214,7 @@
   border: none;
   font-size: 5px;
 }
+
 .action-icons button svg {
   width: 12px;
   height: 12px;
@@ -233,30 +224,22 @@
   background: #e5e7eb;
 }
 
-/* Container with left, center, right alignment */
+/* Pagination */
 .pagination-container {
   display: flex;
   align-items: center;
   justify-content: center;
   margin-top: 20px;
   font-family: 'Inter', sans-serif;
-  width: 100%;
 }
 
-/* Center pagination numbers */
 .pagination-list {
   display: flex;
   gap: 6px;
   justify-content: center;
-  flex: 0.05;
+  padding: 0 20px;
 }
 
-/* Left & right sections */
-.pagination-side {
-  flex: 0 0 auto;
-}
-
-/* Prev/Next buttons */
 .page-nav {
   display: flex;
   align-items: center;
@@ -284,154 +267,20 @@
   color: #fff;
 }
 
-/*Previous / Next buttons */
-.prev-btn,
-.next-btn {
-  padding: 4px 12px;
-  border-radius: 6px;
-  border: 1px solid #d1d5db;
-  background: #f9fafb;
-  color: #374151;
-  cursor: pointer;
-  font-size: 14px;
-}
-
-.prev-btn:hover,
-.next-btn:hover {
-  background: #e5e7eb;
-}
-
-.prev-btn:disabled,
-.next-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.loader-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 2000;
-}
-
-.loader {
-  border: 5px solid #f3f3f3;
-  border-top: 5px solid #007bff;
-  border-radius: 50%;
-  width: 50px;
-  height: 50px;
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-/* Arrow buttons (Prev/Next) - styled like Figma */
-.arrow-btn {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 36px;
-  height: 36px;
-  background: #ffffff;
-  border: 1px solid #d0d5dd;
-  box-shadow: 0px 1px 2px rgba(16, 24, 40, 0.05);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-/* Hover effect */
-.arrow-btn:hover:not(:disabled) {
-  background: #f9fafb;
-  border-color: #c5cad3;
-}
-
-/* Disabled state */
-.arrow-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  background: #f3f4f6;
-  border-color: #e5e7eb;
-}
-
-/* Icon styling inside arrow buttons */
-.arrow-btn svg {
-  width: 20px;
-  height: 20px;
-  color: #344054;
-}
-
-/* Pagination container */
-.pagination-container {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-family: 'Inter', sans-serif;
-  margin-top: 20px;
-}
-
-/* Arrow buttons */
-.arrow-btn {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 36px;
-  height: 36px;
-  background: #ffffff;
-  border: 1px solid #d0d5dd;
-  box-shadow: 0px 1px 2px rgba(16, 24, 40, 0.05);
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.arrow-btn:hover:not(:disabled) {
-  background: #f9fafb;
-}
-
-.arrow-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  background: #f3f4f6;
-}
-
-/* Arrow icons */
-.arrow-btn svg {
-  width: 18px;
-  height: 18px;
-  color: #344054;
-}
-
-/* Page numbers */
-.pagination-list {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .page-link {
+  width: 40px;
+  height: 40px;
   display: flex;
   justify-content: center;
   align-items: center;
-  width: 36px;
-  height: 36px;
+  border-radius: 8px;
   font-size: 14px;
   font-weight: 500;
-  color: #344054;
   background: #ffffff;
-  border: 1px solid #d0d5dd;
-  border-radius: 8px;
+  color: #475467;
+  border: none;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: 0.15s ease;
 }
 
 .page-link:hover {
@@ -439,15 +288,51 @@
 }
 
 .page-link.active {
-  color: #ffffff;
-  background: #344054;
-  border-color: #344054;
-  font-weight: 600;
+  width: 40px !important;
+  height: 40px !important;
+  background: #f9fafb !important;
+  border: 1px solid #f9fafb !important;
+  border-radius: 8px !important;
+  color: #1d2939 !important;
+  font-weight: 500 !important;
+  z-index: 1 !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
 }
 
-/* Ellipsis */
 .ellipsis {
-  color: #98a2b3;
   font-size: 16px;
-  padding: 0 4px;
+  color: #98a2b3;
+  padding: 0 6px;
+}
+
+/* Arrow buttons */
+.arrow-btn {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  box-shadow: 0px 1px 2px rgba(16, 24, 40, 0.05);
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.arrow-btn:hover:not(:disabled) {
+  background: #f9fafb;
+}
+
+.arrow-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.arrow-btn svg {
+  width: 18px;
+  height: 18px;
+  color: #344054;
 }

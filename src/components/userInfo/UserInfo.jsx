@@ -102,7 +102,7 @@ const UserInfo = ({ showWelcome, avatarPosition }) => {
         <span className="user-info-name">{userData.name}</span>
       </div>
       <button
-        type="button"
+        aria-label="Open user menu"
         className={`user-info-avatar ${isOpen ? 'open' : ''}`}
         style={{
           backgroundImage: `url(${userData.avatar})`,
@@ -111,8 +111,8 @@ const UserInfo = ({ showWelcome, avatarPosition }) => {
           border: 'none',
           cursor: 'pointer',
         }}
+        type="button"
         onClick={toggleDropdown}
-        aria-label="Open user menu"
       />
       {dropdown} {/* render dropdown portal if open */}
     </div>

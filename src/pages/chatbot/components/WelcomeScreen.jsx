@@ -14,9 +14,7 @@ export default function WelcomeScreen({ isTemporary }) {
 
   //   Fetch welcome message (only for non-temporary mode)
   useEffect(() => {
-    if (isTemporary) {
-      return;
-    }
+    if (isTemporary) return;
 
     const fetchWelcomeData = async () => {
       try {

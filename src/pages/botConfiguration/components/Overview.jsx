@@ -77,16 +77,16 @@ const Overview = ({ summary, loading }) => {
               <p>{item.title}</p>
               <div className={`trend ${item.color}`}>
                 <img
-                  src={item.trend === 'up' ? upIcon : downIcon}
                   alt={item.trend}
                   className="trend-icon"
+                  src={item.trend === 'up' ? upIcon : downIcon}
                 />
                 <span>{item.change}</span>
               </div>
             </div>
             <div className="stat-right">
               <div className="icon-wrapper">
-                <img src={item.icon} alt={item.title} />
+                <img alt={item.title} src={item.icon} />
               </div>
             </div>
           </div>

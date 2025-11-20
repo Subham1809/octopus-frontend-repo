@@ -3,17 +3,6 @@
   text-align: left;
 }
 
-/* Icon Circle Background */
-.delete-icon-wrapper {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  background: rgba(214, 0, 42, 0.1); /* faded effect */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 /* Cancel Button */
 .custom-cancel-btn {
   background: transparent;
@@ -47,4 +36,13 @@
 .delete-popup-icon {
   color: #d6002a !important;
   font-size: 30px;
+}
+.delete-footer {
+  border-top: 1px solid #f7f7f6 !important; /* light grey line */
+  padding-top: 20px;
+}
+/* Set modal width to 400px */
+.custom-modal-width {
+  max-width: 400px !important;
+  width: 400px !important;
 }

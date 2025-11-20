@@ -125,35 +125,35 @@ const BotConfiguration = () => {
   return (
     <div className="bot-config-wrapper">
       <div className="bot-config-container">
-        <Overview summary={summary} loading={loading} />
+        <Overview loading={loading} summary={summary} />
 
         <div className="content-row">
           <div className="left-column">
-            <Trends summary={summary} loading={loading} />
+            <Trends loading={loading} summary={summary} />
             <AiModel
-              userRole={userRole}
               config={config}
               loading={loading}
               saving={saving}
+              userRole={userRole}
               onSave={(newModel) => handleUpdateConfig(newModel)}
             />
           </div>
 
           <div className="messages-container">
             <WelcomeMessage
-              userRole={userRole}
               config={config}
               loading={loading}
               saving={saving}
+              userRole={userRole}
               onSave={(newMessage) =>
                 handleUpdateConfig({ welcomeMessage: newMessage })
               }
             />
             <FailureMessage
-              userRole={userRole}
               config={config}
               loading={loading}
               saving={saving}
+              userRole={userRole}
               onSave={(newFailureMessages) =>
                 handleUpdateConfig(newFailureMessages)
               }
