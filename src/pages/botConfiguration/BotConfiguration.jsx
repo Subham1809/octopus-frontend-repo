@@ -7,6 +7,12 @@ import Overview from './components/Overview.jsx';
 import Trends from './components/Trends.jsx';
 import WelcomeMessage from './components/WelcomeMessage.jsx';
 import Loader from '../../components/loader/Loader.jsx';
+import {
+  CORRELATION_HEADER,
+  generateCorrelationId,
+  logUIError,
+  logUIEvent,
+} from '../../telemetry/index.js';
 import { getUser } from '../../utils/auth.js';
 
 const BotConfiguration = () => {
@@ -24,7 +30,15 @@ const BotConfiguration = () => {
   }, []);
   // ----------------- FETCH HELPERS -----------------
   const fetchSummary = async (token) => {
+    let correlationId = generateCorrelationId();
+    const email = JSON.parse(localStorage.getItem('user'))?.email;
+
     try {
+      // Log API request
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Fetch bot summary request initiated | /api/bot-config/summary | GET`
+      );
+
       const res = await fetch(
         `${process.env.REACT_APP_API_BASE_URL}/api/bot-config/summary`,
         {
@@ -35,12 +49,27 @@ const BotConfiguration = () => {
           },
         }
       );
+
+      // Check for correlation ID in response headers
+      correlationId = res.headers.get(CORRELATION_HEADER) || correlationId;
+
       if (!res.ok) {
-        throw new Error('Failed to fetch bot summary');
+        const text = await res.text();
+        throw new Error(`Failed to fetch bot summary: ${text}`);
       }
+
       const data = await res.json();
       setSummary(data);
+
+      // Log successful response
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Fetch bot summary request successful | /api/bot-config/summary | GET | Response: ${JSON.stringify(data)}`
+      );
     } catch (error) {
+      // Log API error
+      logUIError(
+        `${correlationId} | ${email} | frontend | Fetch bot summary request failed | /api/bot-config/summary | GET | Error: ${error.message}`
+      );
       console.error('Error fetching bot summary:', error);
     }
   };
