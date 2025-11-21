@@ -52,7 +52,7 @@ const buildAddedPathsPayload = (assignedPaths, originalPaths) =>
       );
     });
 
-const EditUser = ({ show, onClose, user }) => {
+const EditUser = ({ show, onClose, user, onUsersListChange }) => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -84,7 +84,7 @@ const EditUser = ({ show, onClose, user }) => {
 
   useEffect(() => {
     if (user) {
-      setOriginalUserData(user); // save original user data
+      setOriginalUserData(user);
 
       setFormData({
         name: user.name || '',
@@ -97,8 +97,9 @@ const EditUser = ({ show, onClose, user }) => {
         docType: '',
       });
 
-      setExistingPaths(
-        (user.permissions || []).map((perm) => {
+      // CASE 1: User has permissions → normal logic
+      if (user.permissions && user.permissions.length > 0) {
+        const perms = user.permissions.map((perm) => {
           const bu = user.userBusinessUnits?.find(
             (b) => b.id === perm.userBuId
           );
@@ -113,11 +114,33 @@ const EditUser = ({ show, onClose, user }) => {
             userBuId: perm.userBuId,
             itemId: perm.itemId,
             sharedId: perm.sharedId,
+            isExisting: true,
           };
-        })
-      );
+        });
 
-      setAssignedPaths([]);
+        setExistingPaths(perms);
+        setAssignedPaths([]);
+      }
+      // CASE 2: No permissions → auto-fill BU names like "PCL"
+      else if (user.userBusinessUnits && user.userBusinessUnits.length > 0) {
+        const auto = user.userBusinessUnits.map((bu) => ({
+          id: `${Date.now()}-${crypto.randomUUID()}`,
+          path: bu.sharepointConfig?.name, // <-- "PCL"
+          label: bu.sharepointConfig?.name,
+          sharepointID: bu.sharepointID,
+          userBuId: bu.id,
+          isExisting: false,
+        }));
+
+        setExistingPaths([]);
+        setAssignedPaths(auto); // <-- SHOW PCL IN UI
+      }
+      // CASE 3: No permissions + no BU
+      else {
+        setExistingPaths([]);
+        setAssignedPaths([]);
+      }
+
       setRemovedPaths([]);
     }
   }, [user]);
@@ -140,10 +163,18 @@ const EditUser = ({ show, onClose, user }) => {
   const [isLoadingFolders, setIsLoadingFolders] = useState(false);
   const [folderData, setFolderData] = useState([]);
 
-  const businessUnits = {
-    PCL: '26728e0b-f1ce-46dc-b23d-50e5834a538e',
-    POSH: '1a7b2f36-4c0c-4bc2-a70a-6d82a58b923a',
-  };
+  const loggedInUser = JSON.parse(localStorage.getItem('user') || '{}');
+  const businessUnits = {};
+  const buList = loggedInUser.userBusinessUnits || [];
+
+  for (const item of buList) {
+    const name = item.sharepointConfig?.name;
+    const id = item.sharepointID;
+
+    if (name && id) {
+      businessUnits[name] = id;
+    }
+  }
 
   const fetchFolderStructure = async (sharepointID) => {
     try {
@@ -253,34 +284,78 @@ const EditUser = ({ show, onClose, user }) => {
       parts.push(docType);
     }
 
-    // Build clean relative path (excluding BU)
     const relativePath = parts.join('/');
-    // Full label includes the Business Unit at the start
     const displayPath =
       parts.length > 0 ? `${businessUnit}/${relativePath}` : businessUnit;
 
-    // Prevent duplicates by comparing display path
-    if (assignedPaths.some((p) => p.path === displayPath)) {
+    // Combine existing + assigned for conflict checking
+    const allPathsList = [...existingPaths, ...assignedPaths].map(
+      (p) => p.path
+    );
+
+    // ---------------------------------------------------------
+    //  1. BLOCK ADDING PARENT IF CHILD ALREADY EXISTS
+    // Example: existing "PCL/PSM/Alam Kuasa" → block adding "PCL/PSM"
+    // ---------------------------------------------------------
+    const childExists = allPathsList.some(
+      (p) => p !== displayPath && p.startsWith(`${displayPath}/`)
+    );
+
+    if (childExists) {
+      showToast(
+        `Please remove child access first before adding "${displayPath}".`,
+        'warning'
+      );
+      return;
+    }
+
+    // ---------------------------------------------------------
+    //  2. BLOCK ADDING CHILD IF PARENT ALREADY EXISTS
+    // Example: existing "PCL/PSM" → block adding "PCL/PSM/Alam Kuasa"
+    // ---------------------------------------------------------
+    const parentExists = allPathsList.some(
+      (p) => p !== displayPath && displayPath.startsWith(`${p}/`)
+    );
+
+    if (parentExists) {
+      showToast(
+        `Please remove parent access first before adding "${displayPath}".`,
+        'warning'
+      );
+      return;
+    }
+
+    // ---------------------------------------------------------
+    //  3. Duplicate check (existing + assigned)
+    // ---------------------------------------------------------
+    const pathAlreadyExists =
+      assignedPaths.some((p) => p.path === displayPath) ||
+      existingPaths.some((p) => p.path === displayPath);
+
+    if (pathAlreadyExists) {
       showToast('This path is already assigned.', 'warning');
       return;
     }
 
+    // ---------------------------------------------------------
+    // Add path
+    // ---------------------------------------------------------
     const newPath = {
       id: `${Date.now()}-${globalThis.crypto.randomUUID()}`,
       sharepointID: sharepointIDs[businessUnit],
-      path: displayPath, // This will show "PCL/test_development_team/test2/Hii"
+      path: displayPath,
       label: displayPath,
     };
 
     setAssignedPaths((prev) => [...prev, newPath]);
 
-    setFormData((prev) => ({
-      ...prev,
+    setFormData({
+      ...formData,
       businessUnit: '',
       fleet: '',
       vessel: '',
       docType: '',
-    }));
+    });
 
     showToast('Path added successfully.', 'success');
   };
@@ -340,6 +415,7 @@ const EditUser = ({ show, onClose, user }) => {
 
       showToast('User updated successfully.', 'success');
       onClose();
+      onUsersListChange && onUsersListChange();
     } catch (error) {
       console.error('Error updating user:', error);
       showToast('Failed to update user.', 'error');
@@ -373,25 +449,45 @@ const EditUser = ({ show, onClose, user }) => {
         docType: '',
       });
 
-      setExistingPaths(
-        (originalUserData.permissions || []).map((perm) => {
-          const bu = originalUserData.userBusinessUnits?.find(
-            (b) => b.id === perm.userBuId
-          );
-          const buName = bu?.sharepointConfig?.name || 'Unknown BU';
-          const sharepointID = bu?.sharepointID || '';
+      // If user has permissions → normal behavior
+      if (user.permissions && user.permissions.length > 0) {
+        setExistingPaths(
+          user.permissions.map((perm) => {
+            const bu = user.userBusinessUnits?.find(
+              (b) => b.id === perm.userBuId
+            );
+            const buName = bu?.sharepointConfig?.name || 'Unknown BU';
+            const sharepointID = bu?.sharepointID || '';
 
-          return {
-            id: perm.id,
-            path: `${buName}/${perm.path}`,
-            label: `${buName}/${perm.path}`,
-            sharepointID,
-            userBuId: perm.userBuId,
-            itemId: perm.itemId,
-            sharedId: perm.sharedId,
-          };
-        })
-      );
+            return {
+              id: perm.id,
+              path: `${buName}/${perm.path}`,
+              label: `${buName}/${perm.path}`,
+              sharepointID,
+              userBuId: perm.userBuId,
+              itemId: perm.itemId,
+              sharedId: perm.sharedId,
+              isExisting: true,
+            };
+          })
+        );
+      }
+      // If NO permissions BUT has business units → auto-fill assigned paths from BUs
+      else if (user.userBusinessUnits && user.userBusinessUnits.length > 0) {
+        const autoPaths = user.userBusinessUnits.map((bu) => ({
+          id: `${Date.now()}-${crypto.randomUUID()}`,
+          path: bu.sharepointConfig?.name, // Example: "PCL"
+          label: bu.sharepointConfig?.name,
+          sharepointID: bu.sharepointID,
+          userBuId: bu.id,
+          isExisting: false,
+        }));
+
+        setExistingPaths([]); // no original perms
+        setAssignedPaths(autoPaths); // pre-fill assigned paths
+      } else {
+        setExistingPaths([]);
+      }
 
       setAssignedPaths([]);
       setRemovedPaths([]);
@@ -474,126 +570,127 @@ const EditUser = ({ show, onClose, user }) => {
               </Form.Group>
             </Col>
           </Row>
+          <div className="assign-box">
+            <h6 className="section-title">Assign</h6>
+            <p className="total-count">BU/Fleet/Vessel/Document type</p>
 
-          <h6 className="section-title">
-            Assign BU / Fleet / Vessel / Document type
-          </h6>
-          <Row className="g-3 mb-3 filter-drop-sect">
-            <Col md={3}>
-              <Form.Group>
-                <Form.Label className="field-label">Business Unit</Form.Label>
-                <Form.Select
-                  className="kuok-select"
-                  id="businessUnit"
-                  value={formData.businessUnit}
-                  onChange={handleChange}
+            <Row className="g-3 mb-3 filter-drop-sect">
+              <Col md={3}>
+                <Form.Group>
+                  <Form.Label className="field-label">Business Unit</Form.Label>
+                  <Form.Select
+                    className="kuok-select"
+                    id="businessUnit"
+                    value={formData.businessUnit}
+                    onChange={handleChange}
+                  >
+                    <option value="">Select</option>
+                    {Object.keys(businessUnits).map((bu) => (
+                      <option key={bu} value={bu}>
+                        {bu}
+                      </option>
+                    ))}
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+
+              <Col md={3}>
+                <Form.Group>
+                  <Form.Label className="field-label">Fleet</Form.Label>
+                  <Form.Select
+                    className="kuok-select"
+                    disabled={!formData.businessUnit || isLoadingFolders}
+                    id="fleet"
+                    value={formData.fleet}
+                    onChange={handleChange}
+                  >
+                    <option value="">Select</option>
+                    {availableFleets.map((fleet) => (
+                      <option key={fleet} value={fleet}>
+                        {fleet}
+                      </option>
+                    ))}
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+
+              <Col md={3}>
+                <Form.Group>
+                  <Form.Label className="field-label">Vessel</Form.Label>
+                  <Form.Select
+                    className="kuok-select"
+                    disabled={!formData.fleet || isLoadingFolders}
+                    id="vessel"
+                    value={formData.vessel}
+                    onChange={handleChange}
+                  >
+                    <option value="">Select</option>
+                    {availableVessels.map((v) => (
+                      <option key={v} value={v}>
+                        {v}
+                      </option>
+                    ))}
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+
+              <Col md={3}>
+                <Form.Group>
+                  <Form.Label className="field-label">Document Type</Form.Label>
+                  <Form.Select
+                    className="kuok-select"
+                    disabled={!formData.vessel || isLoadingFolders}
+                    id="docType"
+                    value={formData.docType}
+                    onChange={handleChange}
+                  >
+                    <option value="">Select</option>
+                    {availableDocTypes.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </Form.Select>
+                </Form.Group>
+              </Col>
+
+              <Col className="d-flex align-items-end" md={1}>
+                <Button
+                  className="add-btn w-100"
+                  disabled={!formData.businessUnit}
+                  type="button"
+                  onClick={handleAddPath}
                 >
-                  <option value="">Select</option>
-                  {Object.keys(businessUnits).map((bu) => (
-                    <option key={bu} value={bu}>
-                      {bu}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
-            </Col>
+                  +
+                </Button>
+              </Col>
+            </Row>
 
-            <Col md={3}>
-              <Form.Group>
-                <Form.Label className="field-label">Fleet</Form.Label>
-                <Form.Select
-                  className="kuok-select"
-                  disabled={!formData.businessUnit || isLoadingFolders}
-                  id="fleet"
-                  value={formData.fleet}
-                  onChange={handleChange}
-                >
-                  <option value="">Select</option>
-                  {availableFleets.map((fleet) => (
-                    <option key={fleet} value={fleet}>
-                      {fleet}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
-            </Col>
-
-            <Col md={3}>
-              <Form.Group>
-                <Form.Label className="field-label">Vessel</Form.Label>
-                <Form.Select
-                  className="kuok-select"
-                  disabled={!formData.fleet || isLoadingFolders}
-                  id="vessel"
-                  value={formData.vessel}
-                  onChange={handleChange}
-                >
-                  <option value="">Select</option>
-                  {availableVessels.map((v) => (
-                    <option key={v} value={v}>
-                      {v}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
-            </Col>
-
-            <Col md={3}>
-              <Form.Group>
-                <Form.Label className="field-label">Document Type</Form.Label>
-                <Form.Select
-                  className="kuok-select"
-                  disabled={!formData.vessel || isLoadingFolders}
-                  id="docType"
-                  value={formData.docType}
-                  onChange={handleChange}
-                >
-                  <option value="">Select</option>
-                  {availableDocTypes.map((d) => (
-                    <option key={d} value={d}>
-                      {d}
-                    </option>
-                  ))}
-                </Form.Select>
-              </Form.Group>
-            </Col>
-
-            <Col className="d-flex align-items-end" md={1}>
-              <Button
-                className="add-btn w-100"
-                disabled={!formData.businessUnit}
-                type="button"
-                onClick={handleAddPath}
-              >
-                +
-              </Button>
-            </Col>
-          </Row>
-
-          {allPaths.length > 0 && (
-            <div className="mb-2">
-              <h6 className="section-title">Assigned Paths</h6>
-              <p className="total-count">Total: {allPaths.length}</p>
-              <div className="assigned-paths-scroll">
-                <ul className="assigned-paths-list">
-                  {allPaths.map((item, index) => (
-                    <li className="assigned-path-item" key={item.id}>
-                      <span className="path-text">
-                        {index + 1}. {item.path}
-                      </span>
-                      <button
-                        className="path-remove"
-                        type="button"
-                        onClick={() => handleRemovePath(item)}
-                      >
-                        <MdDelete size={20} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+            {allPaths.length > 0 && (
+              <div className="mb-2">
+                <h6 className="section-title">Assigned Paths</h6>
+                <p className="total-count">Total: {allPaths.length}</p>
+                <div className="assigned-paths-scroll">
+                  <ul className="assigned-paths-list">
+                    {allPaths.map((item, index) => (
+                      <li className="assigned-path-item" key={item.id}>
+                        <span className="path-text">
+                          {index + 1}. {item.path}
+                        </span>
+                        <button
+                          className="path-remove"
+                          type="button"
+                          onClick={() => handleRemovePath(item)}
+                        >
+                          <MdDelete size={20} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </Modal.Body>
 
         <Modal.Footer className="kuok-modal-footer">
@@ -630,7 +727,7 @@ const EditUser = ({ show, onClose, user }) => {
 EditUser.propTypes = {
   show: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
-  onSubmit: PropTypes.func,
+  onUsersListChange: PropTypes.func,
   user: PropTypes.object,
 };
 

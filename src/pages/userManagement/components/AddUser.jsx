@@ -43,10 +43,19 @@ const AddUser = ({ show, onClose, onSubmit }) => {
     );
   };
 
-  const businessUnits = {
-    PCL: '26728e0b-f1ce-46dc-b23d-50e5834a538e',
-    POSH: '1a7b2f36-4c0c-4bc2-a70a-6d82a58b923a',
-  };
+  const user = JSON.parse(localStorage.getItem('user') || '{}');
+
+  const businessUnits = {};
+  const buList = user.userBusinessUnits || [];
+
+  for (const item of buList) {
+    const name = item.sharepointConfig?.name;
+    const id = item.sharepointID;
+
+    if (name && id) {
+      businessUnits[name] = id;
+    }
+  }
 
   const handleChange = async (e) => {
     const { id, value } = e.target;
@@ -377,133 +386,135 @@ const AddUser = ({ show, onClose, onSubmit }) => {
 
             {isUserSaved && (
               <>
-                <h6 className="section-title">
-                  Assign BU / Fleet / Vessel / Document type
-                </h6>
+                <div className="assign-box">
+                  <h6 className="section-title">Assign</h6>
+                  <p className="total-count">BU/Fleet/Vessel/Document type</p>
+                  <Row className="mb-3 g-3 filter-drop-sect">
+                    <Col md={3}>
+                      <Form.Group>
+                        <Form.Label className="field-label">
+                          Business Unit
+                        </Form.Label>
+                        <Form.Select
+                          className="kuok-select"
+                          id="businessUnit"
+                          value={formData.businessUnit}
+                          onChange={handleChange}
+                        >
+                          <option value="">Select</option>
+                          {Object.keys(businessUnits).map((bu) => (
+                            <option key={bu} value={bu}>
+                              {bu}
+                            </option>
+                          ))}
+                        </Form.Select>
+                      </Form.Group>
+                    </Col>
 
-                <Row className="g-3 mb-3 filter-drop-sect">
-                  <Col md={3}>
-                    <Form.Group>
-                      <Form.Label className="field-label">
-                        Business Unit
-                      </Form.Label>
-                      <Form.Select
-                        className="kuok-select"
-                        id="businessUnit"
-                        value={formData.businessUnit}
-                        onChange={handleChange}
+                    <Col md={3}>
+                      <Form.Group>
+                        <Form.Label className="field-label">Fleet</Form.Label>
+                        <Form.Select
+                          className="kuok-select"
+                          disabled={!formData.businessUnit || isLoadingFolders}
+                          id="fleet"
+                          value={formData.fleet}
+                          onChange={handleChange}
+                        >
+                          <option value="">Select</option>
+                          {availableFleets.map((fleet) => (
+                            <option key={fleet} value={fleet}>
+                              {fleet}
+                            </option>
+                          ))}
+                        </Form.Select>
+                      </Form.Group>
+                    </Col>
+
+                    <Col md={3}>
+                      <Form.Group>
+                        <Form.Label className="field-label">Vessel</Form.Label>
+                        <Form.Select
+                          className="kuok-select"
+                          disabled={!formData.fleet}
+                          id="vessel"
+                          value={formData.vessel}
+                          onChange={handleChange}
+                        >
+                          <option value="">Select</option>
+                          {availableVessels.map((v) => (
+                            <option key={v} value={v}>
+                              {v}
+                            </option>
+                          ))}
+                        </Form.Select>
+                      </Form.Group>
+                    </Col>
+
+                    <Col md={3}>
+                      <Form.Group>
+                        <Form.Label className="field-label">
+                          Document Type
+                        </Form.Label>
+                        <Form.Select
+                          className="kuok-select"
+                          disabled={!formData.vessel}
+                          id="docType"
+                          value={formData.docType}
+                          onChange={handleChange}
+                        >
+                          <option value="">Select</option>
+                          {availableDocTypes.map((d) => (
+                            <option key={d} value={d}>
+                              {d}
+                            </option>
+                          ))}
+                        </Form.Select>
+                      </Form.Group>
+                    </Col>
+
+                    <Col className="d-flex align-items-end" md={1}>
+                      <Button
+                        aria-label="Add assignment"
+                        className="add-btn w-100"
+                        disabled={!formData.businessUnit}
+                        type="button"
+                        onClick={handleAddPath}
                       >
-                        <option value="">Select</option>
-                        {Object.keys(businessUnits).map((bu) => (
-                          <option key={bu} value={bu}>
-                            {bu}
-                          </option>
-                        ))}
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
+                        +
+                      </Button>
+                    </Col>
+                  </Row>
 
-                  <Col md={3}>
-                    <Form.Group>
-                      <Form.Label className="field-label">Fleet</Form.Label>
-                      <Form.Select
-                        className="kuok-select"
-                        disabled={!formData.businessUnit || isLoadingFolders}
-                        id="fleet"
-                        value={formData.fleet}
-                        onChange={handleChange}
-                      >
-                        <option value="">Select</option>
-                        {availableFleets.map((fleet) => (
-                          <option key={fleet} value={fleet}>
-                            {fleet}
-                          </option>
-                        ))}
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
+                  {assignedPaths.length > 0 && (
+                    <div className="mb-2">
+                      <h6 className="section-title">Assigned Paths</h6>
+                      <p className="total-count">
+                        Total: {assignedPaths.length}
+                      </p>
 
-                  <Col md={3}>
-                    <Form.Group>
-                      <Form.Label className="field-label">Vessel</Form.Label>
-                      <Form.Select
-                        className="kuok-select"
-                        disabled={!formData.fleet}
-                        id="vessel"
-                        value={formData.vessel}
-                        onChange={handleChange}
-                      >
-                        <option value="">Select</option>
-                        {availableVessels.map((v) => (
-                          <option key={v} value={v}>
-                            {v}
-                          </option>
-                        ))}
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-
-                  <Col md={3}>
-                    <Form.Group>
-                      <Form.Label className="field-label">
-                        Document Type
-                      </Form.Label>
-                      <Form.Select
-                        className="kuok-select"
-                        disabled={!formData.vessel}
-                        id="docType"
-                        value={formData.docType}
-                        onChange={handleChange}
-                      >
-                        <option value="">Select</option>
-                        {availableDocTypes.map((d) => (
-                          <option key={d} value={d}>
-                            {d}
-                          </option>
-                        ))}
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-
-                  <Col className="d-flex align-items-end" md={1}>
-                    <Button
-                      aria-label="Add assignment"
-                      className="add-btn w-100"
-                      disabled={!formData.businessUnit}
-                      type="button"
-                      onClick={handleAddPath}
-                    >
-                      +
-                    </Button>
-                  </Col>
-                </Row>
-
-                {assignedPaths.length > 0 && (
-                  <div className="mb-2">
-                    <h6 className="section-title">Assigned Paths</h6>
-                    <p className="total-count">Total: {assignedPaths.length}</p>
-
-                    <div className="assigned-paths-scroll">
-                      <ul className="assigned-paths-list">
-                        {assignedPaths.map((path, index) => (
-                          <li className="assigned-path-item" key={path.id}>
-                            <span className="path-text">
-                              {index + 1}. {path.label}
-                            </span>
-                            <button
-                              aria-label="Remove assignment"
-                              className="path-remove"
-                              type="button"
-                              onClick={() => handleRemovePath(path.id)}
-                            >
-                              <MdDelete size={20} />
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
+                      <div className="assigned-paths-scroll">
+                        <ul className="assigned-paths-list">
+                          {assignedPaths.map((path, index) => (
+                            <li className="assigned-path-item" key={path.id}>
+                              <span className="path-text">
+                                {index + 1}. {path.label}
+                              </span>
+                              <button
+                                aria-label="Remove assignment"
+                                className="path-remove"
+                                type="button"
+                                onClick={() => handleRemovePath(path.id)}
+                              >
+                                <MdDelete size={20} />
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </>
             )}
           </Modal.Body>

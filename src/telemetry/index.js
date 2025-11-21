@@ -34,7 +34,21 @@ appInsights.addTelemetryInitializer((item) => {
 // ----------------------------------------
 // 3. Helpers
 // ----------------------------------------
-export const generateCorrelationId = () => `frontend-${crypto.randomUUID()}`;
+export const generateCorrelationId = () => {
+  // short crypto-safe value (4 bytes → 8 hex chars)
+  const random = crypto
+    .getRandomValues(new Uint8Array(4))
+    .reduce((s, b) => s + b.toString(16).padStart(2, '0'), '');
+
+  // YYYYMMDD
+  const now = new Date();
+  const date =
+    now.getFullYear().toString() +
+    String(now.getMonth() + 1).padStart(2, '0') +
+    String(now.getDate()).padStart(2, '0');
+
+  return `${random}-${date}`;
+};
 
 export const baseProps = (props = {}) => ({
   timestamp: new Date().toISOString(),
