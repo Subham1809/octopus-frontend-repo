@@ -4,6 +4,11 @@ import { Modal, Button, Form, Row, Col } from 'react-bootstrap';
 import { MdDelete } from 'react-icons/md';
 
 import Toast from '../../../components/toast/Toast.jsx';
+import {
+  generateCorrelationId,
+  logUIError,
+  logUIEvent,
+} from '../../../telemetry/index.js';
 
 // Build payload for removed paths only
 const buildRemovedPathsPayload = (removedPaths, user) =>
@@ -372,6 +377,7 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+
     const { name, status } = formData;
     if (!name || !status) {
       showToast('Please fill in all required fields.', 'error');
@@ -390,11 +396,17 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
       addedPaths: buildAddedPathsPayload(assignedPaths, existingPaths),
     };
 
+    let correlationId = generateCorrelationId(); // Default to generating a new correlationId
+    const email = loggedInUser?.username;
+
     try {
+      // Log the API request before calling it
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | User update API request initiated | /api/users/${user.id} | PATCH | Payload: ${JSON.stringify(payload)}`
+      );
+
       const baseUrl = process.env.REACT_APP_API_BASE_URL;
-      const backendToken = JSON.parse(
-        localStorage.getItem('user') || '{}'
-      ).backendToken;
+      const backendToken = loggedInUser?.backendToken;
       if (!backendToken || !baseUrl) {
         throw new Error('Missing token or API base URL');
       }
@@ -408,15 +420,28 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
         body: JSON.stringify(payload),
       });
 
+      // Check if the response contains a correlation ID header
+      correlationId = res.headers.get('x-correlation-id') || correlationId; // Use the response correlation ID if available
+
       if (!res.ok) {
         const err = await res.text();
         throw new Error(`API Error ${res.status}: ${err}`);
       }
 
+      // Log the successful response
+      const data = await res.json();
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | User update API request successful | /api/users/${user.id} | PATCH | Response: ${JSON.stringify(data)}`
+      );
+
       showToast('User updated successfully.', 'success');
       onClose();
       onUsersListChange && onUsersListChange();
     } catch (error) {
+      // Log the error response
+      logUIError(
+        `${correlationId} | ${email} | frontend | User update API request failed | /api/users/${user.id} | PATCH | Error: ${error.message}`
+      );
       console.error('Error updating user:', error);
       showToast('Failed to update user.', 'error');
     }

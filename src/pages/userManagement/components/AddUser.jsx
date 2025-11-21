@@ -6,6 +6,12 @@ import './AddUser.css';
 import { MdDelete } from 'react-icons/md';
 
 import Toast from '../../../components/toast/Toast.jsx';
+import {
+  CORRELATION_HEADER,
+  generateCorrelationId,
+  logUIError,
+  logUIEvent,
+} from '../../../telemetry/index.js';
 
 const ERROR_MISSING_CREDS = 'Missing token or API base URL';
 const isValidCompanyEmail = (email) => {
@@ -105,16 +111,22 @@ const AddUser = ({ show, onClose, onSubmit }) => {
   };
 
   const fetchFolderStructure = async (sharepointID) => {
+    let correlationId = generateCorrelationId(); // Default to generating a new correlationId
+    const email = user?.email;
+
     try {
       setIsLoadingFolders(true);
       const baseUrl = process.env.REACT_APP_API_BASE_URL;
-      const backendToken = JSON.parse(
-        localStorage.getItem('user') || '{}'
-      ).backendToken;
+      const backendToken = user?.backendToken;
 
       if (!backendToken || !baseUrl) {
         throw new Error(ERROR_MISSING_CREDS);
       }
+
+      // Log the request
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Fetch folder structure request initiated | /api/business-units/folders/${sharepointID} | GET`
+      );
 
       const res = await fetch(
         `${baseUrl}/api/business-units/folders/${sharepointID}`,
@@ -126,6 +138,9 @@ const AddUser = ({ show, onClose, onSubmit }) => {
         }
       );
 
+      // Update correlationId if it's returned in the response headers
+      correlationId = res.headers.get(CORRELATION_HEADER) || correlationId;
+
       if (!res.ok) {
         const text = await res.text();
         throw new Error(
@@ -134,12 +149,174 @@ const AddUser = ({ show, onClose, onSubmit }) => {
       }
 
       const data = await res.json();
+
+      // Log the successful response
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Fetch folder structure request successful | /api/business-units/folders/${sharepointID} | GET | Response: ${JSON.stringify(data)}`
+      );
+
       setFolderData(data?.folders ?? []);
     } catch (error) {
+      // Log the error response
+      logUIError(
+        `${correlationId} | ${email} | frontend | Fetch folder structure request failed | /api/business-units/folders/${sharepointID} | GET | Error: ${error.message}`
+      );
       console.error('Error fetching folder structure:', error);
       showToast('Error fetching folder data.', 'error');
     } finally {
       setIsLoadingFolders(false);
+    }
+  };
+
+  const handleSaveUser = async (e) => {
+    e.preventDefault();
+    const { name, email, role } = formData;
+
+    if (!name || !email || !role) {
+      showToast('Please fill in all required fields.', 'error');
+      return;
+    }
+
+    if (!isValidCompanyEmail(email)) {
+      showToast('Email must be a valid kuokgroup.com.sg address.', 'error');
+      return;
+    }
+
+    let correlationId = generateCorrelationId(); // Default to generating a new correlationId
+    const userEmail = user?.email;
+
+    try {
+      setIsSaving(true);
+      const baseUrl = process.env.REACT_APP_API_BASE_URL;
+      const backendToken = user?.backendToken;
+
+      if (!backendToken || !baseUrl) {
+        throw new Error(ERROR_MISSING_CREDS);
+      }
+
+      const payload = { name, email, role };
+
+      // Log the request
+      logUIEvent(
+        `${correlationId} | ${userEmail} | frontend | User creation request initiated | /api/users | POST | Payload: ${JSON.stringify(payload)}`
+      );
+
+      const res = await fetch(`${baseUrl}/api/users`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${backendToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      // Check for correlation ID in response headers
+      correlationId = res.headers.get(CORRELATION_HEADER) || correlationId;
+
+      if (!res.ok) {
+        throw new Error('Failed to save user');
+      }
+
+      const data = await res.json();
+
+      // Log the successful response
+      logUIEvent(
+        `${correlationId} | ${userEmail} | frontend | User creation request successful | /api/users | POST | Response: ${JSON.stringify(data)}`
+      );
+
+      setIsUserSaved(true);
+      showToast('User added successfully.', 'success');
+    } catch (error) {
+      // Log the error response
+      logUIError(
+        `${correlationId} | ${userEmail} | frontend | User creation request failed | /api/users | POST | Error: ${error.message}`
+      );
+      console.error('Error adding user:', error);
+      showToast('Error saving user. Please try again.', 'error');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleGrantPermissions = async () => {
+    if (assignedPaths.length === 0) {
+      showToast('Please add at least one path before submitting.', 'error');
+      return;
+    }
+
+    let correlationId = generateCorrelationId(); // Default to generating a new correlationId
+    const email = user?.email;
+
+    try {
+      setIsSaving(true);
+      const baseUrl = process.env.REACT_APP_API_BASE_URL;
+      const backendToken = user?.backendToken;
+
+      if (!backendToken || !baseUrl) {
+        throw new Error(ERROR_MISSING_CREDS);
+      }
+
+      // Log the request
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Grant permissions request initiated | /api/business-units/grant-permission | POST | Payload: ${JSON.stringify(
+          {
+            email: formData.email,
+            paths: assignedPaths.map((p) => ({
+              sharepointID: p.sharepointID,
+              path: p.path,
+            })),
+          }
+        )}`
+      );
+
+      const res = await fetch(
+        `${baseUrl}/api/business-units/grant-permission`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${backendToken}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email: formData.email,
+            paths: assignedPaths.map((p) => ({
+              sharepointID: p.sharepointID,
+              path: p.path,
+            })),
+          }),
+        }
+      );
+
+      // Check for correlation ID in response headers
+      correlationId = res.headers.get(CORRELATION_HEADER) || correlationId;
+
+      if (!res.ok) {
+        const err = await res.text();
+        throw new Error(`API Error: ${err}`);
+      }
+
+      // Log the successful response
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Grant permissions request successful | /api/business-units/grant-permission | POST | Response: Success`
+      );
+
+      showToast('User permissions granted successfully.', 'success');
+
+      // trigger user list refresh inside UserScreen
+      if (onSubmit) {
+        onSubmit();
+      }
+
+      onClose();
+    } catch (error) {
+      // Log the error response
+      logUIError(
+        `${correlationId} | ${email} | frontend | Grant permissions request failed | /api/business-units/grant-permission | POST | Error: ${error.message}`
+      );
+      console.error('Error granting permission:', error);
+      showToast('Error granting permission. Please try again.', 'error');
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -196,109 +373,6 @@ const AddUser = ({ show, onClose, onSubmit }) => {
     setAssignedPaths((prev) => prev.filter((p) => p.id !== id));
   };
 
-  const handleSaveUser = async (e) => {
-    e.preventDefault();
-    const { name, email, role } = formData;
-
-    if (!name || !email || !role) {
-      showToast('Please fill in all required fields.', 'error');
-      return;
-    }
-
-    if (!isValidCompanyEmail(email)) {
-      showToast('Email must be a valid kuokgroup.com.sg address.', 'error');
-      return;
-    }
-
-    try {
-      setIsSaving(true);
-      const baseUrl = process.env.REACT_APP_API_BASE_URL;
-      const backendToken = JSON.parse(
-        localStorage.getItem('user') || '{}'
-      ).backendToken;
-
-      if (!backendToken || !baseUrl) {
-        throw new Error(ERROR_MISSING_CREDS);
-      }
-
-      const res = await fetch(`${baseUrl}/api/users`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${backendToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ name, email, role }),
-      });
-
-      if (!res.ok) {
-        throw new Error('Failed to save user');
-      }
-
-      await res.json();
-      setIsUserSaved(true);
-      showToast('User added successfully.', 'success');
-    } catch (error) {
-      console.error('Error adding user:', error);
-      showToast('Error saving user. Please try again.', 'error');
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleGrantPermissions = async () => {
-    if (assignedPaths.length === 0) {
-      showToast('Please add at least one path before submitting.', 'error');
-      return;
-    }
-
-    try {
-      setIsSaving(true);
-      const baseUrl = process.env.REACT_APP_API_BASE_URL;
-      const backendToken = JSON.parse(
-        localStorage.getItem('user') || '{}'
-      ).backendToken;
-
-      if (!backendToken || !baseUrl) {
-        throw new Error(ERROR_MISSING_CREDS);
-      }
-
-      const res = await fetch(
-        `${baseUrl}/api/business-units/grant-permission`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${backendToken}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            email: formData.email,
-            paths: assignedPaths.map((p) => ({
-              sharepointID: p.sharepointID,
-              path: p.path,
-            })),
-          }),
-        }
-      );
-
-      if (!res.ok) {
-        throw new Error(await res.text());
-      }
-
-      showToast('User permissions granted successfully.', 'success');
-
-      //trigger user list refresh inside UserScreen
-      if (onSubmit) {
-        onSubmit();
-      }
-
-      onClose();
-    } catch (error) {
-      console.error('Error granting permission:', error);
-      showToast('Error granting permission. Please try again.', 'error');
-    } finally {
-      setIsSaving(false);
-    }
-  };
   const handleClose = () => {
     setFormData({
       name: '',

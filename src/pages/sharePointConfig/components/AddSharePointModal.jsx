@@ -2,6 +2,13 @@ import PropTypes from 'prop-types';
 import React, { useState } from 'react';
 import { Modal, Button, Form } from 'react-bootstrap';
 
+import {
+  CORRELATION_HEADER,
+  generateCorrelationId,
+  logUIError,
+  logUIEvent,
+} from '../../../telemetry';
+
 const AddSharePointModal = ({ show, onClose, onSubmit }) => {
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
@@ -17,11 +24,19 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
       url: url.trim(),
     };
 
+    let correlationId = generateCorrelationId(); // Default correlation ID
+    const email = JSON.parse(localStorage.getItem('user'))?.email;
+
     try {
       setLoading(true);
 
       const user = JSON.parse(localStorage.getItem('user'));
       const backendToken = user?.backendToken;
+
+      // Log API request
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Add SharePoint library request initiated | /api/business-units | POST | Payload: ${JSON.stringify(payload)}`
+      );
 
       const response = await fetch(
         `${process.env.REACT_APP_API_BASE_URL}/api/business-units`,
@@ -35,23 +50,35 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
         }
       );
 
+      // Use correlation ID from response if available
+      correlationId = response.headers.get(CORRELATION_HEADER) || correlationId;
+
       if (!response.ok) {
-        throw new Error('Failed to create SharePoint Library');
+        const text = await response.text();
+        throw new Error(`Failed to create SharePoint Library: ${text}`);
       }
 
       const createdBU = await response.json();
+
+      // Log successful response
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Add SharePoint library request successful | /api/business-units | POST | Response: ${JSON.stringify(createdBU)}`
+      );
 
       // Notify parent component
       if (typeof onSubmit === 'function') {
         onSubmit(createdBU);
       }
 
-      // Reset fields
+      // Reset fields and close modal
       setName('');
       setUrl('');
-
-      onClose(); // close modal
+      onClose();
     } catch (error) {
+      // Log API error
+      logUIError(
+        `${correlationId} | ${email} | frontend | Add SharePoint library request failed | /api/business-units | POST | Error: ${error.message}`
+      );
       console.error(error);
       alert('Failed to add SharePoint Library');
     } finally {
