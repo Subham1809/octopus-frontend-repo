@@ -10,7 +10,7 @@
   z-index: 10;
   display: flex; /* keep flex layout */
   align-items: stretch; /* changed so left toggle and input box match heights */
-  margin-top: 4rem !important;
+  padding-top: 4rem !important;
 }
 
 /* NEW: Left toggle section - fixed width to prevent input shift */

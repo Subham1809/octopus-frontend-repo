@@ -1,65 +1,148 @@
-// External imports: per eslint-plugin-import/order, place prop-types before React for consistent grouping.
-// eslint-disable-next-line import/order
 import PropTypes from 'prop-types';
-import React, { useState, useRef } from 'react';
-// Icons (group from same library together before importing from other libraries)
+import React, { useState, useRef, useMemo } from 'react';
 import { AiOutlineFilePdf, AiOutlineFile } from 'react-icons/ai';
 import { BiPaperclip } from 'react-icons/bi';
 import { FiArrowUp, FiX } from 'react-icons/fi';
 
 import './InputBox.css';
 
-export default function InputBox({ onSend }) {
-  // Local component state
+/* -----------------------------------------------------
+   Move fileToBase64 to outer scope (unicorn rule)
+------------------------------------------------------ */
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.addEventListener('load', () => {
+      resolve(reader.result);
+    });
+
+    reader.addEventListener('error', (error) => {
+      reject(error);
+    });
+
+    reader.readAsDataURL(file);
+  });
+}
+
+export default function InputBox({
+  onSend,
+  resetInputTrigger,
+  allowFileOnly,
+  allowedFileTypes,
+  deleteTempDocBeforeUpload,
+  isBotResponding, // ★ NEW PROP
+}) {
   const [message, setMessage] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
   const [isExpanded, setIsExpanded] = useState(false);
-  const [fileBase64, setFileBase64] = useState(null); //   new state to store base64
+  const [fileBase64, setFileBase64] = useState(null);
+
+  /* -------------------------------------------
+     NEW: Remount file input every time we reset
+  ------------------------------------------- */
+  const [fileInputKey, setFileInputKey] = useState(Date.now());
+
+  /* -------------------------------------------
+     NEW: Safe & always-present list of extensions
+  ------------------------------------------- */
+  const safeAllowedTypes = useMemo(() => {
+    if (Array.isArray(allowedFileTypes) && allowedFileTypes.length > 0) {
+      return allowedFileTypes;
+    }
+    // fallback so accept never becomes empty
+    return ['pdf', 'doc', 'docx', 'xls', 'xlsx'];
+  }, [allowedFileTypes]);
 
   const textareaRef = useRef(null);
   const fileRef = useRef(null);
 
-  // Utility: Convert file to base64 asynchronously
-  const fileToBase64 = (file) =>
-    new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
+  /* Reset Input State When Chat Mode Changes */
+  React.useEffect(() => {
+    setMessage('');
+    setSelectedFile(null);
+    setFileBase64(null);
 
-  // Trigger hidden file input when paperclip icon is clicked
+    // NEW — enforce fresh <input type="file"> DOM node
+    setFileInputKey(Date.now());
+
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+    }
+
+    setIsExpanded(false);
+  }, [resetInputTrigger]);
+
   const handleFileClick = () => {
-    fileRef.current?.click();
+    if (isBotResponding) {
+      return;
+    }
+
+    if (fileRef.current) {
+      fileRef.current.click();
+    }
   };
 
-  // Set selected file in state when user picks one
+  /* Validate + Delete old temp doc + Convert file */
   const handleFileChange = async (e) => {
+    if (isBotResponding) {
+      return;
+    }
+
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file) {
+      return;
+    }
+
+    if (typeof deleteTempDocBeforeUpload === 'function') {
+      try {
+        await deleteTempDocBeforeUpload();
+      } catch (error) {
+        console.error('deleteTempDocBeforeUpload failed:', error);
+      }
+    }
+
+    /* -------------------------------------------
+       NEW: safer extension parsing
+    ------------------------------------------- */
+    const rawExt = file.name.split('.').pop() || '';
+    const extension = rawExt.trim().toLowerCase();
+
+    if (!safeAllowedTypes.includes(extension)) {
+      alert(
+        `Invalid file type.\nAllowed: ${safeAllowedTypes
+          .map((x) => `.${x}`)
+          .join(', ')}`
+      );
+
+      // NEW: force full input reset
+      setFileInputKey(Date.now());
+      return;
+    }
 
     setSelectedFile(file);
 
-    //   Convert to base64 immediately and store in state
     try {
       const base64String = await fileToBase64(file);
       setFileBase64(base64String);
-    } catch (err) {
-      console.error('Error converting file to base64:', err);
+    } catch (error) {
+      console.error('Error converting file to base64:', error);
       setFileBase64(null);
     }
   };
 
-  // Remove selected file and clear file input value
   const removeFile = () => {
-    setSelectedFile(null);
-    setFileBase64(null); //   clear base64
-    if (fileRef.current) {
-      fileRef.current.value = null;
+    if (isBotResponding) {
+      return;
     }
+
+    setSelectedFile(null);
+    setFileBase64(null);
+
+    // NEW — remount file input, avoids stale accept issues
+    setFileInputKey(Date.now());
   };
 
-  // Resize textarea dynamically and adjust expanded state based on line count
   const resizeAndSetState = React.useCallback(() => {
     const ta = textareaRef.current;
     if (!ta) {
@@ -71,28 +154,43 @@ export default function InputBox({ onSend }) {
 
     const cs = window.getComputedStyle(ta);
     const lineHeight = Number.parseInt(cs.lineHeight, 10) || 20;
-    const lines = Math.max(1, Math.floor(ta.scrollHeight / lineHeight));
 
+    const lines = Math.max(1, Math.floor(ta.scrollHeight / lineHeight));
     setIsExpanded(lines > 1);
   }, []);
 
-  // Update message state and trigger textarea resize
-  const handleChange = (e) => {
-    setMessage(e.target.value);
-    requestAnimationFrame(resizeAndSetState);
-  };
-
-  // Submit message on Enter (without Shift)
   const handleKeyDown = (e) => {
+    if (isBotResponding) {
+      e.preventDefault();
+      return;
+    }
+
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
+
+      if (!allowFileOnly && selectedFile && !message.trim()) {
+        return;
+      }
+
       submitMessage();
     }
   };
 
-  //   Send message and/or file (with base64) to parent
+  const handleChange = (e) => {
+    if (isBotResponding) {
+      return;
+    }
+
+    setMessage(e.target.value);
+    requestAnimationFrame(resizeAndSetState);
+  };
+
   const submitMessage = () => {
-    if (!message.trim() && !selectedFile) {
+    if (isBotResponding) {
+      return;
+    }
+
+    if (!message.trim() && !(selectedFile && allowFileOnly)) {
       return;
     }
 
@@ -103,19 +201,18 @@ export default function InputBox({ onSend }) {
           ? {
               name: selectedFile.name,
               type: selectedFile.type,
-              base64: fileBase64, //   base64 data included here
+              base64: fileBase64,
             }
           : null,
       });
     }
 
-    // Reset input state
     setMessage('');
     setSelectedFile(null);
     setFileBase64(null);
-    if (fileRef.current) {
-      fileRef.current.value = null;
-    }
+
+    // NEW — fresh input element
+    setFileInputKey(Date.now());
 
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
@@ -123,23 +220,24 @@ export default function InputBox({ onSend }) {
     }
   };
 
+  const acceptString = safeAllowedTypes.map((ext) => `.${ext}`).join(',');
+
   return (
     <div className="chatWindow_inputBoxMainContainer">
-      {/* Vertical divider for UI separation */}
       <div className="chatWindow_verticalDivider" />
 
-      {/* Main right-side input section */}
       <div className="chatWindow_rightInputSection">
-        {/* Hidden file input for attachments */}
+        {/* NEW: key={fileInputKey} ensures browser always respects accept */}
         <input
-          accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg"
+          key={fileInputKey}
+          accept={acceptString}
           ref={fileRef}
           style={{ display: 'none' }}
           type="file"
           onChange={handleFileChange}
+          disabled={isBotResponding}
         />
 
-        {/* Container to hold file preview above the input */}
         {selectedFile && (
           <div className="ChatWindow_filePreview chatWindow_filePreviewTop">
             <div className="chatWindow_fileUploadIcon">
@@ -149,36 +247,46 @@ export default function InputBox({ onSend }) {
                 <AiOutlineFile size={16} />
               )}
             </div>
+
             <div className="chatWindow_fileName" title={selectedFile.name}>
               {selectedFile.name}
             </div>
+
             <button
               aria-label="Remove file"
               className="chatWindow_fileRemoveButton"
               type="button"
               onClick={removeFile}
+              disabled={isBotResponding}
             >
               <FiX size={14} />
             </button>
           </div>
         )}
 
-        {/* Input + send button container */}
         <div
-          className={`chatWindow_inputBoxDiv ${isExpanded ? 'expanded' : ''}`}
+          className={`chatWindow_inputBoxDiv ${
+            isExpanded ? 'expanded' : ''
+          } ${isBotResponding ? 'disabledState' : ''}`}
         >
           <button
             className="chatWindow_inputBoxUploadDocButton"
             title="Attach a file"
             type="button"
             onClick={handleFileClick}
+            disabled={isBotResponding}
           >
             <BiPaperclip size={18} />
           </button>
 
           <textarea
             className="chatWindow_UserInputBox"
-            placeholder="Ask Anything"
+            placeholder={
+              isBotResponding
+                ? 'Please wait, bot is responding...'
+                : 'Ask Anything'
+            }
+            disabled={isBotResponding}
             ref={textareaRef}
             rows={1}
             value={message}
@@ -188,7 +296,10 @@ export default function InputBox({ onSend }) {
 
           <button
             className="chatWindow_UserInputSendQueryButton"
-            disabled={!message.trim() && !selectedFile}
+            disabled={
+              isBotResponding ||
+              (!message.trim() && (!selectedFile || !allowFileOnly))
+            }
             title="Send"
             type="button"
             onClick={submitMessage}
@@ -201,7 +312,11 @@ export default function InputBox({ onSend }) {
   );
 }
 
-// Prop validation ensures the parent passes correct prop types
 InputBox.propTypes = {
   onSend: PropTypes.func.isRequired,
+  resetInputTrigger: PropTypes.any,
+  allowFileOnly: PropTypes.bool,
+  allowedFileTypes: PropTypes.array,
+  deleteTempDocBeforeUpload: PropTypes.func,
+  isBotResponding: PropTypes.bool,
 };
