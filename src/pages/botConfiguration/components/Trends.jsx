@@ -6,8 +6,8 @@ import './Trends.css';
 const Trends = ({ summary }) => {
   // Use zeros if API has not returned yet
   const safeSummary = summary || {
-    positiveQueries: 50,
-    negativeQueries: 50,
+    positiveQueries: 0,
+    negativeQueries: 0,
   };
 
   const data = [

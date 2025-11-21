@@ -3,11 +3,11 @@ import React, { useState, useEffect } from 'react';
 import { Dropdown } from 'react-bootstrap';
 import './AiModel.css';
 
-const MODELS = ['GPT 4o', 'GPT 5', 'GPT 4.1'];
+const MODELS = ['gpt-4o'];
 
 const AiModel = ({ config, loading, saving, onSave, userRole }) => {
   const [isEditing, setIsEditing] = useState(false);
-  const [selectedModel, setSelectedModel] = useState('GPT 4o');
+  const [selectedModel, setSelectedModel] = useState('gpt-4o');
   const [tempModel, setTempModel] = useState(selectedModel);
 
   useEffect(() => {

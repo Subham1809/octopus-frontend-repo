@@ -336,3 +336,33 @@
   height: 18px;
   color: #344054;
 }
+/* ----------------------------- */
+/* Custom Plain Tooltip (M3)     */
+/* ----------------------------- */
+
+.custom-tooltip .tooltip-inner {
+  background: #322f35 !important;
+  border-radius: 4px !important;
+  padding: 4px 8px !important;
+
+  font-family: 'Roboto', sans-serif !important;
+  font-size: 12px !important;
+  font-weight: 400 !important;
+  line-height: 16px !important;
+  letter-spacing: 0.4px !important;
+
+  color: #f5eff7 !important;
+  min-height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.custom-tooltip .tooltip-arrow {
+  display: none !important;
+}
+.disabled-icon {
+  opacity: 0.4;
+  cursor: not-allowed !important;
+  pointer-events: none;
+}

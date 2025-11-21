@@ -147,8 +147,6 @@
 .assigned-paths-scroll {
   max-height: 200px; /* adjust as needed */
   overflow-y: auto;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
 }
 
 .assigned-paths-list {
@@ -235,4 +233,11 @@
 }
 .filter-drop-sect .col-md-1 {
   width: 5% !important;
+}
+.assign-box {
+  border: 1px solid #e5e7eb;
+  border-radius: 14px;
+  padding: 20px;
+  background: #fff;
+  margin-bottom: 20px;
 }

@@ -7,9 +7,6 @@ import {
   generateCorrelationId,
 } from '../../telemetry/index.js';
 
-const handleEdit = () => {};
-
-const handleAdd = () => {};
 const SharePointConfiguration = () => {
   const [libraries, setLibraries] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -85,8 +82,7 @@ const SharePointConfiguration = () => {
 
       <SharePointLibraries
         initialLibraries={libraries}
-        onAdd={handleAdd}
-        onEdit={handleEdit}
+        onRefresh={fetchSharePoints}
       />
     </div>
   );

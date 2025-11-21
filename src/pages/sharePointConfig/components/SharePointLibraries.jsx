@@ -1,15 +1,39 @@
 import PropTypes from 'prop-types';
 import React, { useState, useMemo } from 'react';
-import { Table, Button, Form } from 'react-bootstrap';
-import './SharePointLibraries.css';
+import { Table, Button, Form, Tooltip, OverlayTrigger } from 'react-bootstrap';
 
+import './SharePointLibraries.css';
+import AddSharePointModal from './AddSharePointModal.jsx';
+import DeletePopup from './DeletePopup.jsx';
+import EditSharePointModal from './EditSharePointModal.jsx';
+import { ReactComponent as DeleteIcon } from '../../../assets/DeleteIcon.svg';
 import { ReactComponent as EditIcon } from '../../../assets/EditIcon.svg';
 import { ReactComponent as SearchIcon } from '../../../assets/searchIcon.svg';
+import Toast from '../../../components/toast/Toast.jsx';
 
-const SharePointLibraries = ({ initialLibraries, onEdit, onAdd }) => {
+const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
   const [query, setQuery] = useState('');
+  const [showAddModal, setShowAddModal] = useState(false);
 
-  // Search filter (name or URL)
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [selectedLibrary, setSelectedLibrary] = useState(null);
+
+  // DELETE POPUP STATES
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [showDeletePopup, setShowDeletePopup] = useState(false);
+
+  // TOAST STATE
+  const [toast, setToast] = useState({
+    show: false,
+    message: '',
+    type: 'info',
+    duration: 3000,
+  });
+
+  const showToast = (message, type = 'info', duration = 3000) => {
+    setToast({ show: true, message, type, duration });
+  };
+
   const filteredLibraries = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) {
@@ -23,15 +47,68 @@ const SharePointLibraries = ({ initialLibraries, onEdit, onAdd }) => {
     });
   }, [query, initialLibraries]);
 
-  const handleEdit = (id) => {
-    if (typeof onEdit === 'function') {
-      onEdit(id);
+  const handleDelete = async () => {
+    try {
+      const user = JSON.parse(localStorage.getItem('user'));
+      const backendToken = user?.backendToken;
+
+      const response = await fetch(
+        `${process.env.REACT_APP_API_BASE_URL}/api/business-units/${deleteTarget.id}`,
+        {
+          method: 'DELETE',
+          headers: {
+            Authorization: `Bearer ${backendToken}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('Failed to delete SharePoint library');
+      }
+
+      onRefresh();
+      showToast('Deleted successfully', 'success');
+
+      setShowDeletePopup(false);
+      setDeleteTarget(null);
+    } catch (error) {
+      console.error(error);
+      showToast('Failed to delete', 'error');
     }
   };
 
-  const handleAdd = () => {
-    if (typeof onAdd === 'function') {
-      onAdd();
+  const handleEditClick = (lib) => {
+    setSelectedLibrary(lib);
+    setShowEditModal(true);
+  };
+
+  const handleEditSubmit = async (id, payload) => {
+    try {
+      const user = JSON.parse(localStorage.getItem('user'));
+      const backendToken = user?.backendToken;
+
+      const response = await fetch(
+        `${process.env.REACT_APP_API_BASE_URL}/api/business-units/${id}`,
+        {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${backendToken}`,
+          },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('Failed to update SharePoint library');
+      }
+
+      showToast('Updated successfully', 'success');
+      setShowEditModal(false);
+      onRefresh();
+    } catch (error) {
+      console.error(error);
+      showToast('Failed to update', 'error');
     }
   };
 
@@ -46,7 +123,6 @@ const SharePointLibraries = ({ initialLibraries, onEdit, onAdd }) => {
           <div
             className={`search-wrapper position-relative ${query ? 'has-text' : ''}`}
           >
-            {/* Custom placeholder with icon + text */}
             <div className="search-placeholder">
               <SearchIcon />
               <span>Search</span>
@@ -67,9 +143,9 @@ const SharePointLibraries = ({ initialLibraries, onEdit, onAdd }) => {
             aria-label="Add SharePoint"
             className="spl-add-btn ms-3"
             variant="primary"
-            onClick={handleAdd}
+            onClick={() => setShowAddModal(true)}
           >
-            Add SharePoint
+            + Add SharePoint
           </Button>
         </div>
       </div>
@@ -80,14 +156,14 @@ const SharePointLibraries = ({ initialLibraries, onEdit, onAdd }) => {
           <tr>
             <th>SharePoint Name</th>
             <th>SharePoint URL</th>
-            <th className="text-end">Action</th>
+            <th>Action</th>
           </tr>
         </thead>
 
         <tbody>
           {filteredLibraries.length === 0 ? (
             <tr>
-              <td className="text-center py-5 text-muted" colSpan="3">
+              <td colSpan="3" className="text-center py-5 text-muted">
                 No records found.
               </td>
             </tr>
@@ -107,21 +183,77 @@ const SharePointLibraries = ({ initialLibraries, onEdit, onAdd }) => {
                   </a>
                 </td>
 
-                <td className="text-end">
-                  <button
-                    aria-label={`Edit ${lib.name}`}
-                    className="spl-action-btn"
-                    type="button"
-                    onClick={() => handleEdit(lib.id)}
+                <td className="action-icons">
+                  <OverlayTrigger
+                    placement="top"
+                    overlay={<Tooltip>Delete</Tooltip>}
                   >
-                    <EditIcon />
-                  </button>
+                    <button
+                      aria-label="Delete library"
+                      onClick={() => {
+                        setDeleteTarget({ id: lib.id, name: lib.name });
+                        setShowDeletePopup(true);
+                      }}
+                    >
+                      <DeleteIcon />
+                    </button>
+                  </OverlayTrigger>
+
+                  <OverlayTrigger
+                    placement="top"
+                    overlay={<Tooltip>Edit</Tooltip>}
+                  >
+                    <button
+                      aria-label="Edit library"
+                      onClick={() => handleEditClick(lib)}
+                    >
+                      <EditIcon />
+                    </button>
+                  </OverlayTrigger>
                 </td>
               </tr>
             ))
           )}
         </tbody>
       </Table>
+
+      {/* ADD SHAREPOINT MODAL */}
+      <AddSharePointModal
+        show={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        onSubmit={() => {
+          onRefresh();
+          showToast('Added successfully', 'success');
+          setShowAddModal(false);
+        }}
+      />
+
+      {/* EDIT SHAREPOINT MODAL */}
+      <EditSharePointModal
+        show={showEditModal}
+        selectedLibrary={selectedLibrary}
+        onClose={() => setShowEditModal(false)}
+        onSubmit={handleEditSubmit}
+      />
+
+      {/* DELETE POPUP */}
+      <DeletePopup
+        show={showDeletePopup}
+        handleClose={() => setShowDeletePopup(false)}
+        handleDelete={handleDelete}
+        userName={deleteTarget?.name}
+      />
+
+      {/* TOAST */}
+      {toast.show && (
+        <Toast
+          duration={toast.duration}
+          message={toast.message}
+          show={toast.show}
+          type={toast.type}
+          onClose={() => setToast({ ...toast, show: false })}
+        />
+      )}
     </div>
   );
 };
@@ -134,8 +266,7 @@ SharePointLibraries.propTypes = {
       url: PropTypes.string.isRequired,
     })
   ).isRequired,
-  onEdit: PropTypes.func,
-  onAdd: PropTypes.func,
+  onRefresh: PropTypes.func.isRequired,
 };
 
 export default SharePointLibraries;

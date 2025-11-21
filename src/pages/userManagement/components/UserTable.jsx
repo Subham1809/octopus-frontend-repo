@@ -1,11 +1,8 @@
-// UserTable.jsx
 import PropTypes from 'prop-types';
 import React, { useState } from 'react';
-import { Form, Table } from 'react-bootstrap';
+import { Form, Table, OverlayTrigger, Tooltip } from 'react-bootstrap';
 
-//  Import your delete modal
 import DeleteUserComp from './DeleteUserComp.jsx';
-//  Import Toast
 import EditUser from './EditUser.jsx';
 import avatarPlaceholder from '../../../assets/BotAvatar.png';
 import { ReactComponent as DeleteIcon } from '../../../assets/DeleteIcon.svg';
@@ -13,85 +10,85 @@ import { ReactComponent as EditIcon } from '../../../assets/EditIcon.svg';
 import { ReactComponent as ViewIcon } from '../../../assets/ViewIcon.svg';
 import Toast from '../../../components/toast/Toast.jsx';
 
+const formatRole = (role) => {
+  if (!role) {
+    return '-';
+  }
+
+  return role
+    .split('_')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+};
+
 const UserTable = ({
   users,
   selectedUsers,
   selectAll,
   toggleSelectAll,
   toggleUserSelect,
-  onUserDeleted,
+  onUsersListChange,
   setLoading,
 }) => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [userToDelete, setUserToDelete] = useState(null);
   const [showEditUserModal, setShowEditUserModal] = useState(false);
   const [userToEdit, setUserToEdit] = useState(null);
-
-  //  Handle Edit User submit
-  const handleSubmit = (data) => {
-    alert(`User submitted successfully: ${data.name} (${data.email})`);
-    setShowEditUserModal(false);
-  };
-  //  Toast State
   const [toast, setToast] = useState({
     show: false,
     message: '',
     type: 'success',
   });
 
-  //  Show toast helper
+  const DISABLED_CLASS = 'disabled-icon';
+
+  // Show toast notifications
   const showToast = (message, type = 'success') => {
     setToast({ show: true, message, type });
     setTimeout(() => setToast({ show: false, message: '', type: '' }), 3000);
   };
 
-  //  When delete icon clicked
+  // Handle user deletion
   const handleDeleteClick = (user) => {
     setUserToDelete(user);
     setShowDeleteModal(true);
   };
 
-  //  Confirm delete
-  // Confirm delete (API integrated)
+  // Confirm user deletion from modal
   const handleConfirmDelete = async () => {
     if (!userToDelete) {
       return;
     }
 
-    // close the modal immediately
     setShowDeleteModal(false);
-    setLoading(true); // show loader
+    setLoading(true);
 
     try {
-      const baseUrl = process.env.REACT_APP_API_BASE_URL;
-      const backendToken = JSON.parse(
-        localStorage.getItem('user') || '{}'
-      ).backendToken;
+      const user = JSON.parse(localStorage.getItem('user'));
+      const backendToken = user?.backendToken;
 
-      const response = await fetch(`${baseUrl}/api/users/${userToDelete.id}`, {
-        method: 'DELETE',
-        headers: {
-          Authorization: `Bearer ${backendToken}`,
-        },
-      });
-
+      const response = await fetch(
+        `${process.env.REACT_APP_API_BASE_URL}/api/users/${userToDelete.id}`,
+        {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${backendToken}` },
+        }
+      );
       if (!response.ok) {
         throw new Error('Failed to delete user');
       }
-
       showToast(`User "${userToDelete.name}" deleted successfully.`, 'success');
-
-      if (onUserDeleted) {
-        onUserDeleted(userToDelete.id);
-      }
-    } catch (error) {
-      console.error('Error deleting user:', error);
+      onUsersListChange && onUsersListChange();
+    } catch {
       showToast('Failed to delete user.', 'error');
     } finally {
-      setLoading(false); // hide loader after completion
+      setLoading(false);
       setUserToDelete(null);
     }
   };
+
+  // Disable actions if more than one user is selected
+  const disableActions = selectedUsers.length > 1;
 
   return (
     <>
@@ -113,73 +110,85 @@ const UserTable = ({
           </tr>
         </thead>
         <tbody>
-          {Array.isArray(users) &&
-            users.map((user, idx) => (
-              <tr className={idx % 2 === 0 ? 'alt-row' : ''} key={user.id}>
-                <td>
-                  <Form.Check
-                    checked={selectedUsers.includes(user.id)}
-                    type="checkbox"
-                    onChange={() => toggleUserSelect(user.id)}
-                  />
-                </td>
-                <td className="d-flex align-items-center">
-                  <img
-                    alt={user.name}
-                    className="userManagement_UserTable_Avatar"
-                    src={avatarPlaceholder}
-                  />
-                  <span className="ms-2">{user.name}</span>
-                </td>
-                <td>{user.role}</td>
-
-                {/* handle nested business unit structure */}
-                <td>
-                  {(user.userBusinessUnits || [])
-                    .map((bu) => bu.sharepointConfig?.name)
-                    .filter(Boolean)
-                    .join(' / ') || '-'}
-                </td>
-
-                <td>
-                  <div
-                    className={`status-pill ${
-                      user.status?.toLowerCase() === 'active'
-                        ? 'active'
-                        : 'inactive'
-                    }`}
-                  >
-                    <span className="status-dot" />
-                    {user.status}
-                  </div>
-                </td>
-
-                <td className="action-icons">
+          {users.map((user, idx) => (
+            <tr className={idx % 2 === 0 ? 'alt-row' : ''} key={user.id}>
+              <td>
+                <Form.Check
+                  checked={selectedUsers.includes(user.id)}
+                  type="checkbox"
+                  onChange={() => toggleUserSelect(user.id)}
+                />
+              </td>
+              <td className="d-flex align-items-center">
+                <img
+                  alt={user.name}
+                  className="userManagement_UserTable_Avatar"
+                  src={avatarPlaceholder}
+                />
+                <span className="ms-2">{user.name}</span>
+              </td>
+              <td>{formatRole(user.role)}</td>
+              <td>
+                {(user.userBusinessUnits || [])
+                  .map((bu) => bu.sharepointConfig?.name)
+                  .join(' / ') || '-'}
+              </td>
+              <td>
+                <div
+                  className={`status-pill ${user.status?.toLowerCase() === 'active' ? 'active' : 'inactive'}`}
+                >
+                  <span className="status-dot" />
+                  {user.status}
+                </div>
+              </td>
+              <td className="action-icons">
+                <OverlayTrigger
+                  placement="top"
+                  overlay={<Tooltip>Delete</Tooltip>}
+                >
                   <button
                     aria-label="Delete user"
                     onClick={() => handleDeleteClick(user)}
+                    disabled={disableActions}
+                    className={disableActions ? DISABLED_CLASS : ''}
                   >
-                    <DeleteIcon className="delete-icon" />
+                    <DeleteIcon />
                   </button>
+                </OverlayTrigger>
+                <OverlayTrigger
+                  placement="top"
+                  overlay={<Tooltip>Edit</Tooltip>}
+                >
                   <button
                     aria-label="Edit user"
                     onClick={() => {
                       setUserToEdit(user);
                       setShowEditUserModal(true);
                     }}
+                    disabled={disableActions}
+                    className={disableActions ? DISABLED_CLASS : ''}
                   >
-                    <EditIcon className="edit-icon" />
+                    <EditIcon />
                   </button>
-                  <button aria-label="View user">
-                    <ViewIcon className="view-icon" />
+                </OverlayTrigger>
+                <OverlayTrigger
+                  placement="top"
+                  overlay={<Tooltip>Chat History</Tooltip>}
+                >
+                  <button
+                    aria-label="View user"
+                    disabled={disableActions}
+                    className={disableActions ? DISABLED_CLASS : ''}
+                  >
+                    <ViewIcon />
                   </button>
-                </td>
-              </tr>
-            ))}
+                </OverlayTrigger>
+              </td>
+            </tr>
+          ))}
         </tbody>
       </Table>
 
-      {/*  Delete User Modal */}
       {userToDelete && (
         <DeleteUserComp
           handleClose={() => setShowDeleteModal(false)}
@@ -188,21 +197,15 @@ const UserTable = ({
           userName={userToDelete.name}
         />
       )}
-      {/*  Edit User Modal */}
+
       <EditUser
         show={showEditUserModal}
-        user={userToEdit} // pass selected user here
+        user={userToEdit}
         onClose={() => setShowEditUserModal(false)}
-        onSubmit={handleSubmit}
+        onUsersListChange={onUsersListChange}
       />
 
-      {/*  Toast Notification */}
-      <Toast
-        message={toast.message}
-        show={toast.show}
-        type={toast.type}
-        onClose={() => setToast({ show: false, message: '', type: '' })}
-      />
+      <Toast message={toast.message} show={toast.show} type={toast.type} />
     </>
   );
 };
@@ -213,7 +216,8 @@ UserTable.propTypes = {
   selectAll: PropTypes.bool.isRequired,
   toggleSelectAll: PropTypes.func.isRequired,
   toggleUserSelect: PropTypes.func.isRequired,
-  onUserDeleted: PropTypes.func,
+  onUsersListChange: PropTypes.func,
+  onUserUpdated: PropTypes.func.isRequired, // <-- New prop type for updating the user list
   setLoading: PropTypes.func.isRequired,
 };
 
