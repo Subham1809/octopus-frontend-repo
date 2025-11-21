@@ -6,6 +6,7 @@ import FailureMessage from './components/FailureMessage.jsx';
 import Overview from './components/Overview.jsx';
 import Trends from './components/Trends.jsx';
 import WelcomeMessage from './components/WelcomeMessage.jsx';
+import Loader from '../../components/loader/Loader.jsx';
 import { getUser } from '../../utils/auth.js';
 
 const BotConfiguration = () => {
@@ -121,9 +122,10 @@ const BotConfiguration = () => {
     fetchData();
   }, []);
 
-  // ----------------- RENDER -----------------
   return (
     <div className="bot-config-wrapper">
+      {loading && <Loader />}
+
       <div className="bot-config-container">
         <Overview loading={loading} summary={summary} />
 
