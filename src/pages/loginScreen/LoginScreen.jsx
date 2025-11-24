@@ -115,7 +115,7 @@ const LoginScreen = () => {
 
       setUser({
         username: user.username,
-        name: decoded.name,
+        name: data.user.name || decoded.name,
         token: idToken,
         backendToken: data.token,
         role: data.user.role || null,

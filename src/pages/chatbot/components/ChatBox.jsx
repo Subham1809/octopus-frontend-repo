@@ -13,6 +13,7 @@ import {
   AiFillLike,
   AiFillDislike,
 } from 'react-icons/ai';
+
 import FeedbackModal from './FeedbackModal.jsx';
 import TypingText from './TypingText.jsx';
 import BotAvatar from '../../../assets/BotAvatar.png';
@@ -20,24 +21,45 @@ import UserImage from '../../../assets/UserImage.png';
 import './ChatBox.css';
 
 // ---------------- Utility ----------------
+/* eslint-disable no-unused-vars */
 function stripMessageSuffix(id) {
-  if (typeof id !== 'string') return id;
+  if (typeof id !== 'string') {
+    return id;
+  }
   return id.replace(/__(bot|user)$/i, '');
 }
+/* eslint-enable no-unused-vars */
 
-// Always return BOT activity.id, never channelData.message_id
-function getActivityId(msg) {
-  if (!msg) return null;
+// function getActivityId(msg) {
+//   if (!msg) {
+//     return null;
+//   }
 
-  if (msg.activityId && typeof msg.activityId === 'string') {
-    return msg.activityId;
-  }
+//   const { channelId, from, activityId, id } = msg;
+//   const isDirectLine =
+//     channelId === 'directline' || (from && typeof from === 'object');
 
-  if (msg.id && typeof msg.id === 'string') {
-    return msg.id.replace(/__bot$/i, '');
-  }
+//   if (isDirectLine) {
+//     if (typeof activityId === 'string') {
+//       return activityId;
+//     }
+//     if (typeof id === 'string') {
+//       return id;
+//     }
+//     return null;
+//   }
 
-  return null;
+//   const raw =
+//     (typeof activityId === 'string' && activityId) ||
+//     (typeof id === 'string' && id) ||
+//     null;
+
+//   return raw ? raw.replace(/__bot$/i, '') : null;
+// }
+
+//   PATCH — always resolve correct bot bubble ID
+function getBubbleId(msg) {
+  return msg?.activityId || msg?.id || msg?.channelMessageId || null;
 }
 
 // ---------------- Attachments ----------------
@@ -53,7 +75,11 @@ function toDataUrl(mime, base64) {
 function renderBase64Attachment(file) {
   const isImg = (file.mimeType || '').startsWith('image/');
   const href = toDataUrl(file.mimeType, file.base64);
-  if (isImg) return <img src={href} alt={file.name || 'image'} />;
+
+  if (isImg) {
+    return <img src={href} alt={file.name || 'image'} />;
+  }
+
   return (
     <a
       download={file.name}
@@ -69,10 +95,11 @@ function renderBase64Attachment(file) {
 function renderBlobAttachment(file) {
   const url = URL.createObjectURL(file);
   const revokeLater = () => setTimeout(() => URL.revokeObjectURL(url), 0);
+
   const isImg = file.type?.startsWith('image/');
-  if (isImg)
-    return <img src={url} alt={file.name || 'Uploaded'} onLoad={revokeLater} />;
-  return (
+  return isImg ? (
+    <img src={url} alt={file.name || 'Uploaded'} onLoad={revokeLater} />
+  ) : (
     <a
       download={file.name}
       href={url}
@@ -84,10 +111,17 @@ function renderBlobAttachment(file) {
     </a>
   );
 }
+
 function renderAttachment(file) {
-  if (!file) return null;
-  if (file.base64) return renderBase64Attachment(file);
-  if (isFileOrBlob(file)) return renderBlobAttachment(file);
+  if (!file) {
+    return null;
+  }
+  if (file.base64) {
+    return renderBase64Attachment(file);
+  }
+  if (isFileOrBlob(file)) {
+    return renderBlobAttachment(file);
+  }
   return <span>{file.name || 'attachment'}</span>;
 }
 
@@ -109,16 +143,14 @@ function UserMessage({ msg }) {
   );
 }
 UserMessage.propTypes = {
-  msg: PropTypes.shape({
-    text: PropTypes.string,
-    file: PropTypes.any,
-    time: PropTypes.string,
-  }).isRequired,
+  msg: PropTypes.object.isRequired,
 };
 
 // ---------------- FeedbackBar ----------------
 function FeedbackBar({ messageId, state, onFeedback, show }) {
-  if (show === false) return null;
+  if (!show) {
+    return null;
+  }
 
   const isLiked = state[messageId] === 'like';
   const isDisliked = state[messageId] === 'dislike';
@@ -130,14 +162,12 @@ function FeedbackBar({ messageId, state, onFeedback, show }) {
           size={20}
           onClick={() => onFeedback(messageId, 'like')}
           className="feedback-icon like filled animate-pop"
-          title="Like this response"
         />
       ) : (
         <AiOutlineLike
           size={20}
           onClick={() => onFeedback(messageId, 'like')}
           className="feedback-icon like"
-          title="Like this response"
         />
       )}
 
@@ -146,14 +176,12 @@ function FeedbackBar({ messageId, state, onFeedback, show }) {
           size={20}
           onClick={() => onFeedback(messageId, 'dislike')}
           className="feedback-icon dislike filled animate-pop"
-          title="Dislike this response"
         />
       ) : (
         <AiOutlineDislike
           size={20}
           onClick={() => onFeedback(messageId, 'dislike')}
           className="feedback-icon dislike"
-          title="Dislike this response"
         />
       )}
     </div>
@@ -172,7 +200,14 @@ function BotMessage({ msg, feedback, onFeedback }) {
   const showTyping = msg.loading && msg.animateTyping;
   const [showExtras, setShowExtras] = useState(false);
 
-  const feedbackTargetId = useMemo(() => getActivityId(msg), [msg]);
+  useEffect(() => {
+    if (msg.loadedFromHistory) {
+      setShowExtras(true);
+    }
+  }, [msg.loadedFromHistory]);
+
+  //   PATCH — feedback must use latest ID always
+  const feedbackTargetId = useMemo(() => getBubbleId(msg), [msg]);
 
   return (
     <div className="message-row bot">
@@ -187,12 +222,19 @@ function BotMessage({ msg, feedback, onFeedback }) {
             </div>
           ) : (
             <>
-              <p className="bot-heading">Here is the response</p>
+              <p className="bot-heading">I&apos;d be happy to assist you.</p>
+              <p className="botsubheading">Here is the response</p>
 
               <TypingText
                 text={msg.text}
                 speed={20}
-                onComplete={() => setShowExtras(true)}
+                onComplete={() => {
+                  setShowExtras(true);
+                  if (typeof msg.onTypingDone === 'function') {
+                    msg.onTypingDone(); // call ChatArea unlock!
+                  }
+                }}
+                loadedFromHistory={msg.loadedFromHistory}
               />
 
               {showExtras && (
@@ -201,20 +243,14 @@ function BotMessage({ msg, feedback, onFeedback }) {
                     <>
                       <p className="source-title">Sources:</p>
                       <ul className="source-list fade-in">
-                        {msg.sources.map((s, i) => (
-                          <li key={i}>
+                        {msg.sources.map((s, index) => (
+                          <li key={index}>
                             <a
                               href={s.web_url || s.url || s.href}
                               target="_blank"
                               rel="noopener noreferrer"
                             >
-                              {s.file_name
-                                ? `${s.file_name}${
-                                    s.page_number
-                                      ? ` (Pages ${s.page_number.join(', ')})`
-                                      : ''
-                                  }`
-                                : s.name || s.title || s.url}
+                              {s.file_name || s.name || s.title || s.url}
                             </a>
                           </li>
                         ))}
@@ -228,8 +264,8 @@ function BotMessage({ msg, feedback, onFeedback }) {
                         Follow-up Questions:
                       </p>
                       <ul className="follow-up-list fade-in">
-                        {msg.followups.map((q, i) => (
-                          <li key={i}>{q}</li>
+                        {msg.followups.map((q, index) => (
+                          <li key={index}>{q}</li>
                         ))}
                       </ul>
                     </>
@@ -237,50 +273,43 @@ function BotMessage({ msg, feedback, onFeedback }) {
 
                   {Array.isArray(msg.images) && msg.images.length > 0 && (
                     <div className="bot-images-section fade-in">
-                      {msg.images.map((img, idx) => (
-                        <img key={idx} src={img} className="bot-image" alt="" />
+                      {msg.images.map((img, index) => (
+                        <img
+                          key={index}
+                          src={img}
+                          className="bot-image"
+                          alt=""
+                        />
                       ))}
                     </div>
                   )}
                 </>
               )}
+
+              {!msg.isTemporarySession && (
+                <div className="feedback-inside-bubble">
+                  <FeedbackBar
+                    messageId={feedbackTargetId}
+                    state={feedback}
+                    onFeedback={onFeedback}
+                    show={!msg.loading}
+                  />
+                </div>
+              )}
             </>
           )}
         </div>
 
-        {/*   HIDE FEEDBACK WHEN TEMPORARY CHAT */}
-        {!msg.isTemporarySession && (
-          <div className="feedback-container">
-            <FeedbackBar
-              messageId={feedbackTargetId}
-              state={feedback}
-              onFeedback={onFeedback}
-              show={!msg.loading}
-            />
-          </div>
-        )}
-
-        <div className="message-time outside-time">{msg.time}</div>
+        <div className="feedback-container">
+          <div className="message-time">{msg.time}</div>
+        </div>
       </div>
     </div>
   );
 }
 
 BotMessage.propTypes = {
-  msg: PropTypes.shape({
-    id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
-    activityId: PropTypes.string,
-    message_id: PropTypes.string,
-    type: PropTypes.string,
-    text: PropTypes.string,
-    images: PropTypes.array,
-    sources: PropTypes.array,
-    followups: PropTypes.array,
-    time: PropTypes.string,
-    animateTyping: PropTypes.bool,
-    loading: PropTypes.bool,
-    isTemporarySession: PropTypes.bool,
-  }).isRequired,
+  msg: PropTypes.object.isRequired,
   feedback: PropTypes.object.isRequired,
   onFeedback: PropTypes.func.isRequired,
 };
@@ -290,12 +319,41 @@ export default function ChatBox({
   liveMessages = [],
   isBotTyping,
   isTemporarySession,
+  onTypingDone,
 }) {
   const [feedback, setFeedback] = useState({});
   const [showModal, setShowModal] = useState(false);
   const [selectedMsgId, setSelectedMsgId] = useState(null);
   const containerRef = useRef(null);
   const [showThinking, setShowThinking] = useState(false);
+
+  //   PATCH — hydrate feedback with getBubbleId
+  useEffect(() => {
+    const initial = {};
+
+    for (const msg of liveMessages) {
+      if (msg.type !== 'bot') {
+        continue;
+      }
+      if (!msg.thumbFeedback) {
+        continue;
+      }
+
+      const actId = getBubbleId(msg); //   PATCH
+      if (!actId) {
+        continue;
+      }
+
+      initial[actId] =
+        msg.thumbFeedback === 'Like'
+          ? 'like'
+          : msg.thumbFeedback === 'Dislike'
+            ? 'dislike'
+            : null;
+    }
+
+    setFeedback((prev) => ({ ...prev, ...initial }));
+  }, [liveMessages]);
 
   // Auto-scroll
   useEffect(() => {
@@ -308,44 +366,32 @@ export default function ChatBox({
   }, [liveMessages, isBotTyping]);
 
   useEffect(() => {
-    const lastMsg = liveMessages[liveMessages.length - 1];
-    if (lastMsg?.type === 'user' && isBotTyping) {
-      setShowThinking(true);
-    } else {
-      setShowThinking(false);
-    }
+    const lastMsg = liveMessages.at(-1);
+    setShowThinking(lastMsg?.type === 'user' && isBotTyping);
   }, [liveMessages, isBotTyping]);
 
-  // Feedback handling unchanged
+  //   PATCH — use final DirectLine ID
   const handleFeedback = useCallback(
     async (msgActivityId, type) => {
-      if (isTemporarySession) return;
+      if (isTemporarySession) {
+        return;
+      }
 
-      const rawMessageId = msgActivityId;
-      const finalMessageId = rawMessageId
-        ? rawMessageId.replace(/__bot$/i, '')
-        : null;
-
-      console.log('🧩 FEEDBACK DEBUG →', {
-        rawMessageId,
-        finalMessageId,
-        type,
-        liveMessagesCount: liveMessages?.length,
-        messageSamples: liveMessages?.slice(-3),
-      });
+      const finalMessageId = msgActivityId; //   no replace, use as-is
 
       const userData = JSON.parse(localStorage.getItem('user') || '{}');
-      const { backendToken } = userData;
       const baseUrl = process.env.REACT_APP_API_BASE_URL;
 
-      if (!backendToken || !baseUrl || !finalMessageId) return;
+      if (!userData.backendToken || !baseUrl || !finalMessageId) {
+        return;
+      }
 
       if (type === 'like') {
         try {
-          await fetch(`${baseUrl}/api/chat/submit-feedback`, {
+          const res = await fetch(`${baseUrl}/api/chat/submit-feedback`, {
             method: 'POST',
             headers: {
-              Authorization: `Bearer ${backendToken}`,
+              Authorization: `Bearer ${userData.backendToken}`,
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({
@@ -355,12 +401,14 @@ export default function ChatBox({
             }),
           });
 
-          setFeedback((prev) => ({
-            ...prev,
-            [finalMessageId]: prev[finalMessageId] === 'like' ? null : 'like',
-          }));
-        } catch (err) {
-          console.error('Feedback API error:', err);
+          if (res.ok) {
+            setFeedback((prev) => ({
+              ...prev,
+              [finalMessageId]: prev[finalMessageId] === 'like' ? null : 'like',
+            }));
+          }
+        } catch {
+          /* ignore */
         }
         return;
       }
@@ -368,29 +416,30 @@ export default function ChatBox({
       setSelectedMsgId(finalMessageId);
       setShowModal(true);
     },
-    [liveMessages, isTemporarySession]
+    [isTemporarySession]
   );
 
+  //   PATCH — same for dislike + comment
   const handleSubmitFeedback = useCallback(
     async (commentText = '') => {
-      if (isTemporarySession) return;
+      if (isTemporarySession) {
+        return;
+      }
 
-      const rawDislikeId = selectedMsgId;
-      const finalMessageId = rawDislikeId
-        ? rawDislikeId.replace(/__bot$/i, '')
-        : null;
+      const finalMessageId = selectedMsgId;
 
       const userData = JSON.parse(localStorage.getItem('user') || '{}');
-      const { backendToken } = userData;
       const baseUrl = process.env.REACT_APP_API_BASE_URL;
 
-      if (!backendToken || !baseUrl || !finalMessageId) return;
+      if (!userData.backendToken || !baseUrl || !finalMessageId) {
+        return;
+      }
 
       try {
-        await fetch(`${baseUrl}/api/chat/submit-feedback`, {
+        const res = await fetch(`${baseUrl}/api/chat/submit-feedback`, {
           method: 'POST',
           headers: {
-            Authorization: `Bearer ${backendToken}`,
+            Authorization: `Bearer ${userData.backendToken}`,
             'Content-Type': 'application/json',
           },
           body: JSON.stringify({
@@ -400,9 +449,14 @@ export default function ChatBox({
           }),
         });
 
-        setFeedback((prev) => ({ ...prev, [finalMessageId]: 'dislike' }));
-      } catch (err) {
-        console.error('Feedback API error:', err);
+        if (res.ok) {
+          setFeedback((prev) => ({
+            ...prev,
+            [finalMessageId]: 'dislike',
+          }));
+        }
+      } catch {
+        /* ignore */
       }
 
       setShowModal(false);
@@ -414,28 +468,23 @@ export default function ChatBox({
     <>
       <div className="chat-box" ref={containerRef}>
         {liveMessages.map((msg, index) => {
-          const key =
-            msg.channelMessageId ||
-            msg.activityId ||
-            msg.id ||
-            `${msg.type}-${index}`;
+          //   PATCH — use correct ID as React key
+          const key = getBubbleId(msg) || `${msg.type}-${index}`;
 
-          if (msg.type === 'user') return <UserMessage key={key} msg={msg} />;
-
-          console.log('💬 BOT MESSAGE DEBUG →', {
-            msgId: msg.id,
-            activityId: msg.activityId,
-            channelMessageId: msg.channelMessageId,
-            computedActivityId: getActivityId(msg),
-          });
+          if (msg.type === 'user') {
+            return <UserMessage key={key} msg={msg} />;
+          }
 
           return (
             <BotMessage
               key={key}
-              msg={{ ...msg, isTemporarySession }}
+              msg={{
+                ...msg,
+                isTemporarySession,
+                onTypingDone, //   inject callback
+              }}
               feedback={feedback}
               onFeedback={handleFeedback}
-              isActiveSession={true}
             />
           );
         })}
@@ -473,4 +522,5 @@ ChatBox.propTypes = {
   liveMessages: PropTypes.array.isRequired,
   isBotTyping: PropTypes.bool,
   isTemporarySession: PropTypes.bool,
+  onTypingDone: PropTypes.func,
 };

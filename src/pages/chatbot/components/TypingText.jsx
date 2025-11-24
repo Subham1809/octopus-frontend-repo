@@ -1,61 +1,110 @@
-// TypingText.jsx
-import React, { useEffect, useState, useRef } from 'react';
 import PropTypes from 'prop-types';
+import React, { useEffect, useRef, useState } from 'react';
+
+import './ChatBox.css';
 
 export default function TypingText({
   text = '',
   speed = 20,
   onComplete,
-  loadedFromHistory = false, //   new prop
+  loadedFromHistory = false,
+  onTypingStart,
+  animate = false,
 }) {
   const [displayedText, setDisplayedText] = useState('');
-  const [hasAnimated, setHasAnimated] = useState(false);
-  const prevTextRef = useRef('');
+  const prevTextRef = useRef(''); // <-- stores previous stable text
+  const intervalRef = useRef(null);
+  const completeOnce = useRef(false);
 
-  //   If loaded from sidebar → NO ANIMATION
+  /* ---------------- Helpers ---------------- */
+  const clearTimer = () => {
+    if (intervalRef.current) {
+      clearInterval(intervalRef.current);
+      intervalRef.current = null;
+    }
+  };
+
+  const fireComplete = () => {
+    if (!completeOnce.current && typeof onComplete === 'function') {
+      completeOnce.current = true;
+      onComplete();
+    }
+  };
+
+  const instantShow = (full) => {
+    clearTimer();
+    prevTextRef.current = full;
+    setDisplayedText(full);
+    fireComplete();
+  };
+
+  const startTyping = (from = 0, to) => {
+    clearTimer();
+
+    if (typeof onTypingStart === 'function') {
+      onTypingStart();
+    }
+
+    completeOnce.current = false;
+    let index = from;
+
+    intervalRef.current = setInterval(() => {
+      const next = Math.min(index + 1, to.length);
+
+      setDisplayedText(to.slice(0, next));
+      index = next;
+
+      if (index >= to.length) {
+        clearTimer();
+        prevTextRef.current = to;
+        fireComplete();
+      }
+    }, speed);
+  };
+
+  /* ---------------- HISTORY MODE ---------------- */
   useEffect(() => {
     if (loadedFromHistory) {
-      setDisplayedText(text);
-      setHasAnimated(true);
-      return;
+      instantShow(text);
     }
   }, [loadedFromHistory, text]);
 
-  //   Track new text
+  /* ---------------- LIVE STREAMING MODE ---------------- */
   useEffect(() => {
-    if (text !== prevTextRef.current) {
-      prevTextRef.current = text;
-      setHasAnimated(false);
+    if (loadedFromHistory) {
+      return;
     }
-  }, [text]);
-
-  //   Normal animation logic (only for active session)
-  useEffect(() => {
-    if (!text || loadedFromHistory) return;
-
-    if (hasAnimated) {
-      setDisplayedText(text);
+    if (!text || !text.trim()) {
       return;
     }
 
-    setDisplayedText('');
-    let i = 0;
+    const prev = prevTextRef.current;
+    const curr = text;
 
-    const interval = setInterval(() => {
-      setDisplayedText((prev) => prev + text.charAt(i));
-      i++;
+    // Case A: First chunk → animate fully if allowed
+    if (animate && prev === '') {
+      startTyping(0, curr);
+      return;
+    }
 
-      if (i >= text.length) {
-        clearInterval(interval);
-        setHasAnimated(true);
-        if (typeof onComplete === 'function') onComplete();
-      }
-    }, speed);
+    // Case B: Follow-up chunk: text expanded
+    if (curr.length > prev.length) {
+      startTyping(prev.length, curr);
+      return;
+    }
 
-    return () => clearInterval(interval);
-  }, [text, speed, onComplete, hasAnimated, loadedFromHistory]);
+    // Case C: Follow-up chunk: no new text → sync instantly
+    instantShow(curr);
+  }, [text, animate, speed, loadedFromHistory]);
 
-  return <div className="message-text">{displayedText}</div>;
+  /* ---------------- CLEANUP ---------------- */
+  useEffect(() => clearTimer, []);
+
+  return (
+    <div className="typing-animated-wrapper">
+      <div className="message-text">{displayedText}</div>
+    </div>
+  );
 }
 
 TypingText.propTypes = {
@@ -63,4 +112,6 @@ TypingText.propTypes = {
   speed: PropTypes.number,
   onComplete: PropTypes.func,
   loadedFromHistory: PropTypes.bool,
+  onTypingStart: PropTypes.func,
+  animate: PropTypes.bool,
 };
