@@ -1,91 +1,39 @@
 import { ApplicationInsights } from '@microsoft/applicationinsights-web';
 
-// ----------------------------------------
-// 1. Initialize App Insights
-// ----------------------------------------
+// Initialize Application Insights
 export const appInsights = new ApplicationInsights({
   config: {
     connectionString: process.env.REACT_APP_APPINSIGHTS_CONN,
-
-    // Keep route tracking
     enableAutoRouteTracking: true,
-
-    //  STOP noisy logs (Ajax + Fetch)
     disableFetchTracking: true,
     disableAjaxTracking: true,
-
-    //  STOP auto page visit time spam
     autoTrackPageVisitTime: false,
-
-    // Correlation for backend calls
     enableCorsCorrelation: true,
   },
 });
-
 appInsights.loadAppInsights();
 
-// ----------------------------------------
-// 2. Assign frontend cloud role
-// ----------------------------------------
-appInsights.addTelemetryInitializer((item) => {
-  item.tags['ai.cloud.role'] = 'WebApp-Frontend';
-});
-
-// ----------------------------------------
-// 3. Helpers
-// ----------------------------------------
+// Generate Correlation ID (if not received from API)
 export const generateCorrelationId = () => {
-  // short crypto-safe value (4 bytes → 8 hex chars)
   const random = crypto
-    .getRandomValues(new Uint8Array(4))
+    .getRandomValues(new Uint8Array(3)) // Generate 3 bytes for 6 hex chars
     .reduce((s, b) => s + b.toString(16).padStart(2, '0'), '');
-
-  // YYYYMMDD
   const now = new Date();
-  const date =
-    now.getFullYear().toString() +
-    String(now.getMonth() + 1).padStart(2, '0') +
-    String(now.getDate()).padStart(2, '0');
-
-  return `${random}-${date}`;
+  return `${random}-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
 };
 
-export const baseProps = (props = {}) => ({
-  timestamp: new Date().toISOString(),
-  environment: process.env.REACT_APP_ENVIRONMENT || 'prod',
-  sourceChannel: 'WebApp',
-  cloudRole: 'WebApp-Frontend',
-  ...props,
-});
-
-// ----------------------------------------
-// 4. Telemetry API Methods
-// ----------------------------------------
-export const logUIEvent = (actionName, props = {}) => {
-  appInsights.trackEvent({
-    name: actionName,
-    properties: baseProps({
-      actionName,
-      ...props,
-    }),
+export const logUIEvent = (message) => {
+  appInsights.trackTrace({
+    message,
+    severityLevel: 1,
   });
 };
 
-export const logUIError = (error, props = {}) => {
-  appInsights.trackException({
-    exception: error,
-    properties: baseProps({
-      errorMessage: error.message,
-      errorLocation: 'frontend',
-      ...props,
-    }),
+export const logUIError = (message) => {
+  appInsights.trackTrace({
+    message,
+    severityLevel: 3,
   });
 };
-
-export const logUIMetric = (metricName, durationMs, props = {}) => {
-  appInsights.trackMetric({
-    name: metricName,
-    average: durationMs,
-    properties: baseProps(props),
-  });
-};
+// constants.js
+export const CORRELATION_HEADER = 'x-correlation-id';

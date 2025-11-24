@@ -9,6 +9,11 @@ import { ReactComponent as DeleteIcon } from '../../../assets/DeleteIcon.svg';
 import { ReactComponent as EditIcon } from '../../../assets/EditIcon.svg';
 import { ReactComponent as ViewIcon } from '../../../assets/ViewIcon.svg';
 import Toast from '../../../components/toast/Toast.jsx';
+import {
+  generateCorrelationId,
+  logUIError,
+  logUIEvent,
+} from '../../../telemetry/index.js';
 
 const formatRole = (role) => {
   if (!role) {
@@ -63,9 +68,15 @@ const UserTable = ({
     setShowDeleteModal(false);
     setLoading(true);
 
+    const user = JSON.parse(localStorage.getItem('user'));
+    const email = user?.username; // Get email from local storage
+    const backendToken = user?.backendToken;
+    let correlationId = generateCorrelationId(); // Generate correlationId
     try {
-      const user = JSON.parse(localStorage.getItem('user'));
-      const backendToken = user?.backendToken;
+      // Log the request to delete user
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | User deletion API request initiated | /api/users/${userToDelete.id} | DELETE`
+      );
 
       const response = await fetch(
         `${process.env.REACT_APP_API_BASE_URL}/api/users/${userToDelete.id}`,
@@ -74,13 +85,27 @@ const UserTable = ({
           headers: { Authorization: `Bearer ${backendToken}` },
         }
       );
+
+      // Get the correlationId from response headers
+      correlationId = response.headers.get('x-correlation-id') || correlationId;
+
       if (!response.ok) {
         throw new Error('Failed to delete user');
       }
+
       showToast(`User "${userToDelete.name}" deleted successfully.`, 'success');
       onUsersListChange && onUsersListChange();
-    } catch {
+
+      // Log the response after successful deletion
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | User deletion API request successful | /api/users/${userToDelete.id} | DELETE | Success`
+      );
+    } catch (error) {
       showToast('Failed to delete user.', 'error');
+      // Log the error
+      logUIError(
+        `${correlationId} | ${email} | frontend | User deletion API request failed | /api/users/${userToDelete.id} | DELETE | Error: ${error.message}`
+      );
     } finally {
       setLoading(false);
       setUserToDelete(null);
@@ -114,9 +139,9 @@ const UserTable = ({
             <tr className={idx % 2 === 0 ? 'alt-row' : ''} key={user.id}>
               <td>
                 <Form.Check
-                  checked={selectedUsers.includes(user.id)}
+                  checked={selectedUsers.includes(user.email)}
                   type="checkbox"
-                  onChange={() => toggleUserSelect(user.id)}
+                  onChange={() => toggleUserSelect(user.email)}
                 />
               </td>
               <td className="d-flex align-items-center">

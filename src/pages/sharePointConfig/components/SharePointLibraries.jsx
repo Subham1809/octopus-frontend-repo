@@ -10,6 +10,12 @@ import { ReactComponent as DeleteIcon } from '../../../assets/DeleteIcon.svg';
 import { ReactComponent as EditIcon } from '../../../assets/EditIcon.svg';
 import { ReactComponent as SearchIcon } from '../../../assets/searchIcon.svg';
 import Toast from '../../../components/toast/Toast.jsx';
+import {
+  CORRELATION_HEADER,
+  generateCorrelationId,
+  logUIError,
+  logUIEvent,
+} from '../../../telemetry/index.js';
 
 const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
   const [query, setQuery] = useState('');
@@ -48,7 +54,15 @@ const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
   }, [query, initialLibraries]);
 
   const handleDelete = async () => {
+    let correlationId = generateCorrelationId(); // Default to generating a new correlationId
+    const email = JSON.parse(localStorage.getItem('user'))?.email;
+
     try {
+      // Log the request
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Delete SharePoint library request initiated | /api/business-units/${deleteTarget.id} | DELETE`
+      );
+
       const user = JSON.parse(localStorage.getItem('user'));
       const backendToken = user?.backendToken;
 
@@ -62,16 +76,29 @@ const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
         }
       );
 
+      // Check for correlation ID in response headers
+      correlationId = response.headers.get(CORRELATION_HEADER) || correlationId;
+
       if (!response.ok) {
-        throw new Error('Failed to delete SharePoint library');
+        const text = await response.text();
+        throw new Error(`Failed to delete SharePoint library: ${text}`);
       }
 
       onRefresh();
       showToast('Deleted successfully', 'success');
 
+      // Log the successful response
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Delete SharePoint library request successful | /api/business-units/${deleteTarget.id} | DELETE`
+      );
+
       setShowDeletePopup(false);
       setDeleteTarget(null);
     } catch (error) {
+      // Log the error response
+      logUIError(
+        `${correlationId} | ${email} | frontend | Delete SharePoint library request failed | /api/business-units/${deleteTarget.id} | DELETE | Error: ${error.message}`
+      );
       console.error(error);
       showToast('Failed to delete', 'error');
     }
@@ -83,7 +110,15 @@ const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
   };
 
   const handleEditSubmit = async (id, payload) => {
+    let correlationId = generateCorrelationId(); // Default to generating a new correlationId
+    const email = JSON.parse(localStorage.getItem('user'))?.email;
+
     try {
+      // Log the request
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Edit SharePoint library request initiated | /api/business-units/${id} | PATCH | Payload: ${JSON.stringify(payload)}`
+      );
+
       const user = JSON.parse(localStorage.getItem('user'));
       const backendToken = user?.backendToken;
 
@@ -99,14 +134,27 @@ const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
         }
       );
 
+      // Check for correlation ID in response headers
+      correlationId = response.headers.get(CORRELATION_HEADER) || correlationId;
+
       if (!response.ok) {
-        throw new Error('Failed to update SharePoint library');
+        const text = await response.text();
+        throw new Error(`Failed to update SharePoint library: ${text}`);
       }
 
       showToast('Updated successfully', 'success');
       setShowEditModal(false);
       onRefresh();
+
+      // Log the successful response
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Edit SharePoint library request successful | /api/business-units/${id} | PATCH | Response: ${JSON.stringify(payload)}`
+      );
     } catch (error) {
+      // Log the error response
+      logUIError(
+        `${correlationId} | ${email} | frontend | Edit SharePoint library request failed | /api/business-units/${id} | PATCH | Error: ${error.message}`
+      );
       console.error(error);
       showToast('Failed to update', 'error');
     }

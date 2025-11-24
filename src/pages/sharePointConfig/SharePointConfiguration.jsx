@@ -5,6 +5,7 @@ import {
   logUIEvent,
   logUIError,
   generateCorrelationId,
+  CORRELATION_HEADER,
 } from '../../telemetry/index.js';
 
 const SharePointConfiguration = () => {
@@ -13,14 +14,15 @@ const SharePointConfiguration = () => {
 
   // ---------------- GET SHAREPOINT LIBRARIES ----------------
   const fetchSharePoints = async () => {
-    const correlationId = generateCorrelationId();
+    let correlationId = generateCorrelationId(); // Default to generating a new correlationId
+    const email = JSON.parse(localStorage.getItem('user'))?.email;
     setLoading(true);
 
     try {
-      logUIEvent('FetchSharePoints_RequestSent', {
-        correlationId,
-        requestPath: '/api/business-units',
-      });
+      // Log the request
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Fetch SharePoint libraries request initiated | /api/business-units | GET`
+      );
 
       const user = JSON.parse(localStorage.getItem('user'));
       const token = user?.backendToken;
@@ -37,8 +39,12 @@ const SharePointConfiguration = () => {
         }
       );
 
+      // Check for correlation ID in response headers
+      correlationId = response.headers.get(CORRELATION_HEADER) || correlationId;
+
       if (!response.ok) {
-        throw new Error('Failed to fetch SharePoint libraries');
+        const text = await response.text();
+        throw new Error(`Failed to fetch SharePoint libraries: ${text}`);
       }
 
       const data = await response.json();
@@ -52,16 +58,15 @@ const SharePointConfiguration = () => {
 
       setLibraries(mapped);
 
-      logUIEvent('FetchSharePoints_ResponseReceived', {
-        correlationId,
-        httpStatusCode: response.status,
-        librariesCount: mapped.length,
-      });
+      // Log the successful response
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Fetch SharePoint libraries request successful | /api/business-units | GET | Response: ${JSON.stringify(mapped)}`
+      );
     } catch (error) {
-      logUIError(error, {
-        correlationId,
-        requestPath: '/api/business-units',
-      });
+      // Log the error response
+      logUIError(
+        `${correlationId} | ${email} | frontend | Fetch SharePoint libraries request failed | /api/business-units | GET | Error: ${error.message}`
+      );
       console.error('Error fetching SharePoints:', error);
     }
 

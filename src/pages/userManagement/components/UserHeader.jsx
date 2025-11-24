@@ -17,6 +17,7 @@ const UserHeader = ({
   onApplyFilters,
   filters,
   refreshUsers,
+  handleExport,
 }) => {
   // Add User Modal state
   const [showAddUserModal, setShowAddUserModal] = useState(false);
@@ -35,12 +36,6 @@ const UserHeader = ({
     if (refreshUsers) {
       refreshUsers();
     }
-  };
-
-  // Handle Export
-  const handleExport = (dates) => {
-    alert(`Exporting chats from ${dates.fromDate} to ${dates.toDate}`);
-    setShowExportModal(false);
   };
 
   // Handle Apply Filters
@@ -192,6 +187,7 @@ UserHeader.propTypes = {
     businessUnit: PropTypes.string,
   }).isRequired,
   refreshUsers: PropTypes.func.isRequired,
+  handleExport: PropTypes.func.isRequired,
 };
 
 export default UserHeader;

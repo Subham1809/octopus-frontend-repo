@@ -12,7 +12,7 @@ import {
 
 const UserScreen = () => {
   const [users, setUsers] = useState([]);
-  const [selectedUsers, setSelectedUsers] = useState([]);
+  const [selectedUsers, setSelectedUsers] = useState([]); // Now tracking emails instead of ids
   const [currentPage, setCurrentPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState('');
   const [filters, setFilters] = useState({
@@ -24,19 +24,20 @@ const UserScreen = () => {
 
   const rowsPerPage = 10;
 
-  // Fetch users from the API
+  // Function to fetch users from the API
   const fetchUsers = async () => {
-    const correlationId = generateCorrelationId();
+    let correlationId = generateCorrelationId(); // Default to generating a new correlationId
+    const user = JSON.parse(localStorage.getItem('user'));
+    const email = user?.username; // Get email from user in local storage
+    const token = user?.backendToken;
 
     try {
-      logUIEvent('FetchUsers_RequestSent', {
-        correlationId,
-        requestPath: '/api/users',
-      });
+      // Log the request API call
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | fetching users | /api/users` // Adding the log type "fetching users"
+      );
 
-      const user = JSON.parse(localStorage.getItem('user'));
-      const token = user?.backendToken;
-
+      // Make the API request
       const response = await fetch(
         `${process.env.REACT_APP_API_BASE_URL}/api/users`,
         {
@@ -44,10 +45,13 @@ const UserScreen = () => {
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
-            'x-correlation-id': correlationId,
+            'x-correlation-id': correlationId, // Pass correlation ID in request headers
           },
         }
       );
+
+      // Get the correlationId from the response header, or use the one created above
+      correlationId = response.headers.get('x-correlation-id') || correlationId;
 
       if (!response.ok) {
         throw new Error('Failed to fetch users');
@@ -61,13 +65,16 @@ const UserScreen = () => {
 
       setUsers(sortedUsers);
 
-      logUIEvent('FetchUsers_ResponseReceived', {
-        correlationId,
-        httpStatusCode: response.status,
-        usersCount: data.data?.length || 0,
-      });
+      // Log the response with the API endpoint and data
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | user API response | /api/users | ${JSON.stringify(data)}` // Adding log type "user API response"
+      );
     } catch (error) {
-      logUIError(error, { correlationId, requestPath: '/api/users' });
+      // Log the error that occurred
+      logUIError(
+        `${correlationId} | ${email} | frontend | user API error | /api/users | Error: ${error.message}` // Adding log type "user API error"
+      );
+
       console.error('Error fetching users:', error);
     }
   };
@@ -113,53 +120,106 @@ const UserScreen = () => {
 
   useEffect(() => {
     // Only update selected users when currentPage or paginatedUsers change
-    const pageIds = new Set(paginatedUsers.map((u) => u.id));
+    const pageEmails = new Set(paginatedUsers.map((u) => u.email)); // Use email instead of id
 
-    // Only update selectedUsers if there's a change
     setSelectedUsers((prevSelected) => {
-      const newSelected = prevSelected.filter((id) => pageIds.has(id));
+      const newSelected = prevSelected.filter((email) => pageEmails.has(email));
 
-      // If there's no change, don't update the state
       if (newSelected.length === prevSelected.length) {
         return prevSelected;
       }
 
       return newSelected;
     });
-  }, [currentPage, paginatedUsers]); // Only re-run when these dependencies change
+  }, [currentPage, paginatedUsers]);
 
   // Calculate select-all status based on the current page selection
-  const selectAllStatus = paginatedUsers.every((u) =>
-    selectedUsers.includes(u.id)
+  const selectAllStatus = paginatedUsers.every(
+    (u) => selectedUsers.includes(u.email) // Use email instead of id
   );
 
   // Toggle individual user selection
-  const toggleUserSelect = (id) => {
+  const toggleUserSelect = (email) => {
     setSelectedUsers((prev) => {
-      return prev.includes(id)
-        ? prev.filter((uid) => uid !== id)
-        : [...prev, id];
+      return prev.includes(email)
+        ? prev.filter((uid) => uid !== email)
+        : [...prev, email];
     });
   };
 
   // Toggle select/deselect all users on the current page
   const toggleSelectAll = () => {
-    const newState = !selectAllStatus; // This is the new state for selectAll.
-    const currentPageIds = new Set(paginatedUsers.map((u) => u.id));
+    const newState = !selectAllStatus;
+    const currentPageEmails = new Set(paginatedUsers.map((u) => u.email)); // Use email instead of id
 
-    // Only update selected users if there's a change
     setSelectedUsers((prev) => {
       const updatedSelected = newState
-        ? [...new Set([...prev, ...currentPageIds])]
+        ? [...new Set([...prev, ...currentPageEmails])]
         : [];
 
-      // If the state is the same, avoid unnecessary updates
       if (updatedSelected.length === prev.length) {
         return prev;
       }
 
       return updatedSelected;
     });
+  };
+
+  const handleExport = async (dates) => {
+    if (!dates.fromDate || !dates.toDate) {
+      alert('Please select both from and to dates');
+      return;
+    }
+
+    let correlationId = generateCorrelationId(); // Default to generating a new correlationId
+    const user = JSON.parse(localStorage.getItem('user'));
+    const email = user?.username; // Get email from local storage
+    const token = user?.backendToken;
+
+    // Log the request API call
+    logUIEvent(
+      `${correlationId} | ${email} | frontend | exporting chat history | /api/chat/export`
+    );
+
+    try {
+      const response = await fetch(
+        `${process.env.REACT_APP_API_BASE_URL}/api/chat/export`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+            'x-correlation-id': correlationId,
+          },
+          body: JSON.stringify({
+            fromDate: dates.fromDate, // Using the selected fromDate
+            toDate: dates.toDate, // Using the selected toDate
+            emails: selectedUsers, // Get selected user emails
+          }),
+        }
+      );
+
+      correlationId = response.headers.get('x-correlation-id') || correlationId;
+
+      if (!response.ok) {
+        throw new Error('Failed to export chat history');
+      }
+
+      const data = await response.json();
+
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | export chat history API success | /api/chat/export | ${JSON.stringify(data)}`
+      );
+
+      alert('Chat history exported successfully');
+    } catch (error) {
+      logUIError(
+        `${correlationId} | ${email} | frontend | export chat history API error | /api/chat/export | Error: ${error.message}`
+      );
+
+      console.error('Error exporting chat history:', error);
+      alert('Failed to export chat history');
+    }
   };
 
   return (
@@ -170,11 +230,12 @@ const UserScreen = () => {
         </div>
       )}
       <UserHeader
-        filters={filters}
-        refreshUsers={fetchUsers}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         onApplyFilters={handleApplyUserFilters}
+        filters={filters}
+        refreshUsers={fetchUsers}
+        handleExport={handleExport}
       />
 
       <UserTable
