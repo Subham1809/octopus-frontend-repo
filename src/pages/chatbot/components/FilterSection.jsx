@@ -1,7 +1,15 @@
 import PropTypes from 'prop-types';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import './FilterSection.css';
 
+import './FilterSection.css';
+import {
+  logUIEvent,
+  logUIError,
+  generateCorrelationId,
+} from '../../../../src/telemetry/index.js';
+
+const CORRELATION_HEADER = 'x-correlation-id';
+const FLEET_API_PATH = '/api/business-units/folders/';
 /* ---------------- helpers (no side effects) ---------------- */
 
 const safeLocalUser = () => {
@@ -582,20 +590,47 @@ export default function FilterSection({
       buId
     )}`;
 
+    let correlationId = generateCorrelationId();
+    const email = safeLocalUser()?.username || safeLocalUser()?.email;
+
+    logUIEvent(
+      `${correlationId} | ${email} | frontend | fetch fleet | ${FLEET_API_PATH}${buId}`
+    );
+
     fetch(url, {
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
+        [CORRELATION_HEADER]: correlationId,
       },
     })
-      .then((res) => res.json())
+      .then(async (res) => {
+        correlationId = res.headers.get(CORRELATION_HEADER) || correlationId;
+
+        if (!res.ok) {
+          const text = await res.text();
+          logUIError(
+            `${correlationId} | ${email} | frontend | fetch fleet error | ${FLEET_API_PATH}${buId} | ${text}`
+          );
+          throw new Error(text);
+        }
+
+        logUIEvent(
+          `${correlationId} | ${email} | frontend | fetch fleet success | ${FLEET_API_PATH}${buId}`
+        );
+
+        return res.json();
+      })
       .then((json) => {
         const folders =
           json?.folders || json?.data?.folders || json?.foldersList || [];
         setFleets(mapFleets(Array.isArray(folders) ? folders : []));
         setLoadingFleet(false);
       })
-      .catch(() => {
+      .catch((error) => {
+        logUIError(
+          `${correlationId} | ${email} | frontend | fetch fleet exception | ${FLEET_API_PATH}${buId} | Error: ${error.message}`
+        );
         setLoadingFleet(false);
       });
   };
@@ -733,7 +768,6 @@ export default function FilterSection({
     // allow sync
     syncFiltersState({
       activeFilters: normalizeSessionFilters(activeFilters),
-
       isTemporary,
       businessUnits,
       fleets,
@@ -747,6 +781,7 @@ export default function FilterSection({
       setSelectedFleet,
       setSelectedVessel,
       setSelectedDocType,
+      isHydratingRef,
     });
   }, [activeFilters, businessUnits, fleets, vessels, docTypes]);
 
@@ -771,7 +806,6 @@ export default function FilterSection({
 
     syncFiltersState({
       activeFilters: normalizeSessionFilters(activeFilters),
-
       isTemporary,
       businessUnits,
       fleets,
@@ -785,6 +819,7 @@ export default function FilterSection({
       setSelectedFleet,
       setSelectedVessel,
       setSelectedDocType,
+      isHydratingRef,
     });
   }, [fleets, vessels, docTypes]);
 

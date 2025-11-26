@@ -6,19 +6,33 @@ import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 import Modal from 'react-modal';
 import './HistorySidebar.css';
 
+import {
+  logUIEvent,
+  logUIError,
+  generateCorrelationId,
+} from '../../../../src/telemetry/index.js';
+
 Modal.setAppElement('#root');
+
+const HEADER_CORRELATION_ID = 'x-correlation-id';
 
 /* ----------------------------------------------------
    LIFT fetchSessionById TO OUTER SCOPE (unicorn rule)
 ---------------------------------------------------- */
 async function fetchSessionById(sessionId) {
+  let correlationId = generateCorrelationId();
+  const userData = JSON.parse(localStorage.getItem('user') || '{}');
+  const email = userData?.username;
+  const backendToken = userData.backendToken;
+  const baseUrl = process.env.REACT_APP_API_BASE_URL;
+
   try {
-    const userData = JSON.parse(localStorage.getItem('user') || '{}');
-    const backendToken = userData.backendToken;
-    const baseUrl = process.env.REACT_APP_API_BASE_URL;
+    logUIEvent(
+      `${correlationId} | ${email} | frontend | fetching session messages | /api/chat/view-chat-by-session/${sessionId}`
+    );
 
     if (!backendToken || !baseUrl) {
-      return null;
+      throw new Error('missing config');
     }
 
     const res = await fetch(
@@ -29,17 +43,28 @@ async function fetchSessionById(sessionId) {
         headers: {
           Authorization: `Bearer ${backendToken}`,
           'Content-Type': 'application/json',
+          [HEADER_CORRELATION_ID]: correlationId,
         },
       }
     );
 
+    correlationId = res.headers.get(HEADER_CORRELATION_ID) || correlationId;
+
     if (!res.ok) {
-      return null;
+      throw new Error(`failed with status ${res.status}`);
     }
 
     const data = await res.json();
+
+    logUIEvent(
+      `${correlationId} | ${email} | frontend | session messages fetched successfully | /api/chat/view-chat-by-session/${sessionId}`
+    );
+
     return data?.data?.chats || null;
-  } catch {
+  } catch (error) {
+    logUIError(
+      `${correlationId} | ${email} | frontend | session messages fetch error | /api/chat/view-chat-by-session/${sessionId} | Error: ${error.message}`
+    );
     return null;
   }
 }
@@ -63,19 +88,35 @@ function hs_validateUserConfig(userData, baseUrl) {
 }
 
 async function hs_fetchSessions(username, backendToken, baseUrl) {
+  let correlationId = generateCorrelationId();
+
+  logUIEvent(
+    `${correlationId} | ${username} | frontend | fetching user all chat sessions | /api/chat/${username}/view-chat`
+  );
+
   const res = await fetch(
     `${baseUrl}/api/chat/${encodeURIComponent(username)}/view-chat`,
     {
       headers: {
         Authorization: `Bearer ${backendToken}`,
         'Content-Type': 'application/json',
+        [HEADER_CORRELATION_ID]: correlationId,
       },
     }
   );
 
+  correlationId = res.headers.get(HEADER_CORRELATION_ID) || correlationId;
+
   if (!res.ok) {
+    logUIError(
+      `${correlationId} | ${username} | frontend | user all chat sessions fetch error | /api/chat/${username}/view-chat | status ${res.status}`
+    );
     throw new Error('NO_HISTORY');
   }
+
+  logUIEvent(
+    `${correlationId} | ${username} | frontend | user all chat sessions fetch success | /api/chat/${username}/view-chat`
+  );
 
   return res.json();
 }
@@ -367,9 +408,15 @@ export default function HistorySidebar({
       return;
     }
     try {
+      let correlationId = generateCorrelationId();
       const userData = JSON.parse(localStorage.getItem('user') || '{}');
+      const email = userData?.username;
       const backendToken = userData.backendToken;
       const baseUrl = process.env.REACT_APP_API_BASE_URL;
+
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | deleting particular chat session | /api/chat/session/${sessionToDelete.id}`
+      );
 
       const res = await fetch(
         `${baseUrl}/api/chat/session/${encodeURIComponent(sessionToDelete.id)}`,
@@ -378,15 +425,26 @@ export default function HistorySidebar({
           headers: {
             Authorization: `Bearer ${backendToken}`,
             'Content-Type': 'application/json',
+            'x-correlation-id': correlationId,
           },
         }
       );
 
+      correlationId = res.headers.get('x-correlation-id') || correlationId;
+
       if (!res.ok) {
         const text = await res.text();
+
+        logUIError(
+          `${correlationId} | ${email} | frontend | particular chat session delete error | /api/chat/session/${sessionToDelete.id} | ${text}`
+        );
+
         throw new Error(`Failed to delete: ${text}`);
       }
 
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | particular chat session deleted successfully | /api/chat/session/${sessionToDelete.id}`
+      );
       // -----------------------------------------
       // EXISTING CODE (kept as-is)
       // -----------------------------------------
@@ -522,8 +580,12 @@ export default function HistorySidebar({
                       title={session.title}
                       onClick={() => {
                         if (typeof exitTemporaryMode === 'function') {
-                          exitTemporaryMode(); // ⭐ NEW
+                          exitTemporaryMode();
                         }
+
+                        logUIEvent(
+                          `${generateCorrelationId()} | ${session.id} | frontend | open chat session | history item click`
+                        );
 
                         hs_handleSessionClick({
                           session,

@@ -9,6 +9,11 @@ import FilterSection from './FilterSection.jsx';
 import InputBox from './InputBox.jsx';
 import WelcomeScreen from './WelcomeScreen.jsx';
 import './ChatArea.css';
+import {
+  logUIEvent,
+  logUIError,
+  generateCorrelationId,
+} from '../../../../src/telemetry/index.js';
 
 /*   EXPORT FILTER GUARD HERE */
 export const filterGuard = { skip: false };
@@ -32,15 +37,24 @@ const DELETE_TEMP_DOC_API =
   (process.env.REACT_APP_NGROK_BOT_BASE_URL &&
     `${process.env.REACT_APP_NGROK_BOT_BASE_URL}/api/deleteTempDoc`);
 
+const DL_TOKEN_PATH = '/api/getDirectLineToken';
+const CORRELATION_HEADER = 'x-correlation-id';
+
 const createDirectLine = async (
   onActivity,
   userId,
   setToken,
   retryCount = 0
 ) => {
+  let correlationId = generateCorrelationId();
+  const userData = JSON.parse(localStorage.getItem('user') || '{}');
+  const email = userData?.username || userData?.email;
+  const backendToken = userData?.backendToken || '';
+
   try {
-    const userData = JSON.parse(localStorage.getItem('user') || '{}');
-    const backendToken = userData?.backendToken || '';
+    logUIEvent(
+      `${correlationId} | ${email} | frontend | directline token fetch | ${DL_TOKEN_PATH}`
+    );
 
     const res = await axios.post(
       BOT_TOKEN_API,
@@ -49,14 +63,21 @@ const createDirectLine = async (
         headers: {
           Authorization: `Bearer ${backendToken}`,
           'Content-Type': 'application/json',
+          [CORRELATION_HEADER]: correlationId,
         },
       }
     );
+
+    correlationId = res.headers[CORRELATION_HEADER] || correlationId;
 
     const token = res?.data?.token;
     if (!token) {
       throw new Error('Token not received from backend');
     }
+
+    logUIEvent(
+      `${correlationId} | ${email} | frontend | directline token fetch success | ${DL_TOKEN_PATH}`
+    );
 
     setToken(token);
 
@@ -66,18 +87,19 @@ const createDirectLine = async (
     });
 
     directLine.userId = userId;
-
     const subscription = directLine.activity$.subscribe({
       next: onActivity,
       error: () => {},
     });
 
     return { directLine, subscription };
-  } catch {
+  } catch (error) {
+    logUIError(
+      `${correlationId} | ${email} | frontend | directline token fetch error | ${DL_TOKEN_PATH} | Error: ${error.message}`
+    );
+
     if (retryCount < 3) {
-      await new Promise((res) => {
-        setTimeout(res, 2000);
-      });
+      await new Promise((res) => setTimeout(res, 2000));
       return createDirectLine(onActivity, userId, setToken, retryCount + 1);
     }
 
@@ -654,22 +676,37 @@ export default function ChatArea({
   const tempChatHistoryRef = useRef([]);
 
   const deleteTempDoc = async () => {
+    let correlationId = generateCorrelationId();
+    const userData = JSON.parse(localStorage.getItem('user') || '{}');
+    const email = userData?.username || userData?.email;
+
     try {
-      const userData = JSON.parse(localStorage.getItem('user') || '{}');
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | delete temp doc | /api/deleteTempDoc`
+      );
 
       const payload = {
         user_email,
         sessionId: tempSessionIdRef.current,
       };
 
-      await axios.post(DELETE_TEMP_DOC_API, payload, {
+      const res = await axios.post(DELETE_TEMP_DOC_API, payload, {
         headers: {
           Authorization: `Bearer ${userData.backendToken}`,
           'Content-Type': 'application/json',
+          [CORRELATION_HEADER]: correlationId,
         },
       });
-    } catch {
-      /* ignore */
+
+      correlationId = res.headers[CORRELATION_HEADER] || correlationId;
+
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | delete temp doc success | /api/deleteTempDoc`
+      );
+    } catch (error) {
+      logUIError(
+        `${correlationId} | ${email} | frontend | delete temp doc error | /api/deleteTempDoc | Error: ${error.message}`
+      );
     }
   };
 
@@ -742,8 +779,15 @@ export default function ChatArea({
 
   /* ---------------- TEMP DOC API CALL ---------------- */
   const sendTempDocRequest = async (safeText, input, sessionId) => {
+    let correlationId = generateCorrelationId();
+    const userData = JSON.parse(localStorage.getItem('user') || '{}');
+    const email = userData?.username || userData?.email;
+
     try {
-      const userData = JSON.parse(localStorage.getItem('user') || '{}');
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | temp doc upload | /api/tempDoc`
+      );
+
       const history = [
         ...tempChatHistoryRef.current,
         { user_type: 'User', message: safeText },
@@ -771,8 +815,15 @@ export default function ChatArea({
         headers: {
           Authorization: `Bearer ${userData.backendToken}`,
           'Content-Type': 'application/json',
+          [CORRELATION_HEADER]: correlationId,
         },
       });
+
+      correlationId = res.headers[CORRELATION_HEADER] || correlationId;
+
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | temp doc upload success | /api/tempDoc`
+      );
 
       const botText = res?.data?.answer || 'No response received.';
 
@@ -796,6 +847,10 @@ export default function ChatArea({
         { user_type: 'BOT', message: botText },
       ].slice(-5);
     } catch (error) {
+      logUIError(
+        `${correlationId} | ${email} | frontend | temp doc upload error | /api/tempDoc | Error: ${error.message}`
+      );
+
       let fallbackText = 'Bot is unable to process your request.';
       let raw;
 
@@ -1030,6 +1085,7 @@ export default function ChatArea({
                 resetInputTrigger={resetInputKey}
                 onSend={handleUserMessage}
                 isBotResponding={isBotLocked}
+                isTemporary={true}
               />
             </>
           ) : (
@@ -1049,6 +1105,7 @@ export default function ChatArea({
                 onSend={handleUserMessage}
                 isBotResponding={isBotLocked}
                 deleteTempDocBeforeUpload={deleteTempDoc}
+                isTemporary={true}
               />
             </>
           )}
@@ -1071,6 +1128,7 @@ export default function ChatArea({
                 resetInputTrigger={resetInputKey}
                 onSend={handleUserMessage}
                 isBotResponding={isBotLocked}
+                isTemporary={false}
               />
             </>
           ) : (
@@ -1082,6 +1140,7 @@ export default function ChatArea({
                 resetInputTrigger={resetInputKey}
                 onSend={handleUserMessage}
                 isBotResponding={isBotLocked}
+                isTemporary={false}
               />
             </>
           )}
