@@ -120,6 +120,9 @@ const LoginScreen = () => {
         backendToken: data.token,
         role: data.user.role || null,
         userBusinessUnits: data.user.userBusinessUnits || [],
+        permissions: Array.isArray(data.user.permissions)
+          ? data.user.permissions
+          : [],
       });
 
       navigate('/chatwindow', { replace: true });
