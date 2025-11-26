@@ -542,21 +542,44 @@ export const buildPayload = (
   input,
   sessionId,
   user_email,
-  activeFilters
+  mappedFilters,
+  user
 ) => {
+  let finalBusinessUnitId = mappedFilters.businessUnitId;
+
+  const match = user?.userBusinessUnits?.find(
+    (u) =>
+      u.id === finalBusinessUnitId ||
+      u.sharepointID === finalBusinessUnitId ||
+      u.sharepointConfig?.id === finalBusinessUnitId
+  );
+
+  const resolvedSiteId =
+    match?.siteId ||
+    match?.sharepointConfig?.siteId ||
+    match?.sharepointConfig?.id ||
+    null;
+
+  if (resolvedSiteId) {
+    finalBusinessUnitId = resolvedSiteId;
+  }
+
   const payload = {
     user_query: safeText,
     user_email,
     session_id: sessionId,
-    filters: { ...activeFilters },
+    filters: {
+      ...mappedFilters,
+      businessUnitId: finalBusinessUnitId,
+    },
   };
 
-  if (input?.file && input.file.base64) {
+  if (input?.file && (input.file.size ?? 0) > 0) {
     payload.file = {
       base64: input.file.base64,
       name: input.file.name,
       mimeType: input.file.type,
-      size: input.file.size > 0 ? input.file.size : null,
+      size: input.file.size,
     };
   }
 
@@ -823,6 +846,34 @@ export default function ChatArea({
     await sendTempDocRequest(safeText, input, sessionId);
   };
 
+  /**
+   * Resolves the correct SiteId from BusinessUnitId, including nested SharePoint & children.
+   * No UI impact — only used for outgoing payload.
+   */
+  const resolveBusinessUnitSiteId = (businessUnitId, units = []) => {
+    for (const unit of units) {
+      // direct match
+      if (unit.id === businessUnitId || unit.sharepointID === businessUnitId) {
+        return unit.siteId || businessUnitId;
+      }
+
+      // sharepointConfig match
+      if (unit.sharepointConfig?.id === businessUnitId) {
+        return unit.sharepointConfig?.siteId || businessUnitId;
+      }
+
+      // nested children recursion
+      if (Array.isArray(unit.children)) {
+        const nested = resolveBusinessUnitSiteId(businessUnitId, unit.children);
+        if (nested && nested !== businessUnitId) {
+          return nested;
+        }
+      }
+    }
+
+    return businessUnitId; // default: no mapping
+  };
+
   const handleNormalMessage = (safeText, input) => {
     const userMsg = buildUserMessage(safeText, input);
 
@@ -839,27 +890,44 @@ export default function ChatArea({
     setIsBotLocked(true);
 
     try {
+      // FIXED: Always resolve to SiteId BEFORE sending
+      const mappedFilters = { ...activeFilters };
+
+      if (mappedFilters.businessUnitId && user?.userBusinessUnits) {
+        mappedFilters.businessUnitId = resolveBusinessUnitSiteId(
+          mappedFilters.businessUnitId,
+          user.userBusinessUnits
+        );
+      }
+
+      // 🔥 Update UI AFTER payload is prepared (not before)
       const payload = buildPayload(
         safeText,
         input,
         sessionId,
         user_email,
-        activeFilters
+        mappedFilters,
+        user
       );
 
+      // Update filter state only if changed (to keep UI synced)
+      if (!areFiltersEqual(activeFilters, mappedFilters)) {
+        setActiveFilters(mappedFilters);
+      }
       directLineRef.current
         .postActivity({
           from: { id: dlSessionId, name: 'user' },
           type: 'message',
           text: safeText || '(file upload)',
-          channelData: { value: payload, message_id: tempBotId },
+          channelData: {
+            value: payload,
+            filters: payload.filters,
+            message_id: tempBotId,
+          },
         })
-        .subscribe({
-          next: () => {},
-          error: () => {},
-        });
+        .subscribe({});
     } catch {
-      /* ignore */
+      // value
     }
   };
 
