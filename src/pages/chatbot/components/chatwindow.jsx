@@ -1,9 +1,8 @@
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
 
-import ChatArea from './ChatArea.jsx';
+import ChatArea, { filterGuard } from './ChatArea.jsx';
 import HistorySidebar from './HistorySidebar.jsx';
 
-// import/order FIX: blank line between import groups
 import './chatwindow.css';
 
 const TEMP_SESSION_ID = 'TEMP';
@@ -14,87 +13,6 @@ const EMPTY_FILTERS = Object.freeze({
   vessel: '',
   documentType: '',
 });
-
-/* ---------------------- helpers ---------------------- */
-const lastIndex = (arr, predicate) => {
-  for (let i = arr.length - 1; i >= 0; i -= 1) {
-    if (predicate(arr[i], i, arr)) {
-      return i;
-    }
-  }
-  return -1;
-};
-
-/* eslint-disable no-unused-vars */
-const appendMessages = (messages, userMsgObj, botMsgObj) => {
-  const additions = [];
-  if (userMsgObj) {
-    additions.push(userMsgObj);
-  }
-  if (botMsgObj) {
-    additions.push(botMsgObj);
-  }
-  return [...messages, ...additions];
-};
-/* eslint-enable no-unused-vars */
-
-/* ---------------------- merge helpers ---------------------- */
-/* eslint-disable no-unused-vars */
-function attachImagesToLastBot(messages, images) {
-  const idx = lastIndex(messages, (m) => m && m.type === 'bot');
-  if (idx === -1) {
-    return null;
-  }
-
-  const msg = messages[idx];
-  return [
-    ...messages.slice(0, idx),
-    {
-      ...msg,
-      images: [...(msg.images || []), ...images],
-      loadingImages: false,
-    },
-    ...messages.slice(idx + 1),
-  ];
-}
-/* eslint-enable no-unused-vars */
-
-/* eslint-disable no-unused-vars */
-function mergeBotByText(messages, botMsgObj) {
-  if (!botMsgObj?.text) {
-    return null;
-  }
-
-  const idx = lastIndex(
-    messages,
-    (m) => m && m.type === 'bot' && m.text === botMsgObj.text
-  );
-
-  if (idx === -1) {
-    return null;
-  }
-
-  const msg = messages[idx];
-  return [
-    ...messages.slice(0, idx),
-    { ...msg, ...botMsgObj, loadingImages: false },
-    ...messages.slice(idx + 1),
-  ];
-}
-/* eslint-enable no-unused-vars */
-
-/* eslint-disable no-unused-vars */
-function hasVisiblePayload(m) {
-  return Boolean(
-    (m?.text && m.text.trim()) ||
-      (Array.isArray(m?.images) && m.images.length > 0) ||
-      (Array.isArray(m?.sources) && m.sources.length > 0) ||
-      (Array.isArray(m?.followups) && m.followups.length > 0)
-  );
-}
-/* ===============================================================
-   SAFE HELPERS (Move these OUTSIDE your component/file top-level)
-   =============================================================== */
 
 /* ---------------- 1) Detect follow-up chunk ------------------- */
 function rnm_isFollowUp(list, botMsgObj) {
@@ -135,9 +53,9 @@ function rnm_sanitizeFollowUp(botMsgObj) {
 function rnm_mergeBubble(existing, botMsgObj) {
   return {
     ...existing,
-    id: existing.id, // preserve original DL id ALWAYS
-    activityId: existing.activityId, // preserve original DL id ALWAYS
-    channelMessageId: existing.channelMessageId || existing.id, // NEVER use activityId or correlationId
+    id: existing.id,
+    activityId: existing.activityId,
+    channelMessageId: existing.channelMessageId || existing.id,
     correlationId: botMsgObj.correlationId || existing.correlationId,
     text: botMsgObj.text || existing.text,
     images: [...(existing.images || []), ...(botMsgObj.images || [])],
@@ -152,9 +70,9 @@ function rnm_mergeBubble(existing, botMsgObj) {
 function rnm_newBotBubble(botMsgObj, mergeKey) {
   return {
     ...botMsgObj,
-    id: botMsgObj.id, // DirectLine id
-    activityId: botMsgObj.id, // DirectLine id
-    channelMessageId: botMsgObj.id, // DirectLine id only
+    id: botMsgObj.id,
+    activityId: botMsgObj.id,
+    channelMessageId: botMsgObj.id,
     correlationId: mergeKey,
     loading: false,
     animateTyping: Boolean(botMsgObj.animateTyping),
@@ -164,28 +82,21 @@ function rnm_newBotBubble(botMsgObj, mergeKey) {
 /* ===============================================================
    MAIN RESOLVER — complexity reduced from 40 → < 10
    =============================================================== */
-function resolveNextMessages(base, userMsgObj, botMsgObj, options = {}) {
+function resolveNextMessages(base, userMsgObj, botMsgObj, ..._extra) {
   const list = Array.isArray(base) ? base : [];
 
-  /* -------- 1) User message → append directly -------- */
   if (userMsgObj) {
     return [...list, userMsgObj, ...(botMsgObj ? [botMsgObj] : [])];
   }
 
-  /* -------- 2) FOLLOW-UP BOT CHUNK HANDLING ---------- */
   if (rnm_isFollowUp(list, botMsgObj)) {
     const hasImages =
       Array.isArray(botMsgObj.images) && botMsgObj.images.length > 0;
 
-    //   FORCE disable animation on ALL follow-up chunks
     botMsgObj.animateTyping = false;
-
-    //   Also remove any stale animateTyping inside previous msg
     delete botMsgObj.animateTyping;
 
     const cleaned = rnm_sanitizeFollowUp(botMsgObj);
-
-    //   Ensure sanitized object also cannot restore animation
     cleaned.animateTyping = false;
 
     if (!hasImages) {
@@ -195,13 +106,12 @@ function resolveNextMessages(base, userMsgObj, botMsgObj, options = {}) {
     botMsgObj = cleaned;
   }
 
-  /* -------- 3) Nothing to append -------- */
   if (!botMsgObj) {
     return list;
   }
 
-  /* -------- 4) Try MERGE with existing bubble -------- */
-  const mergeKey = botMsgObj.activityId || botMsgObj.id;
+  const mergeKey =
+    botMsgObj.correlationId || botMsgObj.activityId || botMsgObj.id;
 
   const idx = list.findIndex(
     (m) => m.type === 'bot' && m.correlationId === mergeKey
@@ -212,7 +122,6 @@ function resolveNextMessages(base, userMsgObj, botMsgObj, options = {}) {
     return [...list.slice(0, idx), merged, ...list.slice(idx + 1)];
   }
 
-  /* -------- 5) NEW bubble -------- */
   return [...list, rnm_newBotBubble(botMsgObj, mergeKey)];
 }
 
@@ -406,15 +315,46 @@ function extractFilter(backendMessages) {
 }
 
 function mapFilter(filterObj) {
+  if (!filterObj) {
+    return {
+      businessUnit: '',
+      businessUnitId: '',
+      fleet: '',
+      fleetPath: '',
+      vessel: '',
+      vesselPath: '',
+      documentType: '',
+      documentTypePath: '',
+    };
+  }
+
+  const businessUnit = filterObj.BU?.name || '';
+  const businessUnitId = filterObj.BU?.id || '';
+
+  const rawFleet = filterObj.Fleet;
+  const fleet = typeof rawFleet === 'string' ? rawFleet : rawFleet?.name || '';
+
+  const rawVessel = filterObj.Vessel;
+  const vessel =
+    typeof rawVessel === 'string' ? rawVessel : rawVessel?.name || '';
+
+  const rawDoc = filterObj.DocumentFolderType;
+  const documentType = typeof rawDoc === 'string' ? rawDoc : rawDoc?.name || '';
+
+  const fleetPath = fleet;
+  const vesselPath = fleet && vessel ? `${fleet}/${vessel}` : '';
+  const documentTypePath =
+    fleet && vessel && documentType ? `${fleet}/${vessel}/${documentType}` : '';
+
   return {
-    businessUnit: filterObj?.BU?.name || '',
-    businessUnitId: filterObj?.BU?.id || '',
-    fleet: filterObj?.Fleet?.name || '',
-    fleetPath: filterObj?.Fleet?.path || '',
-    vessel: filterObj?.Vessel?.name || '',
-    vesselPath: filterObj?.Vessel?.path || '',
-    documentType: filterObj?.DocumentFolderType?.name || '',
-    documentTypePath: filterObj?.DocumentFolderType?.path || '',
+    businessUnit,
+    businessUnitId,
+    fleet,
+    fleetPath,
+    vessel,
+    vesselPath,
+    documentType,
+    documentTypePath,
   };
 }
 
@@ -426,11 +366,12 @@ export default function ChatWindow() {
   const [currentSessionId, setCurrentSessionId] = useState(null);
   const [chatStarted, setChatStarted] = useState(false);
   const [sessionLiveMessages, setSessionLiveMessages] = useState({});
-  // NEW — store filters per session
   const [sessionFilters, setSessionFilters] = useState({});
 
   const [activeFilters, setActiveFilters] = useState(EMPTY_FILTERS);
   const [sessionLoading, setSessionLoading] = useState(false);
+  // tracks temporary mode from checkbox
+  const [isTemporary, setIsTemporary] = useState(false);
   const toggleSidebar = useCallback(() => setSidebarOpen((p) => !p), []);
 
   /* -----------------------------------------------------------------------------------------
@@ -442,7 +383,7 @@ export default function ChatWindow() {
     setTemporarySession(null);
 
     setActiveFilters(EMPTY_FILTERS);
-    localStorage.removeItem('activeFilters');
+    // localStorage.removeItem('activeFilters');
 
     setSessionLiveMessages((p) => {
       const n = { ...p };
@@ -458,7 +399,6 @@ export default function ChatWindow() {
     if (currentSessionId) {
       localStorage.setItem('currentSessionId', currentSessionId);
     } else {
-      // PATCH: ensure we do not keep stale TEMP or old ids
       localStorage.removeItem('currentSessionId');
     }
   }, [currentSessionId]);
@@ -499,7 +439,6 @@ export default function ChatWindow() {
       const existingSessionId =
         currentSessionId || localStorage.getItem('currentSessionId');
 
-      // PATCH: never reuse TEMP as a normal chat session
       const isTempExisting =
         existingSessionId === TEMP_SESSION_ID ||
         currentSessionId === TEMP_SESSION_ID;
@@ -594,7 +533,6 @@ export default function ChatWindow() {
     },
     []
   );
-
   const deleteSession = useCallback(
     (sessionId) => {
       setChatSessions((p) => p.filter((s) => s.id !== sessionId));
@@ -680,6 +618,9 @@ export default function ChatWindow() {
         if (filterObj) {
           const mapped = mapFilter(filterObj);
 
+          setActiveFilters(EMPTY_FILTERS);
+          filterGuard.skip = true;
+
           setSessionFilters((prev) => ({
             ...prev,
             [sessionId]: mapped,
@@ -705,11 +646,9 @@ export default function ChatWindow() {
 
   const handleTemporaryChatToggle = useCallback(
     (nextIsTemp) => {
-      // Always wipe global active filters whenever temp mode changes
       setActiveFilters(EMPTY_FILTERS);
       localStorage.removeItem('activeFilters');
 
-      // On EXIT from temporary mode, also forget filters for this session
       if (!nextIsTemp && currentSessionId) {
         setSessionFilters((prev) => {
           const clone = { ...prev };
@@ -721,6 +660,57 @@ export default function ChatWindow() {
     [currentSessionId]
   );
 
+  const handleActiveFiltersUpdate = useCallback(
+    (next) => {
+      const safeNext = next || {
+        businessUnit: '',
+        businessUnitId: '',
+        fleet: '',
+        fleetPath: '',
+        vessel: '',
+        vesselPath: '',
+        documentType: '',
+        documentTypePath: '',
+        fullPath: '',
+      };
+
+      setActiveFilters(safeNext);
+
+      // keep per-session filters in sync (except TEMP)
+      if (currentSessionId && currentSessionId !== TEMP_SESSION_ID) {
+        setSessionFilters((prev) => ({
+          ...prev,
+          [currentSessionId]: safeNext,
+        }));
+      }
+    },
+    [currentSessionId]
+  );
+
+  const exitTemporaryModeHandler = useCallback(() => {
+    // 1. Turn off temporary mode
+    setIsTemporary(false);
+
+    // 2. Clear temporary session data
+    setTemporarySession(null);
+
+    // 3. Remove TEMP live messages
+    setSessionLiveMessages((p) => {
+      const n = { ...p };
+      delete n[TEMP_SESSION_ID];
+      return n;
+    });
+
+    // 4. Reset filters
+    setActiveFilters(EMPTY_FILTERS);
+
+    // 5. Ensure we're NOT pointing at TEMP session anymore
+    if (currentSessionId === TEMP_SESSION_ID) {
+      setCurrentSessionId(null);
+      setChatStarted(false);
+    }
+  }, [currentSessionId]);
+
   return (
     <div className="chat-window">
       <HistorySidebar
@@ -729,40 +719,13 @@ export default function ChatWindow() {
         currentSessionId={currentSessionId}
         deleteSession={deleteSession}
         isOpen={sidebarOpen}
-        setActiveFilters={(filters) => {
-          const isReset =
-            !filters.businessUnit &&
-            !filters.fleet &&
-            !filters.vessel &&
-            !filters.documentType;
-
-          // Allow real reset (TEMP exit)
-          if (isReset) {
-            setActiveFilters(filters);
-            return null;
-          }
-
-          // Detect if UI filters are in freshly-reset (EMPTY) state
-          const uiJustReset =
-            !activeFilters.businessUnit &&
-            !activeFilters.fleet &&
-            !activeFilters.vessel &&
-            !activeFilters.documentType;
-
-          // BLOCK sidebar attempting to rehydrate old filters
-          if (uiJustReset && !isReset) {
-            return null;
-          }
-
-          // Normal allowed hydration
-          setActiveFilters(filters);
-          return null;
-        }}
+        setActiveFilters={setActiveFilters}
         setChatSessions={setChatSessions}
         setCurrentSessionId={loadBackendSession}
         setSessionLoading={setSessionLoading}
         startNewChat={startNewChat}
         toggleSidebar={toggleSidebar}
+        exitTemporaryMode={exitTemporaryModeHandler}
       />
 
       <ChatArea
@@ -779,13 +742,12 @@ export default function ChatWindow() {
         handleTemporaryChatToggle={handleTemporaryChatToggle}
         isSessionLoading={sessionLoading}
         liveMessages={liveMessages}
-        setActiveFilters={(filters) => {
-          localStorage.removeItem('activeFilters'); // force clear
-          setActiveFilters(filters);
-        }}
+        setActiveFilters={handleActiveFiltersUpdate}
         setChatStarted={setChatStarted}
         setCurrentSessionId={setCurrentSessionId}
         onTypingComplete={(id) => stopTypingOnMessage(currentSessionId, id)}
+        isTemporary={isTemporary}
+        setIsTemporary={setIsTemporary}
       />
     </div>
   );

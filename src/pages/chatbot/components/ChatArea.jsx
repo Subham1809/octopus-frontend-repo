@@ -10,6 +10,9 @@ import InputBox from './InputBox.jsx';
 import WelcomeScreen from './WelcomeScreen.jsx';
 import './ChatArea.css';
 
+/*   EXPORT FILTER GUARD HERE */
+export const filterGuard = { skip: false };
+
 /*   NEW: Temporary Chat API */
 const TEMP_DOC_API =
   (process.env.REACT_APP_BOT_APP_API_BASE_URL &&
@@ -178,7 +181,6 @@ export function hb_watermarkState(sessionId, activity, mapRef) {
    ===================================================================== */
 
 export function hb_handleNewBubble({
-  correlationId,
   existingMsgKey,
   correlationKey,
   botText,
@@ -203,7 +205,7 @@ export function hb_handleNewBubble({
     id: dlId,
     activityId: dlId,
     channelMessageId: dlId,
-    correlationId, // keep for merging, never for UI
+    correlationId: dlId,
     text: botText,
     images: imgs,
     sources: citations,
@@ -223,6 +225,50 @@ export function hb_handleNewBubble({
    UPDATE BUBBLE (Split into Two for Low Complexity)
    ===================================================================== */
 
+function hp_getNextText(botText, prevText, isFirstChunk) {
+  if (!botText) {
+    return '';
+  }
+
+  if (prevText && botText.startsWith(prevText)) {
+    const sliced = botText.slice(prevText.length);
+    return isFirstChunk ? sliced : '';
+  }
+
+  return isFirstChunk ? botText : '';
+}
+
+function hp_isSameText(prevText, botText) {
+  if (!prevText || !botText) {
+    return false;
+  }
+  return prevText.trim() === botText.trim();
+}
+
+function hp_isOnlyImagesChanged({
+  newImgs,
+  sameText,
+  botText,
+  citations,
+  faqs,
+  prev,
+}) {
+  if (newImgs.length === 0) {
+    return false;
+  }
+
+  const noBotText = !botText || botText.trim() === '';
+
+  const citationsMatch =
+    citations.length === 0 ||
+    JSON.stringify(citations) === JSON.stringify(prev.citations);
+
+  const faqsMatch =
+    faqs.length === 0 || JSON.stringify(faqs) === JSON.stringify(prev.faqs);
+
+  return (sameText || noBotText) && citationsMatch && faqsMatch;
+}
+
 export function hb_prepareUpdatePayload({
   botActivityId,
   correlationId,
@@ -240,46 +286,40 @@ export function hb_prepareUpdatePayload({
   sessionId,
 }) {
   const prev = messageWatermarks[correlationKey] || lastEntry || {};
+  const prevText = prev.text || '';
 
-  let nextText = botText;
-
-  if (botText && prev.text && botText.startsWith(prev.text)) {
-    nextText = botText.slice(prev.text.length);
-  }
-
-  if (!isFirstChunk && nextText) {
-    nextText = '';
-  }
+  const nextText = hp_getNextText(botText, prevText, isFirstChunk);
 
   const prevImgs = Array.isArray(prev.imgs) ? prev.imgs : [];
   const newImgs = imgs.filter((i) => !prevImgs.includes(i));
 
-  const sameText = prev.text && botText && botText.trim() === prev.text.trim();
+  const sameText = hp_isSameText(prevText, botText);
 
   if (sameText) {
-    nextText = '';
+    botText = '';
+    citations = [];
+    faqs = [];
+  }
+
+  const onlyImagesChanged = hp_isOnlyImagesChanged({
+    newImgs,
+    sameText,
+    botText,
+    citations,
+    faqs,
+    prev,
+  });
+
+  if (onlyImagesChanged) {
     botText = '';
     citations = [];
     faqs = [];
   }
 
   const updatedSnapshot = {
-    text: botText || prev.text,
+    text: botText || prevText,
     imgs: [...new Set([...prevImgs, ...imgs])],
   };
-
-  const onlyImagesChanged =
-    newImgs.length > 0 &&
-    (!botText || botText.trim() === '' || sameText) &&
-    citations.length === 0 &&
-    faqs.length === 0;
-
-  if (onlyImagesChanged) {
-    nextText = '';
-    botText = '';
-    citations = [];
-    faqs = [];
-  }
 
   return {
     botActivityId,
@@ -320,6 +360,7 @@ export function hb_commitUpdateBubble({
 
   const onlyImages = newImgs.length > 0 && !nextText;
 
+  // If only images came in → merge into existing bubble (no new bubble)
   if (onlyImages) {
     addMessageToSession(
       sessionId,
@@ -332,16 +373,16 @@ export function hb_commitUpdateBubble({
         correlationId,
         text: '',
         images: newImgs,
-        sources: [],
-        followups: [],
+        sources: citations,
+        followups: faqs,
         from: activity.from,
         channelId: activity.channelId,
         loading: false,
-        animateTyping: true,
-        isFollowUpUpdate: true,
+        animateTyping: false,
       },
-      { mergeOnText: true }
+      { mergeOnImages: true } // ⭐ keep same messageId, merge images
     );
+
     return;
   }
 
@@ -501,25 +542,82 @@ export const buildPayload = (
   input,
   sessionId,
   user_email,
-  activeFilters
+  mappedFilters,
+  user
 ) => {
+  let finalBusinessUnitId = mappedFilters.businessUnitId;
+
+  const match = user?.userBusinessUnits?.find(
+    (u) =>
+      u.id === finalBusinessUnitId ||
+      u.sharepointID === finalBusinessUnitId ||
+      u.sharepointConfig?.id === finalBusinessUnitId
+  );
+
+  const resolvedSiteId =
+    match?.siteId ||
+    match?.sharepointConfig?.siteId ||
+    match?.sharepointConfig?.id ||
+    null;
+
+  if (resolvedSiteId) {
+    finalBusinessUnitId = resolvedSiteId;
+  }
+
   const payload = {
     user_query: safeText,
     user_email,
     session_id: sessionId,
-    filters: { ...activeFilters },
+    filters: {
+      ...mappedFilters,
+      businessUnitId: finalBusinessUnitId,
+    },
   };
 
-  if (input?.file && input.file.base64) {
+  if (input?.file && (input.file.size ?? 0) > 0) {
     payload.file = {
       base64: input.file.base64,
       name: input.file.name,
       mimeType: input.file.type,
-      size: input.file.size > 0 ? input.file.size : null,
+      size: input.file.size,
     };
   }
 
   return payload;
+};
+
+/* =====================================================================
+   NEW: Safe filter equality guard (prevents oscillation)
+   ===================================================================== */
+
+const areFiltersEqual = (a, b) => {
+  if (!a && !b) {
+    return true;
+  }
+  if (!a || !b) {
+    return false;
+  }
+
+  const keys = [
+    'businessUnit',
+    'businessUnitId',
+    'fleet',
+    'fleetPath',
+    'vessel',
+    'vesselPath',
+    'documentType',
+    'documentTypePath',
+  ];
+
+  for (const key of keys) {
+    const av = a[key] || '';
+    const bv = b[key] || '';
+    if (av !== bv) {
+      return false;
+    }
+  }
+
+  return true;
 };
 
 export default function ChatArea({
@@ -535,8 +633,8 @@ export default function ChatArea({
   onTypingComplete,
 }) {
   const [isTemporary, setIsTemporary] = useState(false);
-  const [isBotAnimating, setIsBotAnimating] = useState(false);
   const [isBotStreaming, setIsBotStreaming] = useState(false);
+  const [isBotLocked, setIsBotLocked] = useState(false);
 
   // eslint-disable-next-line no-unused-vars
   const [directLineToken, setDirectLineToken] = useState(null);
@@ -591,7 +689,7 @@ export default function ChatArea({
         activity.type === 'message' &&
         activity.from?.id !== directLineRef.current?.userId
       ) {
-        setIsBotStreaming(true); // bot is thinking
+        setIsBotStreaming(true);
       }
     },
     [addMessageToSession]
@@ -633,14 +731,11 @@ export default function ChatArea({
   }, [currentSessionId]);
 
   useEffect(() => {
-    // Whenever we switch sessions → unlock input
-    setIsBotAnimating(false);
     setIsBotStreaming(false);
   }, [currentSessionId]);
 
   useEffect(() => {
     if (!liveMessages || liveMessages.length === 0) {
-      setIsBotAnimating(false);
       setIsBotStreaming(false);
     }
   }, [liveMessages]);
@@ -746,10 +841,37 @@ export default function ChatArea({
 
     createSessionFromMessage(safeText, userMsg, null, true);
     setChatStarted(true);
-    setIsBotStreaming(true); // show thinking dots
-    setIsBotAnimating(true); // lock InputBox
+    setIsBotStreaming(true);
+    setIsBotLocked(true);
     await sendTempDocRequest(safeText, input, sessionId);
-    // setIsBotTyping(false);
+  };
+
+  /**
+   * Resolves the correct SiteId from BusinessUnitId, including nested SharePoint & children.
+   * No UI impact — only used for outgoing payload.
+   */
+  const resolveBusinessUnitSiteId = (businessUnitId, units = []) => {
+    for (const unit of units) {
+      // direct match
+      if (unit.id === businessUnitId || unit.sharepointID === businessUnitId) {
+        return unit.siteId || businessUnitId;
+      }
+
+      // sharepointConfig match
+      if (unit.sharepointConfig?.id === businessUnitId) {
+        return unit.sharepointConfig?.siteId || businessUnitId;
+      }
+
+      // nested children recursion
+      if (Array.isArray(unit.children)) {
+        const nested = resolveBusinessUnitSiteId(businessUnitId, unit.children);
+        if (nested && nested !== businessUnitId) {
+          return nested;
+        }
+      }
+    }
+
+    return businessUnitId; // default: no mapping
   };
 
   const handleNormalMessage = (safeText, input) => {
@@ -764,31 +886,48 @@ export default function ChatArea({
 
     const tempBotId = `bot_${Date.now()}_${uuid()}`;
     setChatStarted(true);
-    setIsBotStreaming(true); // show thinking dots
-    setIsBotAnimating(true); // lock InputBox
+    setIsBotStreaming(true);
+    setIsBotLocked(true);
 
     try {
+      // FIXED: Always resolve to SiteId BEFORE sending
+      const mappedFilters = { ...activeFilters };
+
+      if (mappedFilters.businessUnitId && user?.userBusinessUnits) {
+        mappedFilters.businessUnitId = resolveBusinessUnitSiteId(
+          mappedFilters.businessUnitId,
+          user.userBusinessUnits
+        );
+      }
+
+      // 🔥 Update UI AFTER payload is prepared (not before)
       const payload = buildPayload(
         safeText,
         input,
         sessionId,
         user_email,
-        activeFilters
+        mappedFilters,
+        user
       );
 
+      // Update filter state only if changed (to keep UI synced)
+      if (!areFiltersEqual(activeFilters, mappedFilters)) {
+        setActiveFilters(mappedFilters);
+      }
       directLineRef.current
         .postActivity({
           from: { id: dlSessionId, name: 'user' },
           type: 'message',
           text: safeText || '(file upload)',
-          channelData: { value: payload, message_id: tempBotId },
+          channelData: {
+            value: payload,
+            filters: payload.filters,
+            message_id: tempBotId,
+          },
         })
-        .subscribe({
-          next: () => {},
-          error: () => {},
-        });
+        .subscribe({});
     } catch {
-      /* ignore */
+      // value
     }
   };
 
@@ -816,9 +955,9 @@ export default function ChatArea({
   /* ---------------- Typing done handler (for GPT-style animation) ----- */
 
   const handleTypingDone = useCallback(() => {
-    setIsBotAnimating(false); // unlock input
+    // setIsBotAnimating(false); // unlock input
     setIsBotStreaming(false); // stop thinking dots
-
+    setIsBotLocked(false);
     if (onTypingComplete) {
       onTypingComplete();
     }
@@ -829,38 +968,51 @@ export default function ChatArea({
     <div className="chat-area">
       <FilterSection
         activeFilters={activeFilters}
-        filters={activeFilters}
         isTemporary={isTemporary}
-        onFiltersChange={(payload) => {
-          setActiveFilters(payload);
-          localStorage.setItem('activeFilters', JSON.stringify(payload));
+        onFiltersChange={(next) => {
+          const safeNext = next || {};
+          const prev = activeFilters || {};
+
+          // 🔹 1) Skip hydration-triggered update
+          if (filterGuard.skip) {
+            filterGuard.skip = false;
+            return;
+          }
+
+          // 🔹 2) Skip duplicate update
+          if (areFiltersEqual(prev, safeNext)) {
+            return;
+          }
+
+          // 🔹 3) Apply filter normally
+          setActiveFilters(safeNext);
         }}
         onTemporaryToggle={async (checked) => {
+          // 1) Update ChatArea temporary state (UI checkbox sync)
           setIsTemporary(checked);
-          handleTemporaryChatToggle?.(checked);
+
+          // 2) Notify ChatWindow (filter + session clean logic)
+          handleTemporaryChatToggle(checked);
+
+          // 3) Preserve ALL your original functionality
           setResetInputKey((prev) => prev + 1);
 
           if (checked) {
+            // Enter temporary mode
             setCurrentSessionId('TEMP');
             tempSessionIdRef.current = uuid();
             tempChatHistoryRef.current = [];
-
-            // ★ FIX
-            setIsBotAnimating(false);
             setIsBotStreaming(false);
           } else {
+            // Exit temporary mode
             await deleteTempDoc();
-
             tempChatHistoryRef.current = [];
             tempSessionIdRef.current = null;
             setCurrentSessionId(null);
 
             addMessageToSession('TEMP', null, null, { resetSession: true });
 
-            // ★ FIX
-            setIsBotAnimating(false);
             setIsBotStreaming(false);
-
             setResetInputKey((prev) => prev + 1);
             setChatStarted(false);
           }
@@ -877,7 +1029,7 @@ export default function ChatArea({
                 allowedFileTypes={['pdf', 'doc', 'docx', 'txt', 'xls', 'xlsx']}
                 resetInputTrigger={resetInputKey}
                 onSend={handleUserMessage}
-                isBotResponding={isBotAnimating}
+                isBotResponding={isBotLocked}
               />
             </>
           ) : (
@@ -895,7 +1047,7 @@ export default function ChatArea({
                 allowFileOnly
                 resetInputTrigger={resetInputKey}
                 onSend={handleUserMessage}
-                isBotResponding={isBotAnimating}
+                isBotResponding={isBotLocked}
                 deleteTempDocBeforeUpload={deleteTempDoc}
               />
             </>
@@ -918,7 +1070,7 @@ export default function ChatArea({
                 allowedFileTypes={['png', 'jpg', 'jpeg']}
                 resetInputTrigger={resetInputKey}
                 onSend={handleUserMessage}
-                isBotResponding={isBotAnimating}
+                isBotResponding={isBotLocked}
               />
             </>
           ) : (
@@ -929,7 +1081,7 @@ export default function ChatArea({
                 allowedFileTypes={['png', 'jpg', 'jpeg']}
                 resetInputTrigger={resetInputKey}
                 onSend={handleUserMessage}
-                isBotResponding={isBotAnimating}
+                isBotResponding={isBotLocked}
               />
             </>
           )}

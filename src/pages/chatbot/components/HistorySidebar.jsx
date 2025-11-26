@@ -85,11 +85,9 @@ function hs_parseSession(id, messages) {
     return { id, title: `Session ${id}`, messagesCount: 0, lastTs: 0 };
   }
 
-  const lastMsgWithFilter = [...messages]
-    .reverse()
-    .find((m) => m?.FILTER && Object.values(m.FILTER).some(Boolean));
-  const sessionFilter = lastMsgWithFilter?.FILTER || {};
-
+  // Always use the very last chat's filter (latest state of the session)
+  const lastChat = messages.at(-1);
+  const sessionFilter = lastChat?.FILTER || {};
   const firstUserMsg = messages.find(
     (m) => m?.ROLE?.toLowerCase() === 'user' && m?.QUERY_TEXT
   );
@@ -127,6 +125,57 @@ function hs_transformSessions(sessionsObj) {
 }
 
 /* ============================================================
+   NEW: NORMALIZE HISTORY FILTER → activeFilters SHAPE
+   ============================================================ */
+
+export function hs_normalizeFilterFromHistory(historyFilter) {
+  const empty = {
+    businessUnit: '',
+    businessUnitId: '',
+    fleet: '',
+    fleetPath: '',
+    vessel: '',
+    vesselPath: '',
+    documentType: '',
+    documentTypePath: '',
+    fullPath: '',
+  };
+
+  if (!historyFilter || typeof historyFilter !== 'object') {
+    return empty;
+  }
+
+  const bu = historyFilter.BU || {};
+
+  const businessUnit = bu?.name?.trim() || '';
+  const businessUnitId = bu?.id?.trim() || '';
+
+  const fleet = historyFilter.Fleet?.trim() || '';
+  const vessel = historyFilter.Vessel?.trim() || '';
+  const documentType = historyFilter.DocumentFolderType?.trim() || '';
+
+  // Compute paths only if upper levels exist
+  const fleetPath = fleet;
+  const vesselPath = fleet && vessel ? `${fleet}/${vessel}` : '';
+  const documentTypePath =
+    fleet && vessel && documentType ? `${fleet}/${vessel}/${documentType}` : '';
+
+  const fullPath = documentTypePath || vesselPath || fleetPath || '';
+
+  return {
+    businessUnit,
+    businessUnitId,
+    fleet,
+    fleetPath,
+    vessel,
+    vesselPath,
+    documentType,
+    documentTypePath,
+    fullPath,
+  };
+}
+
+/* ============================================================
    CLICK HANDLERS — SonarJS Safe, No Behavior Change
    ============================================================ */
 
@@ -156,17 +205,37 @@ async function hs_hydrateMessages(session, newMessages) {
 }
 
 function hs_applySessionFilters(session, setActiveFilters) {
-  if (session.filter && Object.values(session.filter).some(Boolean)) {
-    setActiveFilters(session.filter);
+  const defaultFilters = {
+    businessUnit: '',
+    businessUnitId: '',
+    fleet: '',
+    fleetPath: '',
+    vessel: '',
+    vesselPath: '',
+    documentType: '',
+    documentTypePath: '',
+    fullPath: '',
+  };
+
+  const rawFilter = session.filter;
+
+  if (rawFilter && Object.values(rawFilter).some(Boolean)) {
+    const normalized = hs_normalizeFilterFromHistory(rawFilter);
+    setActiveFilters(normalized);
+    try {
+      // localStorage.setItem('activeFilters', JSON.stringify(normalized));
+    } catch {
+      /* ignore */
+    }
     return;
   }
 
-  setActiveFilters({
-    businessUnit: '',
-    fleet: '',
-    vessel: '',
-    documentType: '',
-  });
+  setActiveFilters(defaultFilters);
+  try {
+    localStorage.removeItem('activeFilters');
+  } catch {
+    /* ignore */
+  }
 }
 
 async function hs_handleSessionClick({
@@ -197,6 +266,7 @@ export default function HistorySidebar({
   setActiveFilters = () => {},
   chatSessions = [],
   setChatSessions = () => {},
+  exitTemporaryMode = () => {}, // ⭐ FIX
 }) {
   const [localChatSessions, setChatSessionsLocal] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -265,6 +335,12 @@ export default function HistorySidebar({
       }
       return chatSessions.filter((s) => s && s.id);
     });
+
+    // ✅ NEW: once parent tells us there *are* sessions,
+    // drop the NO_HISTORY error so list renders.
+    if (chatSessions.length > 0) {
+      setLoadError('');
+    }
   }, [chatSessions]);
 
   /* ----------------------------------------------------
@@ -311,12 +387,40 @@ export default function HistorySidebar({
         throw new Error(`Failed to delete: ${text}`);
       }
 
+      // -----------------------------------------
+      // EXISTING CODE (kept as-is)
+      // -----------------------------------------
       setChatSessionsLocal((prev) =>
         prev.filter((s) => s.id !== sessionToDelete.id)
       );
       setChatSessions((prev) =>
         prev.filter((s) => s.id !== sessionToDelete.id)
       );
+
+      // -------------------------------------------------
+      //   NEW LOGIC — If the deleted session is active
+      // -------------------------------------------------
+      if (sessionToDelete.id === currentSessionId) {
+        // Reset filters (same pattern as New Chat button)
+        setActiveFilters({
+          businessUnit: '',
+          businessUnitId: '',
+          fleet: '',
+          fleetPath: '',
+          vessel: '',
+          vesselPath: '',
+          documentType: '',
+          documentTypePath: '',
+          fullPath: '',
+        });
+
+        // Switch ChatWindow to a brand-new session
+        // setCurrentSessionId(null, []) tells ChatArea to reset its UI
+        setCurrentSessionId(null, []);
+
+        // Trigger new chat like ChatGPT
+        startNewChat();
+      }
     } catch {
       alert('Failed to delete chat session. Please try again.');
     } finally {
@@ -354,14 +458,22 @@ export default function HistorySidebar({
               className="historySidebar_NewChatSessionIcon"
               title="Start New Chat"
               onClick={() => {
+                if (typeof exitTemporaryMode === 'function') {
+                  exitTemporaryMode(); // ⭐ NEW
+                }
+
                 setActiveFilters({
                   businessUnit: '',
+                  businessUnitId: '',
                   fleet: '',
+                  fleetPath: '',
                   vessel: '',
+                  vesselPath: '',
                   documentType: '',
+                  documentTypePath: '',
+                  fullPath: '',
                 });
 
-                localStorage.removeItem('activeFilters');
                 startNewChat();
               }}
             >
@@ -408,14 +520,18 @@ export default function HistorySidebar({
                     <button
                       className="historySidebar_ChatListContainer-button"
                       title={session.title}
-                      onClick={() =>
+                      onClick={() => {
+                        if (typeof exitTemporaryMode === 'function') {
+                          exitTemporaryMode(); // ⭐ NEW
+                        }
+
                         hs_handleSessionClick({
                           session,
                           clickLockRef,
                           setCurrentSessionId,
                           setActiveFilters,
-                        })
-                      }
+                        });
+                      }}
                     >
                       <div className="historySidebar_ChatTitle">
                         {session.title}
@@ -469,4 +585,5 @@ HistorySidebar.propTypes = {
   setActiveFilters: PropTypes.func,
   chatSessions: PropTypes.array,
   setChatSessions: PropTypes.func,
+  exitTemporaryMode: PropTypes.func,
 };

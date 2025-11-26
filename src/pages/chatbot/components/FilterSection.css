@@ -258,3 +258,9 @@ input:checked + .slider:before {
   font-size: 13px;
   color: #333;
 }
+
+.no-data {
+  color: #888;
+  padding: 12px;
+  pointer-events: none;
+}
