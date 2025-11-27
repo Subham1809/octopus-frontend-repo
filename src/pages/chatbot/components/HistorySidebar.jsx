@@ -307,7 +307,7 @@ export default function HistorySidebar({
   setActiveFilters = () => {},
   chatSessions = [],
   setChatSessions = () => {},
-  exitTemporaryMode = () => {}, // ⭐ FIX
+  exitTemporaryMode = () => {}, //   FIX
 }) {
   const [localChatSessions, setChatSessionsLocal] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -517,7 +517,7 @@ export default function HistorySidebar({
               title="Start New Chat"
               onClick={() => {
                 if (typeof exitTemporaryMode === 'function') {
-                  exitTemporaryMode(); // ⭐ NEW
+                  exitTemporaryMode(); //   NEW
                 }
 
                 setActiveFilters({

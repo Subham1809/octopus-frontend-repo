@@ -402,7 +402,7 @@ export function hb_commitUpdateBubble({
         loading: false,
         animateTyping: false,
       },
-      { mergeOnImages: true } // ⭐ keep same messageId, merge images
+      { mergeOnImages: true } //   keep same messageId, merge images
     );
 
     return;
@@ -965,6 +965,21 @@ export default function ChatArea({
         user
       );
 
+      // create correlationId ONCE so we can send it in the payload
+      const correlationId2 = generateCorrelationId();
+
+      // TELEMETRY: Log full payload snapshot
+      try {
+        const payloadString = JSON.stringify(payload);
+        logUIEvent(
+          `${correlationId2} | ${user_email} | frontend | payload snapshot | inputbox | ${payloadString}`
+        );
+      } catch (error) {
+        logUIError(
+          `${correlationId2} | ${user_email} | frontend | payload stringify error | inputbox | ${error.message}`
+        );
+      }
+
       // Update filter state only if changed (to keep UI synced)
       if (!areFiltersEqual(activeFilters, mappedFilters)) {
         setActiveFilters(mappedFilters);
@@ -975,7 +990,10 @@ export default function ChatArea({
           type: 'message',
           text: safeText || '(file upload)',
           channelData: {
-            value: payload,
+            value: {
+              ...payload,
+              coRelationID: correlationId2,
+            },
             filters: payload.filters,
             message_id: tempBotId,
           },
