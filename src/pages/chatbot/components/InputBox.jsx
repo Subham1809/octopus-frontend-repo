@@ -5,6 +5,13 @@ import { BiPaperclip } from 'react-icons/bi';
 import { FiArrowUp, FiX } from 'react-icons/fi';
 
 import './InputBox.css';
+import {
+  logUIEvent,
+  logUIError,
+  generateCorrelationId,
+} from '../../../../src/telemetry/index.js';
+
+const INPUTBOX_EVENT = 'inputbox';
 
 /* -----------------------------------------------------
    Move fileToBase64 to outer scope (unicorn rule)
@@ -31,12 +38,15 @@ export default function InputBox({
   allowFileOnly,
   allowedFileTypes,
   deleteTempDocBeforeUpload,
-  isBotResponding, // ★ NEW PROP
+  isBotResponding,
+  isTemporary,
 }) {
   const [message, setMessage] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
   const [isExpanded, setIsExpanded] = useState(false);
   const [fileBase64, setFileBase64] = useState(null);
+  const [hasUploadedFileInSession, setHasUploadedFileInSession] =
+    useState(false);
 
   /* -------------------------------------------
      NEW: Remount file input every time we reset
@@ -71,6 +81,7 @@ export default function InputBox({
     }
 
     setIsExpanded(false);
+    setHasUploadedFileInSession(false);
   }, [resetInputTrigger]);
 
   const handleFileClick = () => {
@@ -94,39 +105,57 @@ export default function InputBox({
       return;
     }
 
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    const email = user?.email || user?.username || '';
+    const correlationId = generateCorrelationId();
+
+    // Telemetry: file-selection event
+    logUIEvent(
+      `${correlationId} | ${email} | frontend | file selected | ${INPUTBOX_EVENT}`
+    );
+
     if (typeof deleteTempDocBeforeUpload === 'function') {
       try {
         await deleteTempDocBeforeUpload();
       } catch (error) {
-        console.error('deleteTempDocBeforeUpload failed:', error);
+        logUIError(
+          `${correlationId} | ${email} | frontend | deleteTempDocBeforeUpload error | ${INPUTBOX_EVENT} | ${error.message}`
+        );
       }
     }
 
-    /* -------------------------------------------
-       NEW: safer extension parsing
-    ------------------------------------------- */
     const rawExt = file.name.split('.').pop() || '';
     const extension = rawExt.trim().toLowerCase();
 
     if (!safeAllowedTypes.includes(extension)) {
+      logUIError(
+        `${correlationId} | ${email} | frontend | invalid file type | ${INPUTBOX_EVENT} | .${extension}`
+      );
+
       alert(
         `Invalid file type.\nAllowed: ${safeAllowedTypes
           .map((x) => `.${x}`)
           .join(', ')}`
       );
 
-      // NEW: force full input reset
       setFileInputKey(Date.now());
       return;
     }
 
     setSelectedFile(file);
+    setHasUploadedFileInSession(true);
 
     try {
       const base64String = await fileToBase64(file);
       setFileBase64(base64String);
+
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | file upload | ${INPUTBOX_EVENT}`
+      );
     } catch (error) {
-      console.error('Error converting file to base64:', error);
+      logUIError(
+        `${correlationId} | ${email} | frontend | file upload error | ${INPUTBOX_EVENT} | ${error.message}`
+      );
       setFileBase64(null);
     }
   };
@@ -136,10 +165,16 @@ export default function InputBox({
       return;
     }
 
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    const email = user?.email || user?.username || '';
+    const correlationId = generateCorrelationId();
+
+    logUIEvent(
+      `${correlationId} | ${email} | frontend | remove file | ${INPUTBOX_EVENT}`
+    );
+
     setSelectedFile(null);
     setFileBase64(null);
-
-    // NEW — remount file input, avoids stale accept issues
     setFileInputKey(Date.now());
   };
 
@@ -190,8 +225,28 @@ export default function InputBox({
       return;
     }
 
+    // HARD BLOCK: Temporary chat must have 1 file upload before sending anything
+    if (isTemporary && !hasUploadedFileInSession) {
+      alert('Please upload a document before asking your question.');
+      return;
+    }
     if (!message.trim() && !(selectedFile && allowFileOnly)) {
       return;
+    }
+
+    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    const email = user?.email || user?.username || '';
+    const correlationId = generateCorrelationId();
+
+    // message or file event
+    if (selectedFile) {
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | send file | ${INPUTBOX_EVENT}`
+      );
+    } else {
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | send message | ${INPUTBOX_EVENT}`
+      );
     }
 
     if (typeof onSend === 'function') {
@@ -210,8 +265,6 @@ export default function InputBox({
     setMessage('');
     setSelectedFile(null);
     setFileBase64(null);
-
-    // NEW — fresh input element
     setFileInputKey(Date.now());
 
     if (textareaRef.current) {
@@ -298,7 +351,14 @@ export default function InputBox({
             className="chatWindow_UserInputSendQueryButton"
             disabled={
               isBotResponding ||
-              (!message.trim() && (!selectedFile || !allowFileOnly))
+              // Temporary chat: you cannot send until a file is uploaded at least once
+              (isTemporary && !hasUploadedFileInSession) ||
+              // Normal input: block only if both text and file are empty
+              (!isTemporary &&
+                !message.trim() &&
+                (!selectedFile || !allowFileOnly)) ||
+              // Temporary chat: if sending with no file AND no message
+              (isTemporary && !message.trim() && !selectedFile)
             }
             title="Send"
             type="button"
@@ -319,4 +379,5 @@ InputBox.propTypes = {
   allowedFileTypes: PropTypes.array,
   deleteTempDocBeforeUpload: PropTypes.func,
   isBotResponding: PropTypes.bool,
+  isTemporary: PropTypes.bool.isRequired,
 };

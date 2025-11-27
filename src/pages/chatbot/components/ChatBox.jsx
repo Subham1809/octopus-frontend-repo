@@ -16,10 +16,17 @@ import {
 
 import FeedbackModal from './FeedbackModal.jsx';
 import TypingText from './TypingText.jsx';
+import {
+  logUIEvent,
+  logUIError,
+  generateCorrelationId,
+} from '../../../../src/telemetry/index.js';
 import BotAvatar from '../../../assets/BotAvatar.png';
 import UserImage from '../../../assets/UserImage.png';
 import './ChatBox.css';
 
+const CORRELATION_HEADER = 'x-correlation-id';
+const FEEDBACK_API_PATH = '/api/chat/submit-feedback';
 // ---------------- Utility ----------------
 /* eslint-disable no-unused-vars */
 function stripMessageSuffix(id) {
@@ -387,12 +394,20 @@ export default function ChatBox({
       }
 
       if (type === 'like') {
+        let correlationId = generateCorrelationId();
+        const email = userData?.username || userData?.email;
+
+        logUIEvent(
+          `${correlationId} | ${email} | frontend | submit feedback | ${FEEDBACK_API_PATH}`
+        );
+
         try {
-          const res = await fetch(`${baseUrl}/api/chat/submit-feedback`, {
+          const res = await fetch(`${baseUrl}${FEEDBACK_API_PATH}`, {
             method: 'POST',
             headers: {
               Authorization: `Bearer ${userData.backendToken}`,
               'Content-Type': 'application/json',
+              [CORRELATION_HEADER]: correlationId,
             },
             body: JSON.stringify({
               messageId: finalMessageId,
@@ -401,14 +416,22 @@ export default function ChatBox({
             }),
           });
 
+          correlationId = res.headers.get(CORRELATION_HEADER) || correlationId;
+
+          logUIEvent(
+            `${correlationId} | ${email} | frontend | submit feedback success | ${FEEDBACK_API_PATH}`
+          );
+
           if (res.ok) {
             setFeedback((prev) => ({
               ...prev,
               [finalMessageId]: prev[finalMessageId] === 'like' ? null : 'like',
             }));
           }
-        } catch {
-          /* ignore */
+        } catch (error) {
+          logUIError(
+            `${correlationId} | ${email} | frontend | submit feedback error | ${FEEDBACK_API_PATH} | Error: ${error.message}`
+          );
         }
         return;
       }
@@ -435,12 +458,20 @@ export default function ChatBox({
         return;
       }
 
+      let correlationId = generateCorrelationId();
+      const email = userData?.username || userData?.email;
+
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | submit feedback | ${FEEDBACK_API_PATH}`
+      );
+
       try {
-        const res = await fetch(`${baseUrl}/api/chat/submit-feedback`, {
+        const res = await fetch(`${baseUrl}${FEEDBACK_API_PATH}`, {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${userData.backendToken}`,
             'Content-Type': 'application/json',
+            [CORRELATION_HEADER]: correlationId,
           },
           body: JSON.stringify({
             messageId: finalMessageId,
@@ -449,14 +480,22 @@ export default function ChatBox({
           }),
         });
 
+        correlationId = res.headers.get(CORRELATION_HEADER) || correlationId;
+
+        logUIEvent(
+          `${correlationId} | ${email} | frontend | submit feedback success | ${FEEDBACK_API_PATH}`
+        );
+
         if (res.ok) {
           setFeedback((prev) => ({
             ...prev,
             [finalMessageId]: 'dislike',
           }));
         }
-      } catch {
-        /* ignore */
+      } catch (error) {
+        logUIError(
+          `${correlationId} | ${email} | frontend | submit feedback error | ${FEEDBACK_API_PATH} | Error: ${error.message}`
+        );
       }
 
       setShowModal(false);
