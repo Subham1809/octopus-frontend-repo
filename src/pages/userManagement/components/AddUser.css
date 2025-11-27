@@ -241,3 +241,30 @@
   background: #fff;
   margin-bottom: 20px;
 }
+.email-suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: #fff;
+  border: 1px solid #ddd;
+  max-height: 150px;
+  overflow-y: auto;
+  z-index: 1000;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.email-suggestion-btn {
+  all: unset;
+  display: block;
+  width: 100%;
+  padding: 8px 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.email-suggestion-btn:hover {
+  background-color: #f0f0f0;
+}

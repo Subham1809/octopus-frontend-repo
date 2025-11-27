@@ -25,7 +25,7 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
     };
 
     let correlationId = generateCorrelationId(); // Default correlation ID
-    const email = JSON.parse(localStorage.getItem('user'))?.email;
+    const email = JSON.parse(localStorage.getItem('user'))?.username;
 
     try {
       setLoading(true);
@@ -45,6 +45,7 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${backendToken}`,
+            'x-correlation-id': correlationId,
           },
           body: JSON.stringify(payload),
         }

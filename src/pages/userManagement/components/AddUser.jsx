@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Modal, Button, Form, Row, Col, Spinner } from 'react-bootstrap';
 import ReactDOM from 'react-dom';
 import './AddUser.css';
@@ -14,10 +14,7 @@ import {
 } from '../../../telemetry/index.js';
 
 const ERROR_MISSING_CREDS = 'Missing token or API base URL';
-const isValidCompanyEmail = (email) => {
-  const regex = /^[\w%+.-]+@kuokgroup\.com\.sg$/;
-  return regex.test(email);
-};
+
 const AddUser = ({ show, onClose, onSubmit }) => {
   const [formData, setFormData] = useState({
     name: '',
@@ -34,12 +31,26 @@ const AddUser = ({ show, onClose, onSubmit }) => {
   const [isUserSaved, setIsUserSaved] = useState(false);
   const [isLoadingFolders, setIsLoadingFolders] = useState(false);
   const [folderData, setFolderData] = useState([]);
+  const [emailSuggestions, setEmailSuggestions] = useState([]);
+  const [showEmailDropdown, setShowEmailDropdown] = useState(false);
+  const emailDebounceTimeout = React.useRef(null);
 
   const [toast, setToast] = useState({
     show: false,
     message: '',
     type: 'success',
   });
+  const emailRef = React.useRef(null);
+
+  React.useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (emailRef.current && !emailRef.current.contains(event.target)) {
+        setShowEmailDropdown(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const showToast = (message, type = 'success') => {
     setToast({ show: true, message, type });
@@ -48,8 +59,115 @@ const AddUser = ({ show, onClose, onSubmit }) => {
       3000
     );
   };
-
   const user = JSON.parse(localStorage.getItem('user') || '{}');
+
+  const fetchEmailSuggestions = async (query) => {
+    try {
+      const baseUrl = process.env.REACT_APP_API_BASE_URL;
+      const backendToken = user?.backendToken;
+      if (!backendToken || !baseUrl) {
+        return;
+      }
+
+      const res = await fetch(
+        `${baseUrl}/api/users/emails-populate?prefix=${query}`,
+        {
+          headers: { Authorization: `Bearer ${backendToken}` },
+        }
+      );
+
+      if (!res.ok) {
+        throw new Error('Failed to fetch email suggestions');
+      }
+
+      const json = await res.json();
+      const emails = json?.data?.map((item) => item.mail) ?? [];
+      setEmailSuggestions(emails);
+    } catch (error) {
+      console.error('Error fetching email suggestions:', error);
+    }
+  };
+
+  // Refactored handleChange
+  // Main change handler
+  const handleChange = (e) => {
+    const { id, value } = e.target;
+
+    setFormData((prev) => ({ ...prev, [id]: value }));
+
+    if (id === 'email') {
+      handleEmailChange(value);
+    }
+
+    handleOtherFieldsChange(id, value);
+  };
+
+  // Email-specific logic
+  const handleEmailChange = (value) => {
+    if (emailDebounceTimeout.current) {
+      clearTimeout(emailDebounceTimeout.current);
+    }
+
+    if (!value) {
+      setShowEmailDropdown(false);
+      setEmailSuggestions([]);
+      return;
+    }
+
+    setShowEmailDropdown(true);
+    const len = value.length;
+
+    // Call API at 3 chars and every char after 3
+    if (len >= 3) {
+      emailDebounceTimeout.current = setTimeout(
+        () => fetchEmailSuggestions(value),
+        300
+      );
+    } else {
+      setEmailSuggestions([]);
+    }
+  };
+
+  // BU, Fleet, Vessel, DocType logic
+  const handleOtherFieldsChange = (id, value) => {
+    const fieldActions = {
+      fleet: () =>
+        setFormData((prev) => ({
+          ...prev,
+          fleet: value,
+          vessel: '',
+          docType: '',
+        })),
+
+      vessel: () =>
+        setFormData((prev) => ({
+          ...prev,
+          vessel: value,
+          docType: '',
+        })),
+
+      businessUnit: () => {
+        setFormData((prev) => ({
+          ...prev,
+          businessUnit: value,
+          fleet: '',
+          vessel: '',
+          docType: '',
+        }));
+
+        if (value) {
+          const sharepointID = businessUnits[value];
+          fetchFolderStructure(sharepointID);
+        } else {
+          setFolderData([]);
+        }
+      },
+    };
+
+    if (fieldActions[id]) {
+      fieldActions[id]();
+    }
+  };
 
   const businessUnits = {};
   const buList = user.userBusinessUnits || [];
@@ -62,57 +180,18 @@ const AddUser = ({ show, onClose, onSubmit }) => {
       businessUnits[name] = id;
     }
   }
-
-  const handleChange = async (e) => {
-    const { id, value } = e.target;
-
-    switch (id) {
-      case 'businessUnit': {
-        setFormData((prev) => ({
-          ...prev,
-          businessUnit: value,
-          fleet: '',
-          vessel: '',
-          docType: '',
-        }));
-
-        if (value) {
-          const sharepointID = businessUnits[value];
-          await fetchFolderStructure(sharepointID);
-        } else {
-          setFolderData([]);
-        }
-        break;
-      }
-
-      case 'fleet': {
-        setFormData((prev) => ({
-          ...prev,
-          fleet: value,
-          vessel: '',
-          docType: '',
-        }));
-        break;
-      }
-
-      case 'vessel': {
-        setFormData((prev) => ({
-          ...prev,
-          vessel: value,
-          docType: '',
-        }));
-        break;
-      }
-
-      default: {
-        setFormData((prev) => ({ ...prev, [id]: value }));
-      }
-    }
-  };
+  // Define folderCacheRef using useRef at the top of your component
+  const folderCacheRef = useRef({});
 
   const fetchFolderStructure = async (sharepointID) => {
+    // Check if the folder structure for the given sharepointID is already cached
+    if (folderCacheRef.current[sharepointID]) {
+      setFolderData(folderCacheRef.current[sharepointID]);
+      return;
+    }
+
     let correlationId = generateCorrelationId(); // Default to generating a new correlationId
-    const email = user?.email;
+    const email = user?.username;
 
     try {
       setIsLoadingFolders(true);
@@ -134,6 +213,7 @@ const AddUser = ({ show, onClose, onSubmit }) => {
           headers: {
             Authorization: `Bearer ${backendToken}`,
             'Content-Type': 'application/json',
+            'x-correlation-id': correlationId,
           },
         }
       );
@@ -149,6 +229,9 @@ const AddUser = ({ show, onClose, onSubmit }) => {
       }
 
       const data = await res.json();
+
+      // Cache the folder data for future use in useRef (does not trigger re-render)
+      folderCacheRef.current[sharepointID] = data?.folders ?? [];
 
       // Log the successful response
       logUIEvent(
@@ -177,13 +260,8 @@ const AddUser = ({ show, onClose, onSubmit }) => {
       return;
     }
 
-    if (!isValidCompanyEmail(email)) {
-      showToast('Email must be a valid kuokgroup.com.sg address.', 'error');
-      return;
-    }
-
     let correlationId = generateCorrelationId(); // Default to generating a new correlationId
-    const userEmail = user?.email;
+    const userEmail = user?.username;
 
     try {
       setIsSaving(true);
@@ -206,6 +284,7 @@ const AddUser = ({ show, onClose, onSubmit }) => {
         headers: {
           Authorization: `Bearer ${backendToken}`,
           'Content-Type': 'application/json',
+          'x-correlation-id': correlationId,
         },
         body: JSON.stringify(payload),
       });
@@ -245,7 +324,7 @@ const AddUser = ({ show, onClose, onSubmit }) => {
     }
 
     let correlationId = generateCorrelationId(); // Default to generating a new correlationId
-    const email = user?.email;
+    const email = user?.username;
 
     try {
       setIsSaving(true);
@@ -276,6 +355,7 @@ const AddUser = ({ show, onClose, onSubmit }) => {
           headers: {
             Authorization: `Bearer ${backendToken}`,
             'Content-Type': 'application/json',
+            'x-correlation-id': correlationId,
           },
           body: JSON.stringify({
             email: formData.email,
@@ -302,11 +382,25 @@ const AddUser = ({ show, onClose, onSubmit }) => {
 
       showToast('User permissions granted successfully.', 'success');
 
-      // trigger user list refresh inside UserScreen
+      // Trigger user list refresh inside UserScreen
       if (onSubmit) {
-        onSubmit();
+        onSubmit(); // Notify parent that the user was successfully granted permissions
       }
 
+      // Reset form and state after success
+      setFormData({
+        name: '',
+        email: '',
+        role: '',
+        businessUnit: '',
+        fleet: '',
+        vessel: '',
+        docType: '',
+      });
+      setAssignedPaths([]); // Clear assigned paths
+      setIsUserSaved(false); // Reset saved flag
+
+      // Close the modal after clearing the state
       onClose();
     } catch (error) {
       // Log the error response
@@ -349,15 +443,19 @@ const AddUser = ({ show, onClose, onSubmit }) => {
       return;
     }
 
-    setAssignedPaths((prev) => [
-      ...prev,
-      {
-        id: `${Date.now()}-${crypto.randomUUID()}`,
-        sharepointID: businessUnits[businessUnit],
-        path: parts.join('/'),
-        label,
-      },
-    ]);
+    const newPath = {
+      id: `${Date.now()}-${
+        [...crypto.getRandomValues(new Uint8Array(4))] // fix spread
+          .map((n) => n.toString(36))
+          .join('')
+          .slice(0, 7) // changed from substring
+      }`,
+      sharepointID: businessUnits[businessUnit],
+      path: parts.join('/'),
+      label,
+    };
+
+    setAssignedPaths((prev) => [...prev, newPath]);
 
     setFormData((prev) => ({
       ...prev,
@@ -366,6 +464,7 @@ const AddUser = ({ show, onClose, onSubmit }) => {
       vessel: '',
       docType: '',
     }));
+
     showToast('Path added successfully.', 'success');
   };
 
@@ -374,6 +473,7 @@ const AddUser = ({ show, onClose, onSubmit }) => {
   };
 
   const handleClose = () => {
+    // Reset all form data and states
     setFormData({
       name: '',
       email: '',
@@ -383,9 +483,9 @@ const AddUser = ({ show, onClose, onSubmit }) => {
       vessel: '',
       docType: '',
     });
-    setAssignedPaths([]);
-    setIsUserSaved(false);
-    onClose();
+    setAssignedPaths([]); // Clear assigned paths
+    setIsUserSaved(false); // Reset user saved flag
+    onClose(); // Close the modal (callback passed as prop)
   };
 
   return (
@@ -423,7 +523,7 @@ const AddUser = ({ show, onClose, onSubmit }) => {
               </Col>
 
               <Col md={4}>
-                <Form.Group>
+                <Form.Group style={{ position: 'relative' }} ref={emailRef}>
                   <Form.Label className="field-label">User Email</Form.Label>
                   <Form.Control
                     required
@@ -434,7 +534,27 @@ const AddUser = ({ show, onClose, onSubmit }) => {
                     type="email"
                     value={formData.email}
                     onChange={handleChange}
+                    autoComplete="off"
                   />
+                  {showEmailDropdown && emailSuggestions.length > 0 && (
+                    <ul className="email-suggestions">
+                      {emailSuggestions.map((email) => (
+                        <li key={email}>
+                          <button
+                            type="button"
+                            className="email-suggestion-btn"
+                            onClick={() => {
+                              setFormData((prev) => ({ ...prev, email }));
+                              setEmailSuggestions([]);
+                              setShowEmailDropdown(false);
+                            }}
+                          >
+                            {email}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </Form.Group>
               </Col>
 

@@ -15,7 +15,7 @@ const SharePointConfiguration = () => {
   // ---------------- GET SHAREPOINT LIBRARIES ----------------
   const fetchSharePoints = async () => {
     let correlationId = generateCorrelationId(); // Default to generating a new correlationId
-    const email = JSON.parse(localStorage.getItem('user'))?.email;
+    const email = JSON.parse(localStorage.getItem('user'))?.username;
     setLoading(true);
 
     try {

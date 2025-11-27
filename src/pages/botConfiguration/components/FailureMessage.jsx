@@ -5,6 +5,9 @@ import './FailureMessage.css';
 const DEFAULT_TEXT =
   'Bot Is Unable To Find The Answer. Please Provide More Detailed Query.';
 
+// Define the constant for the character limit
+const CHAR_LIMIT = 150;
+
 const DEFAULT_MESSAGES = [
   { id: 1, label: 'Failure message 1 (Failure primary)', text: DEFAULT_TEXT },
   { id: 2, label: 'Failure message 2 (Failure Secondary)', text: DEFAULT_TEXT },
@@ -93,6 +96,7 @@ const FailureMessage = ({ config, loading, saving, onSave, userRole }) => {
                 type="text"
                 value={msg.text}
                 onChange={(e) => handleChange(msg.id, e.target.value)}
+                maxLength={CHAR_LIMIT}
               />
             </div>
           ))}
