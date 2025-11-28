@@ -6,6 +6,7 @@ const WelcomeMessage = ({ config, loading, saving, onSave, userRole }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [savedMessage, setSavedMessage] = useState('');
   const [tempMessage, setTempMessage] = useState('');
+  const maxMessageLength = 400;
 
   // Initialize from parent prop
   useEffect(() => {
@@ -16,7 +17,7 @@ const WelcomeMessage = ({ config, loading, saving, onSave, userRole }) => {
   }, [config]);
 
   const handleSave = () => {
-    if (onSave && tempMessage) {
+    if (onSave && tempMessage && tempMessage.length <= maxMessageLength) {
       onSave(tempMessage);
       setSavedMessage(tempMessage);
       setIsEditing(false);
@@ -53,6 +54,7 @@ const WelcomeMessage = ({ config, loading, saving, onSave, userRole }) => {
               rows={3}
               value={tempMessage}
               onChange={(e) => setTempMessage(e.target.value)}
+              maxLength={maxMessageLength} // limit characters to 400
             />
             <div className="welcome-actions">
               <button
@@ -64,7 +66,7 @@ const WelcomeMessage = ({ config, loading, saving, onSave, userRole }) => {
               </button>
               <button
                 className="save-btn"
-                disabled={saving}
+                disabled={saving || tempMessage.length > maxMessageLength} // Disable Save button if max length is exceeded
                 onClick={handleSave}
               >
                 {saving ? 'Saving...' : 'Save Changes'}

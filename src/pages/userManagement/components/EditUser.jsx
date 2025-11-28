@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Button, Form, Row, Col } from 'react-bootstrap';
 import { MdDelete } from 'react-icons/md';
 
@@ -11,51 +11,139 @@ import {
 } from '../../../telemetry/index.js';
 
 // Build payload for removed paths only
-const buildRemovedPathsPayload = (removedPaths, user) =>
+const buildRemovedPathsPayload = (removedPaths) =>
   removedPaths.map((p) => {
-    let sharepointID = p.sharepointID;
-    if (!sharepointID && p.userBuId && user?.userBusinessUnits) {
-      const bu = user.userBusinessUnits.find((b) => b.id === p.userBuId);
-      if (bu) {
-        sharepointID = bu.sharepointID;
-      }
+    const payload = {
+      sharepointID: p.sharepointID,
+      sharedId: p.sharedId || '',
+      userBuId: p.userBuId || '',
+    };
+
+    // Include path only if it's a subfolder
+    if (p.path) {
+      ((payload.path = p.path), (payload.itemId = p.itemId));
     }
-
-    const base = { sharepointID };
-
-    if (p.path && p.path.includes('/')) {
-      base.path = p.path.split('/').slice(1).join('/');
-    }
-
-    base.itemId = p.itemId || '';
-    base.sharedId = p.sharedId || '';
-    base.userBuId = p.userBuId || '';
-
-    return base;
+    // eslint-disable-next-line no-console
+    console.log(p, 'removedPaths');
+    return payload;
   });
 
 // Build payload for newly added paths only
+
 const buildAddedPathsPayload = (assignedPaths, originalPaths) =>
   assignedPaths
+    .filter((p) => !p.isAuto)
     .map((p) => {
-      // Remove BU prefix for relative path
-      const relativePath = p.path.includes('/')
-        ? p.path.split('/').slice(1).join('/')
+      const buName = p.path.split('/')[0];
+      const relativePath = p.path.startsWith(`${buName}/`)
+        ? p.path.slice(buName.length + 1)
         : '';
 
-      return {
-        sharepointID: p.sharepointID,
-        path: relativePath, // always include path, even if empty
-      };
+      const payload = { sharepointID: p.sharepointID };
+      if (relativePath && relativePath.trim() !== '') {
+        payload.path = relativePath;
+      }
+
+      return payload;
     })
-    .filter((p) => {
-      // Skip if this path already exists in original permissions
-      return !originalPaths.some(
-        (orig) =>
-          orig.sharepointID === p.sharepointID &&
-          (orig.path || '') === (p.path || '')
-      );
+    .filter(
+      (p) =>
+        !originalPaths.some(
+          (orig) =>
+            orig.sharepointID === p.sharepointID &&
+            (orig.path || '') === (p.path || '')
+        )
+    );
+
+// ------------------------
+// Helper: Build Original Paths
+// ------------------------
+const getOriginalPaths = (user) => {
+  if (!user) {
+    return [];
+  }
+
+  // CASE A: User already has explicit permissions
+  if (user.permissions?.length > 0) {
+    return user.permissions.map((perm) => {
+      const bu = user.userBusinessUnits?.find((b) => b.id === perm.userBuId);
+      return {
+        sharepointID: bu?.sharepointID,
+        path: perm.path || '', // relative path only
+      };
     });
+  }
+
+  // CASE B: User has Business Units but NO explicit permissions → treat BU root as permission
+  if (user.userBusinessUnits?.length > 0) {
+    return user.userBusinessUnits.map((bu) => ({
+      sharepointID: bu.sharepointID,
+      path: '',
+    }));
+  }
+
+  // CASE C: No permissions, no BU
+  return [];
+};
+
+// ------------------------
+// Helper: Build Existing & Assigned UI Paths
+// ------------------------
+const buildUiPaths = (user) => {
+  if (!user) {
+    return { existing: [], assigned: [] };
+  }
+  const existingPaths = [];
+  const assignedPaths = [];
+
+  // 1. Add explicit permissions as existing paths
+  if (user.permissions?.length > 0) {
+    for (const perm of user.permissions) {
+      const bu = user.userBusinessUnits?.find((b) => b.id === perm.userBuId);
+      const buName = bu?.sharepointConfig?.name;
+      const sharepointID = bu?.sharepointID || '';
+
+      existingPaths.push({
+        id: perm.id,
+        path: `${buName}/${perm.path}`,
+        label: `${buName}/${perm.path}`,
+        sharepointID,
+        userBuId: perm.userBuId,
+        itemId: perm.itemId,
+        sharedId: perm.sharedId,
+        isExisting: true,
+      });
+    }
+  }
+
+  // 2. Add BU roots as UI-only assigned paths (always show in UI)
+  if (user.userBusinessUnits?.length > 0) {
+    for (const bu of user.userBusinessUnits) {
+      const buName = bu.sharepointConfig?.name;
+      const sharepointID = bu.sharepointID;
+
+      const hasPermission = user.permissions?.some(
+        (perm) => perm.userBuId === bu.id
+      );
+
+      // Always show BU in assigned paths if no explicit permission
+      if (!hasPermission) {
+        assignedPaths.push({
+          id: `${Date.now()}-${crypto.randomUUID()}`,
+          path: buName,
+          label: buName,
+          sharepointID,
+          userBuId: bu.id,
+          isExisting: false,
+          isAuto: true, // UI-only by default
+          sharedId: bu.sharedId || '', // <-- add this
+        });
+      }
+    }
+  }
+
+  return { existing: existingPaths, assigned: assignedPaths };
+};
 
 const EditUser = ({ show, onClose, user, onUsersListChange }) => {
   const [formData, setFormData] = useState({
@@ -82,83 +170,76 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
   });
   const [isChanged, setIsChanged] = useState(false);
   const [originalUserData, setOriginalUserData] = useState(null);
+  const [originalPaths, setOriginalPaths] = useState([]);
 
   const showToast = (message, type = 'info', duration = 3000) => {
     setToast({ show: true, message, type, duration });
   };
 
   useEffect(() => {
-    if (user) {
-      setOriginalUserData(user);
-
-      setFormData({
-        name: user.name || '',
-        email: user.email || '',
-        role: user.role || '',
-        status: user.status || '',
-        businessUnit: '',
-        fleet: '',
-        vessel: '',
-        docType: '',
-      });
-
-      // CASE 1: User has permissions → normal logic
-      if (user.permissions && user.permissions.length > 0) {
-        const perms = user.permissions.map((perm) => {
-          const bu = user.userBusinessUnits?.find(
-            (b) => b.id === perm.userBuId
-          );
-          const buName = bu?.sharepointConfig?.name || 'Unknown BU';
-          const sharepointID = bu?.sharepointID || '';
-
-          return {
-            id: perm.id,
-            path: `${buName}/${perm.path}`,
-            label: `${buName}/${perm.path}`,
-            sharepointID,
-            userBuId: perm.userBuId,
-            itemId: perm.itemId,
-            sharedId: perm.sharedId,
-            isExisting: true,
-          };
-        });
-
-        setExistingPaths(perms);
-        setAssignedPaths([]);
-      }
-      // CASE 2: No permissions → auto-fill BU names like "PCL"
-      else if (user.userBusinessUnits && user.userBusinessUnits.length > 0) {
-        const auto = user.userBusinessUnits.map((bu) => ({
-          id: `${Date.now()}-${crypto.randomUUID()}`,
-          path: bu.sharepointConfig?.name, // <-- "PCL"
-          label: bu.sharepointConfig?.name,
-          sharepointID: bu.sharepointID,
-          userBuId: bu.id,
-          isExisting: false,
-        }));
-
-        setExistingPaths([]);
-        setAssignedPaths(auto); // <-- SHOW PCL IN UI
-      }
-      // CASE 3: No permissions + no BU
-      else {
-        setExistingPaths([]);
-        setAssignedPaths([]);
-      }
-
-      setRemovedPaths([]);
+    if (!user) {
+      return;
     }
+
+    setOriginalUserData(user);
+
+    setFormData({
+      name: user.name || '',
+      email: user.email || '',
+      role: user.role || '',
+      status: user.status || '',
+      businessUnit: '',
+      fleet: '',
+      vessel: '',
+      docType: '',
+    });
+
+    // Build original backend state
+    const orig = getOriginalPaths(user);
+    setOriginalPaths(orig);
+
+    // Build existing + assigned UI paths
+    const { existing, assigned } = buildUiPaths(user);
+    setExistingPaths(existing);
+    setAssignedPaths(assigned);
+
+    setRemovedPaths([]);
   }, [user]);
 
   useEffect(() => {
-    const hasFieldChange =
-      formData.name !== (user?.name || '') ||
-      formData.status !== (user?.status || '');
+    if (!originalUserData) {
+      setIsChanged(false);
+      return;
+    }
 
-    const hasPathChange = removedPaths.length > 0 || assignedPaths.length > 0;
+    // Check if any form field changed
+    const hasFieldChange =
+      formData.name !== (originalUserData.name || '') ||
+      formData.status !== (originalUserData.status || '');
+
+    const normalizePaths = (paths) =>
+      paths.map((p) => `${p.sharepointID}|${p.path || ''}`).sort();
+
+    const normalizedCurrentPaths = normalizePaths([
+      ...existingPaths,
+      ...assignedPaths,
+    ]);
+    const normalizedOriginalPaths = normalizePaths(originalPaths);
+
+    const hasPathChange =
+      removedPaths.length > 0 ||
+      normalizedCurrentPaths.length !== normalizedOriginalPaths.length ||
+      normalizedCurrentPaths.some((p, i) => p !== normalizedOriginalPaths[i]);
 
     setIsChanged(hasFieldChange || hasPathChange);
-  }, [formData, removedPaths, assignedPaths, user]);
+  }, [
+    formData,
+    existingPaths,
+    assignedPaths,
+    removedPaths,
+    originalUserData,
+    originalPaths,
+  ]);
 
   const allPaths = [
     ...existingPaths.map((p) => ({ ...p, isExisting: true })),
@@ -181,17 +262,31 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
     }
   }
 
+  const folderCacheRef = useRef({});
+
   const fetchFolderStructure = async (sharepointID) => {
+    // Check if the folder structure for the given sharepointID is already cached
+    if (folderCacheRef.current[sharepointID]) {
+      setFolderData(folderCacheRef.current[sharepointID]);
+      return;
+    }
+
+    let correlationId = generateCorrelationId(); // Default to generating a new correlationId
+    const email = loggedInUser?.username; // ADDED
+
     try {
       setIsLoadingFolders(true);
       const baseUrl = process.env.REACT_APP_API_BASE_URL;
-      const backendToken = JSON.parse(
-        localStorage.getItem('user') || '{}'
-      ).backendToken;
+      const backendToken = loggedInUser?.backendToken;
 
       if (!backendToken || !baseUrl) {
         throw new Error('Missing token or API base URL');
       }
+
+      // Log API request
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Fetch folder structure initiated | /api/business-units/folders/${sharepointID} | GET`
+      );
 
       const res = await fetch(
         `${baseUrl}/api/business-units/folders/${sharepointID}`,
@@ -199,9 +294,13 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
           headers: {
             Authorization: `Bearer ${backendToken}`,
             'Content-Type': 'application/json',
+            'x-correlation-id': correlationId, // ADDED
           },
         }
       );
+
+      // Capture correlation ID from backend
+      correlationId = res.headers.get('x-correlation-id') || correlationId;
 
       if (!res.ok) {
         const text = await res.text();
@@ -211,18 +310,26 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
       }
 
       const data = await res.json();
+
+      // Cache the folder data for future use in useRef (does not trigger re-render)
+      folderCacheRef.current[sharepointID] = data?.folders ?? [];
+
+      // Log success
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Fetch folder structure successful | /api/business-units/folders/${sharepointID} | GET`
+      );
+
       setFolderData(data?.folders ?? []);
     } catch (error) {
+      // Log failure
+      logUIError(
+        `${correlationId} | ${email} | frontend | Fetch folder structure failed | /api/business-units/folders/${sharepointID} | GET | Error: ${error.message}`
+      );
       console.error('Error fetching folder structure:', error);
       showToast('Error fetching folder data.', 'error');
     } finally {
       setIsLoadingFolders(false);
     }
-  };
-
-  const sharepointIDs = {
-    PCL: '26728e0b-f1ce-46dc-b23d-50e5834a538e',
-    POSH: '1a7b2f36-4c0c-4bc2-a70a-6d82a58b923a',
   };
 
   const handleChange = async (e) => {
@@ -347,9 +454,14 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
     // ---------------------------------------------------------
     const newPath = {
       id: `${Date.now()}-${globalThis.crypto.randomUUID()}`,
-      sharepointID: sharepointIDs[businessUnit],
+      sharepointID: businessUnits[businessUnit],
       path: displayPath,
       label: displayPath,
+      isExisting: false,
+      isAuto: false, // explicitly added by user → will be submitted
+      userBuId: user.userBusinessUnits.find(
+        (b) => b.sharepointConfig?.name === businessUnit
+      )?.id,
     };
 
     setAssignedPaths((prev) => [...prev, newPath]);
@@ -366,12 +478,25 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
   };
 
   const handleRemovePath = (item) => {
-    if (item.isExisting) {
-      setRemovedPaths((prev) => [...prev, item]);
+    const buName = item.path.split('/')[0];
+    const relativePath = item.path.startsWith(`${buName}/`)
+      ? item.path.slice(buName.length + 1)
+      : item.path;
+
+    const normalized = {
+      ...item,
+      path: relativePath && relativePath !== buName ? relativePath : undefined, // undefined if whole BU
+    };
+
+    if (item.isExisting || item.isAuto) {
+      // treat auto BU as removable
+      setRemovedPaths((prev) => [...prev, normalized]);
       setExistingPaths((prev) => prev.filter((p) => p.id !== item.id));
+      setAssignedPaths((prev) => prev.filter((p) => p.id !== item.id));
     } else {
       setAssignedPaths((prev) => prev.filter((p) => p.id !== item.id));
     }
+
     showToast('Path removed.', 'info');
   };
 
@@ -392,8 +517,8 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
     const payload = {
       name,
       status,
-      removedPaths: buildRemovedPathsPayload(removedPaths, user),
-      addedPaths: buildAddedPathsPayload(assignedPaths, existingPaths),
+      removedPaths: buildRemovedPathsPayload(removedPaths),
+      addedPaths: buildAddedPathsPayload(assignedPaths, originalPaths),
     };
 
     let correlationId = generateCorrelationId(); // Default to generating a new correlationId
@@ -416,6 +541,7 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
         headers: {
           Authorization: `Bearer ${backendToken}`,
           'Content-Type': 'application/json',
+          'x-correlation-id': correlationId,
         },
         body: JSON.stringify(payload),
       });
@@ -428,10 +554,8 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
         throw new Error(`API Error ${res.status}: ${err}`);
       }
 
-      // Log the successful response
-      const data = await res.json();
       logUIEvent(
-        `${correlationId} | ${email} | frontend | User update API request successful | /api/users/${user.id} | PATCH | Response: ${JSON.stringify(data)}`
+        `${correlationId} | ${email} | frontend | User update API request successful | /api/users/${user.id} | PATCH | Status: ${res.status}`
       );
 
       showToast('User updated successfully.', 'success');
@@ -481,7 +605,7 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
             const bu = user.userBusinessUnits?.find(
               (b) => b.id === perm.userBuId
             );
-            const buName = bu?.sharepointConfig?.name || 'Unknown BU';
+            const buName = bu?.sharepointConfig?.name;
             const sharepointID = bu?.sharepointID || '';
 
             return {

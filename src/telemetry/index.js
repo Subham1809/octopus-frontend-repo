@@ -16,10 +16,12 @@ appInsights.loadAppInsights();
 // Generate Correlation ID (if not received from API)
 export const generateCorrelationId = () => {
   const random = crypto
-    .getRandomValues(new Uint8Array(3)) // Generate 3 bytes for 6 hex chars
+    .getRandomValues(new Uint8Array(3)) // 3 bytes → 6 hex chars
     .reduce((s, b) => s + b.toString(16).padStart(2, '0'), '');
-  const now = new Date();
-  return `${random}-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+
+  const timestamp = Date.now(); // Unix ms timestamp
+
+  return `${random}-${timestamp}`;
 };
 
 export const logUIEvent = (message) => {

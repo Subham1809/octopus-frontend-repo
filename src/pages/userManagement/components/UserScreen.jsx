@@ -89,9 +89,9 @@ const UserScreen = () => {
 
   // Filter users based on search query and filters
   const filteredUsers = users.filter((u) => {
-    const matchesSearch = u.name
-      ?.toLowerCase()
-      .includes(searchQuery.toLowerCase());
+    const matchesSearch =
+      u.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      u.email?.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatus =
       !filters.status ||
       u.status?.toLowerCase() === filters.status.toLowerCase();
@@ -171,12 +171,16 @@ const UserScreen = () => {
       return;
     }
 
-    let correlationId = generateCorrelationId(); // Default to generating a new correlationId
+    if (selectedUsers.length === 0) {
+      alert('Please select at least one user');
+      return;
+    }
+
+    let correlationId = generateCorrelationId();
     const user = JSON.parse(localStorage.getItem('user'));
-    const email = user?.username; // Get email from local storage
+    const email = user?.username;
     const token = user?.backendToken;
 
-    // Log the request API call
     logUIEvent(
       `${correlationId} | ${email} | frontend | exporting chat history | /api/chat/export`
     );
@@ -192,9 +196,9 @@ const UserScreen = () => {
             'x-correlation-id': correlationId,
           },
           body: JSON.stringify({
-            fromDate: dates.fromDate, // Using the selected fromDate
-            toDate: dates.toDate, // Using the selected toDate
-            emails: selectedUsers, // Get selected user emails
+            fromDate: dates.fromDate,
+            toDate: dates.toDate,
+            emails: selectedUsers,
           }),
         }
       );
@@ -208,17 +212,46 @@ const UserScreen = () => {
       const data = await response.json();
 
       logUIEvent(
-        `${correlationId} | ${email} | frontend | export chat history API success | /api/chat/export | ${JSON.stringify(data)}`
+        `${correlationId} | ${email} | frontend | export chat history API success | /api/chat/export | ${JSON.stringify(
+          data
+        )}`
       );
 
-      alert('Chat history exported successfully');
+      if (!data.status || !data.downloadLink) {
+        alert(
+          data.message || 'No chat history available for the selected users.'
+        );
+        return;
+      }
+
+      const downloadUrl = data.downloadLink;
+      const fileName = data.fileName || 'chat_history.xlsx';
+
+      // Create a hidden iframe to force download without preview
+      const iframe = document.createElement('iframe');
+      iframe.style.display = 'none';
+      iframe.src = downloadUrl;
+
+      document.body.append(iframe);
+
+      // Fallback via <a download> (for Firefox)
+      setTimeout(() => {
+        const link = document.createElement('a');
+        link.href = downloadUrl;
+        link.setAttribute('download', fileName);
+        document.body.append(link);
+        link.click();
+        link.remove();
+      }, 500);
+
+      alert('Chat history exported and download started.');
     } catch (error) {
       logUIError(
         `${correlationId} | ${email} | frontend | export chat history API error | /api/chat/export | Error: ${error.message}`
       );
 
       console.error('Error exporting chat history:', error);
-      alert('Failed to export chat history');
+      alert('Failed to export chat history. Please try again.');
     }
   };
 

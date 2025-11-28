@@ -28,13 +28,13 @@ const BotConfiguration = () => {
       setUserRole(user.role.toLowerCase());
     }
   }, []);
-  // ----------------- FETCH HELPERS -----------------
+
+  // ----------------- FETCH SUMMARY -----------------
   const fetchSummary = async (token) => {
     let correlationId = generateCorrelationId();
-    const email = JSON.parse(localStorage.getItem('user'))?.email;
+    const email = JSON.parse(localStorage.getItem('user'))?.username;
 
     try {
-      // Log API request
       logUIEvent(
         `${correlationId} | ${email} | frontend | Fetch bot summary request initiated | /api/bot-config/summary | GET`
       );
@@ -46,11 +46,11 @@ const BotConfiguration = () => {
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
+            'x-correlation-id': correlationId,
           },
         }
       );
 
-      // Check for correlation ID in response headers
       correlationId = res.headers.get(CORRELATION_HEADER) || correlationId;
 
       if (!res.ok) {
@@ -61,12 +61,10 @@ const BotConfiguration = () => {
       const data = await res.json();
       setSummary(data);
 
-      // Log successful response
       logUIEvent(
         `${correlationId} | ${email} | frontend | Fetch bot summary request successful | /api/bot-config/summary | GET | Response: ${JSON.stringify(data)}`
       );
     } catch (error) {
-      // Log API error
       logUIError(
         `${correlationId} | ${email} | frontend | Fetch bot summary request failed | /api/bot-config/summary | GET | Error: ${error.message}`
       );
@@ -74,8 +72,17 @@ const BotConfiguration = () => {
     }
   };
 
+  // ----------------- FETCH CONFIG -----------------
   const fetchConfig = async (token) => {
+    let correlationId = generateCorrelationId(); //  ADDED LOGGER
+    const email = JSON.parse(localStorage.getItem('user'))?.username; //
+
     try {
+      //  Log API request
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Fetch bot config request initiated | /api/bot-config | GET`
+      );
+
       const res = await fetch(
         `${process.env.REACT_APP_API_BASE_URL}/api/bot-config`,
         {
@@ -83,28 +90,57 @@ const BotConfiguration = () => {
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
+            'x-correlation-id': correlationId, //
           },
         }
       );
+
+      correlationId = res.headers.get(CORRELATION_HEADER) || correlationId; //
+
       if (!res.ok) {
-        throw new Error('Failed to fetch bot configuration');
+        const text = await res.text();
+        throw new Error(`Failed to fetch bot configuration: ${text}`);
       }
+
       const data = await res.json();
       setConfig(data.data);
+
+      //  Log successful response
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Fetch bot config successful | /api/bot-config | GET | Response: ${JSON.stringify(
+          data
+        )}`
+      );
     } catch (error) {
+      //  Log error
+      logUIError(
+        `${correlationId} | ${email} | frontend | Fetch bot config failed | /api/bot-config | GET | Error: ${error.message}`
+      );
       console.error('Error fetching bot configuration:', error);
     }
   };
 
-  // ----------------- PATCH HANDLER -----------------
+  // ----------------- PATCH CONFIG -----------------
   const handleUpdateConfig = async (updatedFields) => {
     if (!config || !config.id) {
       return;
     }
+
     setSaving(true);
+
+    let correlationId = generateCorrelationId(); //
+    const email = JSON.parse(localStorage.getItem('user'))?.username; //
+
     try {
       const user = JSON.parse(localStorage.getItem('user'));
       const token = user?.backendToken;
+
+      //  Log request start
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Update bot config request initiated | /api/bot-config/${config.id} | PATCH | Payload: ${JSON.stringify(
+          updatedFields
+        )}`
+      );
 
       const res = await fetch(
         `${process.env.REACT_APP_API_BASE_URL}/api/bot-config/${config.id}`,
@@ -113,17 +149,33 @@ const BotConfiguration = () => {
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
+            'x-correlation-id': correlationId, //
           },
           body: JSON.stringify(updatedFields),
         }
       );
 
+      correlationId = res.headers.get(CORRELATION_HEADER) || correlationId; //
+
       if (!res.ok) {
-        throw new Error('Failed to update bot configuration');
+        const text = await res.text();
+        throw new Error(`Failed to update bot configuration: ${text}`);
       }
+
       const updatedData = await res.json();
-      setConfig(updatedData.data); // Update local state
+      setConfig(updatedData.data);
+
+      //  Log success
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Update bot config successful | /api/bot-config/${config.id} | PATCH | Response: ${JSON.stringify(
+          updatedData
+        )}`
+      );
     } catch (error) {
+      //  Log error
+      logUIError(
+        `${correlationId} | ${email} | frontend | Update bot config failed | /api/bot-config/${config.id} | PATCH | Error: ${error.message}`
+      );
       console.error('Error updating bot configuration:', error);
     } finally {
       setSaving(false);

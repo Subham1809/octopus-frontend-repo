@@ -55,7 +55,7 @@ const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
 
   const handleDelete = async () => {
     let correlationId = generateCorrelationId(); // Default to generating a new correlationId
-    const email = JSON.parse(localStorage.getItem('user'))?.email;
+    const email = JSON.parse(localStorage.getItem('user'))?.username;
 
     try {
       // Log the request
@@ -111,7 +111,7 @@ const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
 
   const handleEditSubmit = async (id, payload) => {
     let correlationId = generateCorrelationId(); // Default to generating a new correlationId
-    const email = JSON.parse(localStorage.getItem('user'))?.email;
+    const email = JSON.parse(localStorage.getItem('user'))?.username;
 
     try {
       // Log the request
@@ -129,6 +129,7 @@ const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
           headers: {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${backendToken}`,
+            'x-correlation-id': correlationId,
           },
           body: JSON.stringify(payload),
         }

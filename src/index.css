@@ -16,7 +16,7 @@ body {
 }
 
 #root {
-  max-width: 1550px;
+  max-width: 1850px;
   margin: 0 auto; /* centers horizontally */
   width: 100%;
   display: flex;
