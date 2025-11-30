@@ -34,6 +34,7 @@ const UserTable = ({
   toggleUserSelect,
   onUsersListChange,
   setLoading,
+  onViewUser,
 }) => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [userToDelete, setUserToDelete] = useState(null);
@@ -46,7 +47,6 @@ const UserTable = ({
   });
 
   const DISABLED_CLASS = 'disabled-icon';
-
   // Show toast notifications
   const showToast = (message, type = 'success') => {
     setToast({ show: true, message, type });
@@ -204,6 +204,7 @@ const UserTable = ({
                     aria-label="View user"
                     disabled={disableActions}
                     className={disableActions ? DISABLED_CLASS : ''}
+                    onClick={() => onViewUser(user.email)}
                   >
                     <ViewIcon />
                   </button>
@@ -244,6 +245,7 @@ UserTable.propTypes = {
   onUsersListChange: PropTypes.func,
   onUserUpdated: PropTypes.func.isRequired, // <-- New prop type for updating the user list
   setLoading: PropTypes.func.isRequired,
+  onViewUser: PropTypes.func.isRequired,
 };
 
 export default UserTable;

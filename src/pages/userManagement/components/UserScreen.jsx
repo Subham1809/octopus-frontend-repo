@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types';
 import React, { useState, useEffect } from 'react';
 
 import UserHeader from './UserHeader.jsx';
@@ -10,11 +11,12 @@ import {
   generateCorrelationId,
 } from '../../../telemetry/index.js';
 
-const UserScreen = () => {
+const UserScreen = ({ setChatUserEmail }) => {
   const [users, setUsers] = useState([]);
   const [selectedUsers, setSelectedUsers] = useState([]); // Now tracking emails instead of ids
   const [currentPage, setCurrentPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState('');
+
   const [filters, setFilters] = useState({
     status: '',
     role: '',
@@ -279,6 +281,7 @@ const UserScreen = () => {
         toggleUserSelect={toggleUserSelect}
         users={paginatedUsers}
         onUsersListChange={fetchUsers}
+        onViewUser={(email) => setChatUserEmail(email)}
       />
 
       <UserPagination
@@ -288,6 +291,10 @@ const UserScreen = () => {
       />
     </div>
   );
+};
+
+UserScreen.propTypes = {
+  setChatUserEmail: PropTypes.func.isRequired,
 };
 
 export default UserScreen;

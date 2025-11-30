@@ -9,7 +9,7 @@ import { msalConfig } from './AuthConfig.js';
 import reportWebVitals from './ReportWebVitals';
 import './index.css';
 import 'bootstrap/dist/css/bootstrap.min.css';
-
+import './interceptors/FetchInterceptor.js';
 // Create the MSAL instance once (singleton).
 const msalInstance = new PublicClientApplication(msalConfig);
 if (

@@ -14,6 +14,7 @@ import {
   logUIError,
   generateCorrelationId,
 } from '../../../../src/telemetry/index.js';
+import Toast from '../../../components/toast/Toast.jsx';
 
 /*   EXPORT FILTER GUARD HERE */
 export const filterGuard = { skip: false };
@@ -106,10 +107,6 @@ const createDirectLine = async (
     throw new Error('DirectLine initialization failed');
   }
 };
-
-/* =====================================================================
-   BOT HELPERS (SonarJS Safe, ESLint Clean, Unicorn Compliant)
-   ===================================================================== */
 
 /* ---------------- EXTRACTORS ---------------- */
 
@@ -653,6 +650,8 @@ export default function ChatArea({
   liveMessages = [],
   setChatStarted,
   onTypingComplete,
+  disableInput,
+  isPreviewMode,
 }) {
   const [isTemporary, setIsTemporary] = useState(false);
   const [isBotStreaming, setIsBotStreaming] = useState(false);
@@ -674,6 +673,11 @@ export default function ChatArea({
 
   const tempSessionIdRef = useRef(null);
   const tempChatHistoryRef = useRef([]);
+  const [toast, setToast] = useState({
+    show: false,
+    message: '',
+    type: 'warning',
+  });
 
   const deleteTempDoc = async () => {
     let correlationId = generateCorrelationId();
@@ -1012,8 +1016,11 @@ export default function ChatArea({
     }
 
     if (!isTemporary && !activeFilters?.businessUnit) {
-      // eslint-disable-next-line no-alert
-      alert('Please select Business Unit before sending a query.');
+      setToast({
+        show: true,
+        message: 'Please select Business Unit before sending a query.',
+        type: 'warning',
+      });
       return;
     }
 
@@ -1040,6 +1047,7 @@ export default function ChatArea({
   return (
     <div className="chat-area">
       <FilterSection
+        isPreviewMode={isPreviewMode}
         activeFilters={activeFilters}
         isTemporary={isTemporary}
         onFiltersChange={(next) => {
@@ -1104,6 +1112,7 @@ export default function ChatArea({
                 onSend={handleUserMessage}
                 isBotResponding={isBotLocked}
                 isTemporary={true}
+                disableInput={disableInput}
               />
             </>
           ) : (
@@ -1124,6 +1133,7 @@ export default function ChatArea({
                 isBotResponding={isBotLocked}
                 deleteTempDocBeforeUpload={deleteTempDoc}
                 isTemporary={true}
+                disableInput={disableInput}
               />
             </>
           )}
@@ -1147,6 +1157,7 @@ export default function ChatArea({
                 onSend={handleUserMessage}
                 isBotResponding={isBotLocked}
                 isTemporary={false}
+                disableInput={disableInput}
               />
             </>
           ) : (
@@ -1159,10 +1170,19 @@ export default function ChatArea({
                 onSend={handleUserMessage}
                 isBotResponding={isBotLocked}
                 isTemporary={false}
+                disableInput={disableInput}
               />
             </>
           )}
         </>
+      )}
+      {toast.show && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          show={toast.show}
+          onClose={() => setToast({ ...toast, show: false })}
+        />
       )}
     </div>
   );
@@ -1179,4 +1199,6 @@ ChatArea.propTypes = {
   liveMessages: PropTypes.array,
   setChatStarted: PropTypes.func.isRequired,
   onTypingComplete: PropTypes.func,
+  disableInput: PropTypes.bool,
+  isPreviewMode: PropTypes.bool,
 };

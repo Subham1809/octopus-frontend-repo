@@ -123,12 +123,39 @@ function renderAttachment(file) {
   if (!file) {
     return null;
   }
+
+  // Detect if it's an image (base64 or Blob/File)
+  const isImg =
+    (file.mimeType && file.mimeType.startsWith('image/')) ||
+    (file.type && file.type.startsWith('image/'));
+
+  // Base64 images
   if (file.base64) {
-    return renderBase64Attachment(file);
+    const href = toDataUrl(file.mimeType, file.base64);
+    return isImg ? (
+      <div className="user-image-preview">
+        <img src={href} alt={file.name || 'image'} />
+      </div>
+    ) : (
+      renderBase64Attachment(file)
+    );
   }
+
+  // Blob/File images
   if (isFileOrBlob(file)) {
+    if (isImg) {
+      const url = URL.createObjectURL(file);
+      const revokeLater = () => setTimeout(() => URL.revokeObjectURL(url), 0);
+
+      return (
+        <div className="user-image-preview">
+          <img src={url} alt={file.name || 'Uploaded'} onLoad={revokeLater} />
+        </div>
+      );
+    }
     return renderBlobAttachment(file);
   }
+
   return <span>{file.name || 'attachment'}</span>;
 }
 

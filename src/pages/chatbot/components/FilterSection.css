@@ -264,3 +264,20 @@ input:checked + .slider:before {
   padding: 12px;
   pointer-events: none;
 }
+
+/* When preview mode active → block all interaction */
+.filtersDisabled {
+  pointer-events: none; /* Completely disables all clicks */
+  opacity: 0.5; /* Visually dimmed */
+  filter: grayscale(60%); /* Matches disabled input look */
+  user-select: none; /* Prevents text selection */
+  cursor: not-allowed; /* UI feedback */
+}
+
+/* Optional: ensure dropdown panels also appear disabled if rendered */
+.filtersDisabled .Filterdropdown,
+.filtersDisabled .breadcrumb-item,
+.filtersDisabled input,
+.filtersDisabled button {
+  pointer-events: none !important;
+}
