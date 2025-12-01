@@ -1,3 +1,4 @@
+import PropTypes from 'prop-types';
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
 
 import ChatArea, { filterGuard } from './ChatArea.jsx';
@@ -359,7 +360,7 @@ function mapFilter(filterObj) {
 }
 
 /* ---------------------- component ---------------------- */
-export default function ChatWindow() {
+export default function ChatWindow({ targetEmail }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [chatSessions, setChatSessions] = useState([]);
   const [temporarySession, setTemporarySession] = useState(null);
@@ -416,6 +417,25 @@ export default function ChatWindow() {
       setChatStarted(true);
     }
   }, []);
+
+  // 🔵 STEP 3: React when admin clicks "View User"
+  useEffect(() => {
+    if (!targetEmail) {
+      return;
+    }
+    // Reset state so Chatbot loads cleanly
+    setCurrentSessionId(null);
+    setChatStarted(false);
+
+    // Clear filters so UI doesn't conflict with historic sessions
+    setActiveFilters(EMPTY_FILTERS);
+
+    // Optional: if you want auto-start a new TEMP session
+    // setIsTemporary(true);
+
+    // Optional: if you want to later load user's history:
+    // fetchUserChatHistory(targetEmail);
+  }, [targetEmail]);
 
   const createSessionFromMessage = useCallback(
     (userMessage, userMsgObj, _b, isTemp = false) => {
@@ -715,6 +735,9 @@ export default function ChatWindow() {
     <div className="chat-window">
       <HistorySidebar
         chatSessions={chatSessions}
+        targetEmail={targetEmail}
+        isPreviewMode={Boolean(targetEmail)}
+        previewEmail={targetEmail}
         className="historySidebar_Container"
         currentSessionId={currentSessionId}
         deleteSession={deleteSession}
@@ -748,7 +771,13 @@ export default function ChatWindow() {
         onTypingComplete={(id) => stopTypingOnMessage(currentSessionId, id)}
         isTemporary={isTemporary}
         setIsTemporary={setIsTemporary}
+        isPreviewMode={Boolean(targetEmail)}
+        disableInput={Boolean(targetEmail)}
       />
     </div>
   );
 }
+
+ChatWindow.propTypes = {
+  targetEmail: PropTypes.string,
+};

@@ -393,6 +393,7 @@ export default function FilterSection({
   isTemporary,
   onFiltersChange,
   activeFilters = {},
+  isPreviewMode = false,
 }) {
   const justClearedRef = useRef(false);
   const isHydratingRef = useRef(false);
@@ -424,6 +425,14 @@ export default function FilterSection({
   });
 
   const wrapperRef = useRef(null);
+
+  // Override dropdown behavior entirely in preview mode
+  const safeDropdownOpen = useMemo(() => {
+    if (isPreviewMode) {
+      return { bu: false, fleet: false, vessel: false, dt: false };
+    }
+    return dropdownOpen;
+  }, [isPreviewMode, dropdownOpen]);
 
   /* ---------------- Dropdown renderer ---------------- */
   const renderDropdown = (key, options, onSelect, loading = false) => (
@@ -462,7 +471,8 @@ export default function FilterSection({
                     ? 'selected-option'
                     : ''
                 }`}
-                onClick={() => onSelect(opt)}
+                onClick={() => !isPreviewMode && onSelect(opt)}
+                disabled={isPreviewMode}
               >
                 {opt.label}
               </button>
@@ -823,6 +833,35 @@ export default function FilterSection({
     });
   }, [fleets, vessels, docTypes]);
 
+  useEffect(() => {
+    if (isPreviewMode) {
+      setDropdownOpen({
+        bu: false,
+        fleet: false,
+        vessel: false,
+        dt: false,
+      });
+    }
+  }, [isPreviewMode]);
+
+  useEffect(() => {
+    if (isPreviewMode) {
+      // HARD override state on every render when in Preview Mode
+      setDropdownOpen({
+        bu: false,
+        fleet: false,
+        vessel: false,
+        dt: false,
+      });
+    }
+  }, [
+    isPreviewMode,
+    selectedBU,
+    selectedFleet,
+    selectedVessel,
+    selectedDocType,
+  ]);
+
   const buOptions = useMemo(
     () => filterBySearch(businessUnits, search.bu),
     [businessUnits, search.bu]
@@ -844,6 +883,10 @@ export default function FilterSection({
   );
 
   const toggleDropdown = (key) => {
+    if (isPreviewMode) {
+      return; // HARD STOP — do not change state
+    }
+
     setDropdownOpen((prev) => ({
       bu: false,
       fleet: false,
@@ -860,6 +903,9 @@ export default function FilterSection({
   };
 
   const selectBU = (opt) => {
+    if (isPreviewMode) {
+      return;
+    }
     isHydratingRef.current = false;
     setSelectedBU(opt);
     setDropdownOpen((prev) => ({ ...prev, bu: false }));
@@ -919,6 +965,9 @@ export default function FilterSection({
   };
 
   const selectFleet = (opt) => {
+    if (isPreviewMode) {
+      return;
+    }
     isHydratingRef.current = false;
     const full = fleets.find((f) => f.path === opt.path);
     setSelectedFleet(full || opt);
@@ -933,6 +982,9 @@ export default function FilterSection({
   };
 
   const selectVessel = (opt) => {
+    if (isPreviewMode) {
+      return;
+    }
     isHydratingRef.current = false;
     const full = vessels.find((v) => v.path === opt.path);
     setSelectedVessel(full || opt);
@@ -945,6 +997,9 @@ export default function FilterSection({
   };
 
   const selectDocType = (opt) => {
+    if (isPreviewMode) {
+      return;
+    }
     isHydratingRef.current = false;
     setSelectedDocType(opt);
     setDropdownOpen((prev) => ({ ...prev, dt: false }));
@@ -954,118 +1009,129 @@ export default function FilterSection({
   /* ---------------- JSX ---------------- */
 
   return (
-    <div className="filters-wrapper" ref={wrapperRef}>
-      <div className="filter-header">
-        {!isTemporary && (
-          <div className="breadcrumb-filter">
-            {/* Business Unit */}
-            <div className="filter-block">
-              <span className="filter-label">Business Unit</span>
-              <button
-                className={`breadcrumb-item ${dropdownOpen.bu ? 'active' : ''}`}
-                onClick={() => toggleDropdown('bu')}
-              >
-                <span>{selectedBU?.label || 'Select Site'}</span>
-                <span className="arrow-icon">
-                  {dropdownOpen.bu ? '▴' : '▾'}
-                </span>
-              </button>
+    <div className="filters-wrapper-wrapper">
+      <div
+        className={`filters-wrapper ${isPreviewMode ? 'filtersDisabled' : ''}`}
+        ref={wrapperRef}
+      >
+        <div className="filter-header">
+          {!isTemporary && (
+            <div className="breadcrumb-filter">
+              {/* Business Unit */}
+              <div className="filter-block">
+                <span className="filter-label">Business Unit</span>
+                <button
+                  className={`breadcrumb-item ${safeDropdownOpen.bu ? 'active' : ''}`}
+                  onClick={() => toggleDropdown('bu')}
+                  disabled={isPreviewMode}
+                >
+                  <span>{selectedBU?.label || 'Select Site'}</span>
+                  <span className="arrow-icon">
+                    {safeDropdownOpen.bu ? '▴' : '▾'}
+                  </span>
+                </button>
 
-              {dropdownOpen.bu && renderDropdown('bu', buOptions, selectBU)}
+                {!isPreviewMode &&
+                  safeDropdownOpen.bu &&
+                  renderDropdown('bu', buOptions, selectBU)}
+              </div>
+
+              <span className="breadcrumb-slash">/</span>
+
+              {/* Fleet */}
+              <div className="filter-block">
+                <span className="filter-label">Fleet</span>
+                <button
+                  className={`breadcrumb-item ${safeDropdownOpen.fleet ? 'active' : ''}`}
+                  onClick={() => toggleDropdown('fleet')}
+                  disabled={isPreviewMode || !selectedBU}
+                >
+                  <span>{selectedFleet?.label || 'Select Library'}</span>
+                  <span className="arrow-icon">
+                    {safeDropdownOpen.fleet ? '▴' : '▾'}
+                  </span>
+                </button>
+
+                {!isPreviewMode &&
+                  safeDropdownOpen.fleet &&
+                  renderDropdown(
+                    'fleet',
+                    fleetOptions,
+                    selectFleet,
+                    loadingFleet
+                  )}
+              </div>
+
+              <span className="breadcrumb-slash">/</span>
+
+              {/* Vessel */}
+              <div className="filter-block">
+                <span className="filter-label">Vessel</span>
+                <button
+                  className={`breadcrumb-item ${safeDropdownOpen.vessel ? 'active' : ''}`}
+                  onClick={() => toggleDropdown('vessel')}
+                  disabled={isPreviewMode || !selectedFleet}
+                >
+                  <span>{selectedVessel?.label || 'Select Folder'}</span>
+                  <span className="arrow-icon">
+                    {safeDropdownOpen.vessel ? '▴' : '▾'}
+                  </span>
+                </button>
+
+                {!isPreviewMode &&
+                  safeDropdownOpen.vessel &&
+                  renderDropdown(
+                    'vessel',
+                    vesselOptions,
+                    selectVessel,
+                    loadingVessel
+                  )}
+              </div>
+
+              <span className="breadcrumb-slash">/</span>
+
+              {/* Doc Type */}
+              <div className="filter-block">
+                <span className="filter-label">Document Type</span>
+                <button
+                  className={`breadcrumb-item ${safeDropdownOpen.dt ? 'active' : ''}`}
+                  onClick={() => toggleDropdown('dt')}
+                  disabled={isPreviewMode || !selectedVessel}
+                >
+                  <span>
+                    {selectedDocType?.label || 'Select Document Type'}
+                  </span>
+                  <span className="arrow-icon">
+                    {safeDropdownOpen.dt ? '▴' : '▾'}
+                  </span>
+                </button>
+
+                {!isPreviewMode &&
+                  safeDropdownOpen.dt &&
+                  renderDropdown(
+                    'dt',
+                    docTypeOptions,
+                    selectDocType,
+                    loadingDocType
+                  )}
+              </div>
             </div>
+          )}
 
-            <span className="breadcrumb-slash">/</span>
-
-            {/* Fleet */}
-            <div className="filter-block">
-              <span className="filter-label">Fleet</span>
-              <button
-                className={`breadcrumb-item ${
-                  dropdownOpen.fleet ? 'active' : ''
-                }`}
-                disabled={!selectedBU}
-                onClick={() => toggleDropdown('fleet')}
-              >
-                <span>{selectedFleet?.label || 'Select Library'}</span>
-                <span className="arrow-icon">
-                  {dropdownOpen.fleet ? '▴' : '▾'}
-                </span>
-              </button>
-
-              {dropdownOpen.fleet &&
-                renderDropdown(
-                  'fleet',
-                  fleetOptions,
-                  selectFleet,
-                  loadingFleet
-                )}
-            </div>
-
-            <span className="breadcrumb-slash">/</span>
-
-            {/* Vessel */}
-            <div className="filter-block">
-              <span className="filter-label">Vessel</span>
-              <button
-                className={`breadcrumb-item ${
-                  dropdownOpen.vessel ? 'active' : ''
-                }`}
-                disabled={!selectedFleet}
-                onClick={() => toggleDropdown('vessel')}
-              >
-                <span>{selectedVessel?.label || 'Select Folder'}</span>
-                <span className="arrow-icon">
-                  {dropdownOpen.vessel ? '▴' : '▾'}
-                </span>
-              </button>
-
-              {dropdownOpen.vessel &&
-                renderDropdown(
-                  'vessel',
-                  vesselOptions,
-                  selectVessel,
-                  loadingVessel
-                )}
-            </div>
-
-            <span className="breadcrumb-slash">/</span>
-
-            {/* Doc Type */}
-            <div className="filter-block">
-              <span className="filter-label">Document Type</span>
-              <button
-                className={`breadcrumb-item ${dropdownOpen.dt ? 'active' : ''}`}
-                disabled={!selectedVessel}
-                onClick={() => toggleDropdown('dt')}
-              >
-                <span>{selectedDocType?.label || 'Select Document Type'}</span>
-                <span className="arrow-icon">
-                  {dropdownOpen.dt ? '▴' : '▾'}
-                </span>
-              </button>
-
-              {dropdownOpen.dt &&
-                renderDropdown(
-                  'dt',
-                  docTypeOptions,
-                  selectDocType,
-                  loadingDocType
-                )}
-            </div>
+          <div className="filter-toggle">
+            <label className="checkbox-label">
+              <span className="checkbox-text">Temporary File</span>
+              <input
+                checked={isTemporary}
+                type="checkbox"
+                disabled={isPreviewMode}
+                onChange={handleTemporary}
+              />
+            </label>
           </div>
-        )}
-
-        <div className="filter-toggle">
-          <label className="checkbox-label">
-            <span className="checkbox-text">Temporary File</span>
-            <input
-              checked={isTemporary}
-              type="checkbox"
-              onChange={handleTemporary}
-            />
-          </label>
         </div>
       </div>
+      {isPreviewMode && <div className="filters-overlay" />}
     </div>
   );
 }
@@ -1075,4 +1141,5 @@ FilterSection.propTypes = {
   isTemporary: PropTypes.bool.isRequired,
   activeFilters: PropTypes.object,
   onFiltersChange: PropTypes.func,
+  isPreviewMode: PropTypes.bool,
 };

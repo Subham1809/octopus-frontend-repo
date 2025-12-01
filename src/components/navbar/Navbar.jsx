@@ -13,6 +13,7 @@ import './Navbar.css';
 
 export default function Navbar() {
   const [activeKey, setActiveKey] = useState('chatbot');
+  const [chatUserEmail, setChatUserEmail] = useState(null);
   const [userRole, setUserRole] = useState('user');
 
   useEffect(() => {
@@ -21,6 +22,12 @@ export default function Navbar() {
       setUserRole(user.role.toLowerCase());
     }
   }, []);
+
+  useEffect(() => {
+    if (chatUserEmail) {
+      setActiveKey('chatbot'); // auto-switch to Chatbot tab
+    }
+  }, [chatUserEmail]);
 
   const isAdmin = userRole === 'business_admin' || userRole === 'super_admin';
 
@@ -64,15 +71,21 @@ export default function Navbar() {
       <div className="navbar-content">
         {isAdmin ? (
           <>
-            {activeKey === 'chatbot' && <Chatbot />}
-            {activeKey === 'userManagement' && <UserManagement />}
+            {activeKey === 'chatbot' && (
+              <Chatbot chatUserEmail={chatUserEmail} />
+            )}
+
+            {activeKey === 'userManagement' && (
+              <UserManagement setChatUserEmail={setChatUserEmail} />
+            )}
+
             {activeKey === 'botConfig' && <BotConfiguration />}
             {activeKey === 'sharepoint' && userRole === 'super_admin' && (
               <SharePointConfiguration />
             )}
           </>
         ) : (
-          <Chatbot />
+          <Chatbot chatUserEmail={chatUserEmail} />
         )}
       </div>
     </>

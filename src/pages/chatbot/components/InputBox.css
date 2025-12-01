@@ -307,3 +307,64 @@
   text-align: center;
   width: 100%;
 }
+
+/* ======================================================
+   DISABLED STATE — visual feedback when bot is responding
+   ====================================================== */
+.chatWindow_inputBoxDiv.disabledState {
+  background-color: #f3f3f3 !important;
+  opacity: 0.6;
+  cursor: not-allowed;
+  border-color: #dcdcdc;
+}
+
+.chatWindow_inputBoxDiv.disabledState textarea,
+.chatWindow_inputBoxDiv.disabledState button,
+.chatWindow_inputBoxDiv.disabledState .chatWindow_inputBoxUploadDocButton {
+  pointer-events: none !important;
+  cursor: not-allowed !important;
+  background-color: #e6e6e6 !important;
+  color: #999 !important;
+}
+
+/* Disabled send button styling */
+.chatWindow_UserInputSendQueryButton:disabled {
+  background-color: #ccc !important;
+  color: #888 !important;
+  cursor: not-allowed !important;
+}
+
+/* Disabled attachment icon */
+.chatWindow_inputBoxUploadDocButton:disabled {
+  color: #aaa !important;
+  cursor: not-allowed !important;
+}
+
+/* Disabled textarea style */
+.chatWindow_UserInputBox:disabled {
+  background-color: #f0f0f0 !important;
+  color: #888 !important;
+  cursor: not-allowed !important;
+}
+
+/* ======================================================
+   FULL DISABLED MODE (covers entire InputBox container)
+   ====================================================== */
+
+.chatWindow_inputBoxMainContainer.inputDisabled {
+  opacity: 0.55; /* fade entire UI */
+  pointer-events: none; /* block all interaction */
+  filter: grayscale(40%); /* subtle visual cue */
+  cursor: not-allowed;
+}
+
+/* Optional: dark overlay for stronger disabled effect */
+/* .chatWindow_inputBoxMainContainer.inputDisabled::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(2px);
+  border-radius: 8px;
+  pointer-events: none;
+} */

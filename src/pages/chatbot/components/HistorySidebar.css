@@ -313,3 +313,13 @@
   font-size: 13px;
   color: #666;
 }
+
+/* Disabled Button Style for Preview Mode */
+.disabled-btn {
+  opacity: 0.5;
+  pointer-events: none;
+  cursor: not-allowed;
+  background-color: #d3d3d3 !important; /* light grey */
+  color: #666 !important;
+  border-color: #ccc !important;
+}

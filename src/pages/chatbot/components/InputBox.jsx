@@ -5,6 +5,7 @@ import { BiPaperclip } from 'react-icons/bi';
 import { FiArrowUp, FiX } from 'react-icons/fi';
 
 import './InputBox.css';
+import Toast from '../../../../src/components/toast/Toast.jsx';
 import {
   logUIEvent,
   logUIError,
@@ -12,6 +13,13 @@ import {
 } from '../../../../src/telemetry/index.js';
 
 const INPUTBOX_EVENT = 'inputbox';
+
+const TOAST_TYPES = {
+  ERROR: 'error',
+  INFO: 'info',
+  SUCCESS: 'success',
+  WARNING: 'warning',
+};
 
 /* -----------------------------------------------------
    Move fileToBase64 to outer scope (unicorn rule)
@@ -40,6 +48,7 @@ export default function InputBox({
   deleteTempDocBeforeUpload,
   isBotResponding,
   isTemporary,
+  disableInput,
 }) {
   const [message, setMessage] = useState('');
   const [selectedFile, setSelectedFile] = useState(null);
@@ -48,10 +57,31 @@ export default function InputBox({
   const [hasUploadedFileInSession, setHasUploadedFileInSession] =
     useState(false);
 
+  const [isUploadLocked, setIsUploadLocked] = useState(false);
+  // const isDisabled = Boolean(disableInput) || Boolean(isBotResponding);
+
   /* -------------------------------------------
      NEW: Remount file input every time we reset
   ------------------------------------------- */
   const [fileInputKey, setFileInputKey] = useState(Date.now());
+
+  const [toast, setToast] = useState({
+    show: false,
+    message: '',
+    type: TOAST_TYPES.INFO,
+  });
+
+  const showToast = (message, type = TOAST_TYPES.ERROR) => {
+    setToast({
+      show: true,
+      message,
+      type,
+    });
+  };
+
+  const handleToastClose = () => {
+    setToast({ show: false, message: '', type: TOAST_TYPES.INFO });
+  };
 
   /* -------------------------------------------
      NEW: Safe & always-present list of extensions
@@ -132,11 +162,9 @@ export default function InputBox({
         `${correlationId} | ${email} | frontend | invalid file type | ${INPUTBOX_EVENT} | .${extension}`
       );
 
-      alert(
-        `Invalid file type.\nAllowed: ${safeAllowedTypes
-          .map((x) => `.${x}`)
-          .join(', ')}`
-      );
+      const allowed = safeAllowedTypes.map((x) => `.${x}`).join(', ');
+
+      showToast(`Invalid file type. Allowed: ${allowed}`, TOAST_TYPES.ERROR);
 
       setFileInputKey(Date.now());
       return;
@@ -147,7 +175,14 @@ export default function InputBox({
 
     try {
       const base64String = await fileToBase64(file);
-      setFileBase64(base64String);
+
+      // Remove "data:image/png;base64,"
+      const cleaned = base64String.includes(',')
+        ? base64String.split(',')[1]
+        : base64String;
+
+      // Save ONLY the raw base64 part
+      setFileBase64(cleaned);
 
       logUIEvent(
         `${correlationId} | ${email} | frontend | file upload | ${INPUTBOX_EVENT}`
@@ -227,7 +262,11 @@ export default function InputBox({
 
     // HARD BLOCK: Temporary chat must have 1 file upload before sending anything
     if (isTemporary && !hasUploadedFileInSession) {
-      alert('Please upload a document before asking your question.');
+      showToast(
+        'Please upload a document before asking your question.',
+        TOAST_TYPES.ERROR
+      );
+
       return;
     }
     if (!message.trim() && !(selectedFile && allowFileOnly)) {
@@ -263,6 +302,14 @@ export default function InputBox({
     }
 
     setMessage('');
+
+    // If temporary chat, only clear the message (already done above)
+    if (isTemporary) {
+      setIsUploadLocked(true); // lock the file once upload starts
+      return;
+    }
+
+    // Normal chat → Clear attachments
     setSelectedFile(null);
     setFileBase64(null);
     setFileInputKey(Date.now());
@@ -276,7 +323,11 @@ export default function InputBox({
   const acceptString = safeAllowedTypes.map((ext) => `.${ext}`).join(',');
 
   return (
-    <div className="chatWindow_inputBoxMainContainer">
+    <div
+      className={`chatWindow_inputBoxMainContainer ${
+        isBotResponding || disableInput ? 'inputDisabled' : ''
+      }`}
+    >
       <div className="chatWindow_verticalDivider" />
 
       <div className="chatWindow_rightInputSection">
@@ -288,7 +339,7 @@ export default function InputBox({
           style={{ display: 'none' }}
           type="file"
           onChange={handleFileChange}
-          disabled={isBotResponding}
+          disabled={isBotResponding || disableInput}
         />
 
         {selectedFile && (
@@ -305,15 +356,17 @@ export default function InputBox({
               {selectedFile.name}
             </div>
 
-            <button
-              aria-label="Remove file"
-              className="chatWindow_fileRemoveButton"
-              type="button"
-              onClick={removeFile}
-              disabled={isBotResponding}
-            >
-              <FiX size={14} />
-            </button>
+            {!isUploadLocked && (
+              <button
+                aria-label="Remove file"
+                className="chatWindow_fileRemoveButton"
+                type="button"
+                onClick={removeFile}
+                disabled={isBotResponding || disableInput}
+              >
+                <FiX size={14} />
+              </button>
+            )}
           </div>
         )}
 
@@ -327,7 +380,7 @@ export default function InputBox({
             title="Attach a file"
             type="button"
             onClick={handleFileClick}
-            disabled={isBotResponding}
+            disabled={isBotResponding || disableInput}
           >
             <BiPaperclip size={18} />
           </button>
@@ -339,7 +392,7 @@ export default function InputBox({
                 ? 'Please wait, bot is responding...'
                 : 'Ask Anything'
             }
-            disabled={isBotResponding}
+            disabled={isBotResponding || disableInput}
             ref={textareaRef}
             rows={1}
             value={message}
@@ -368,6 +421,12 @@ export default function InputBox({
           </button>
         </div>
       </div>
+      <Toast
+        show={toast.show}
+        message={toast.message}
+        type={toast.type}
+        onClose={handleToastClose}
+      />
     </div>
   );
 }
@@ -380,4 +439,5 @@ InputBox.propTypes = {
   deleteTempDocBeforeUpload: PropTypes.func,
   isBotResponding: PropTypes.bool,
   isTemporary: PropTypes.bool.isRequired,
+  disableInput: PropTypes.bool,
 };
