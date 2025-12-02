@@ -1,0 +1,52 @@
+.um-chat-wrapper {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.um-chat-header {
+  padding: 14px 0px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  width: 95%;
+  margin: auto;
+}
+
+.um-back-btn {
+  border: none;
+  background: none;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #333;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.um-back-icon {
+  font-size: 20px;
+  font-weight: 700;
+  stroke-width: 2;
+}
+
+.um-back-btn,
+.um-back-btn .um-back-arrow {
+  font-size: 18px;
+  font-weight: 700;
+  font-family: inherit;
+}
+
+.um-back-btn:hover {
+  text-decoration: underline;
+}
+
+.um-chat-content {
+  position: relative;
+  flex: 1;
+  background: white;
+  padding-top: 8rem;
+  overflow: hidden;
+}

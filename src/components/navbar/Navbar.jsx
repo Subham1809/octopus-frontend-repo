@@ -23,11 +23,11 @@ export default function Navbar() {
     }
   }, []);
 
-  useEffect(() => {
-    if (chatUserEmail) {
-      setActiveKey('chatbot'); // auto-switch to Chatbot tab
-    }
-  }, [chatUserEmail]);
+  // useEffect(() => {
+  //   if (chatUserEmail) {
+  //     setActiveKey('chatbot');
+  //   }
+  // }, [chatUserEmail]);
 
   const isAdmin = userRole === 'business_admin' || userRole === 'super_admin';
 
@@ -72,20 +72,26 @@ export default function Navbar() {
         {isAdmin ? (
           <>
             {activeKey === 'chatbot' && (
-              <Chatbot chatUserEmail={chatUserEmail} />
+              // Chatbot tab → normal chatbot (no forced user preview)
+              <Chatbot chatUserEmail={null} />
             )}
 
             {activeKey === 'userManagement' && (
-              <UserManagement setChatUserEmail={setChatUserEmail} />
+              // Pass both value + setter so UserManagement can embed Chatbot
+              <UserManagement
+                chatUserEmail={chatUserEmail}
+                setChatUserEmail={setChatUserEmail}
+              />
             )}
 
             {activeKey === 'botConfig' && <BotConfiguration />}
+
             {activeKey === 'sharepoint' && userRole === 'super_admin' && (
               <SharePointConfiguration />
             )}
           </>
         ) : (
-          <Chatbot chatUserEmail={chatUserEmail} />
+          <Chatbot chatUserEmail={null} />
         )}
       </div>
     </>

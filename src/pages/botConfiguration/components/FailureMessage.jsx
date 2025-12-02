@@ -93,10 +93,10 @@ const FailureMessage = ({ config, loading, saving, onSave, userRole }) => {
             <div className="failure-edit-item" key={msg.id}>
               <label>{msg.label}</label>
               <input
+                maxLength={CHAR_LIMIT}
                 type="text"
                 value={msg.text}
                 onChange={(e) => handleChange(msg.id, e.target.value)}
-                maxLength={CHAR_LIMIT}
               />
             </div>
           ))}

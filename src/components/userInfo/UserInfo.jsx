@@ -47,7 +47,10 @@ const UserInfo = ({ showWelcome, avatarPosition }) => {
         name: user.name || 'N/A',
         email: user.username || 'N/A',
         // role: user.role || 'Associate',
-        avatar: user.avatar || avatarPlaceholder,
+        avatar:
+          user.avatar && user.avatar.trim() !== ''
+            ? user.avatar
+            : avatarPlaceholder,
       });
     }
   }, []);

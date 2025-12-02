@@ -10,10 +10,10 @@ const DeleteUserComp = ({ show, handleClose, handleDelete, userName }) => {
     <Modal
       centered
       backdrop="static"
+      dialogClassName="custom-modal-width"
       keyboard={false}
       show={show}
       onHide={handleClose}
-      dialogClassName="custom-modal-width"
     >
       <Modal.Body className="delete-modal-body">
         {/* Icon with circle effect */}

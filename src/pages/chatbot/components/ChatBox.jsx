@@ -23,50 +23,22 @@ import {
 } from '../../../../src/telemetry/index.js';
 import BotAvatar from '../../../assets/BotAvatar.png';
 import UserImage from '../../../assets/UserImage.png';
+import { getUser } from '../../../utils/auth.js';
 import './ChatBox.css';
 
 const CORRELATION_HEADER = 'x-correlation-id';
 const FEEDBACK_API_PATH = '/api/chat/submit-feedback';
 // ---------------- Utility ----------------
-/* eslint-disable no-unused-vars */
-function stripMessageSuffix(id) {
-  if (typeof id !== 'string') {
-    return id;
-  }
-  return id.replace(/__(bot|user)$/i, '');
-}
-/* eslint-enable no-unused-vars */
 
-// function getActivityId(msg) {
-//   if (!msg) {
-//     return null;
-//   }
-
-//   const { channelId, from, activityId, id } = msg;
-//   const isDirectLine =
-//     channelId === 'directline' || (from && typeof from === 'object');
-
-//   if (isDirectLine) {
-//     if (typeof activityId === 'string') {
-//       return activityId;
-//     }
-//     if (typeof id === 'string') {
-//       return id;
-//     }
-//     return null;
-//   }
-
-//   const raw =
-//     (typeof activityId === 'string' && activityId) ||
-//     (typeof id === 'string' && id) ||
-//     null;
-
-//   return raw ? raw.replace(/__bot$/i, '') : null;
-// }
-
-//   PATCH — always resolve correct bot bubble ID
 function getBubbleId(msg) {
-  return msg?.activityId || msg?.id || msg?.channelMessageId || null;
+  return (
+    msg?.finalMessageId ||
+    msg?.trueActivityId ||
+    msg?.activityId ||
+    msg?.id ||
+    msg?.channelMessageId ||
+    null
+  );
 }
 
 // ---------------- Attachments ----------------
@@ -84,15 +56,15 @@ function renderBase64Attachment(file) {
   const href = toDataUrl(file.mimeType, file.base64);
 
   if (isImg) {
-    return <img src={href} alt={file.name || 'image'} />;
+    return <img alt={file.name || 'image'} src={href} />;
   }
 
   return (
     <a
       download={file.name}
       href={href}
-      target="_blank"
       rel="noopener noreferrer"
+      target="_blank"
     >
       {file.name || 'attachment'}
     </a>
@@ -105,14 +77,14 @@ function renderBlobAttachment(file) {
 
   const isImg = file.type?.startsWith('image/');
   return isImg ? (
-    <img src={url} alt={file.name || 'Uploaded'} onLoad={revokeLater} />
+    <img alt={file.name || 'Uploaded'} src={url} onLoad={revokeLater} />
   ) : (
     <a
       download={file.name}
       href={url}
-      onClick={revokeLater}
-      target="_blank"
       rel="noopener noreferrer"
+      target="_blank"
+      onClick={revokeLater}
     >
       {file.name || 'attachment'}
     </a>
@@ -134,7 +106,7 @@ function renderAttachment(file) {
     const href = toDataUrl(file.mimeType, file.base64);
     return isImg ? (
       <div className="user-image-preview">
-        <img src={href} alt={file.name || 'image'} />
+        <img alt={file.name || 'image'} src={href} />
       </div>
     ) : (
       renderBase64Attachment(file)
@@ -149,7 +121,7 @@ function renderAttachment(file) {
 
       return (
         <div className="user-image-preview">
-          <img src={url} alt={file.name || 'Uploaded'} onLoad={revokeLater} />
+          <img alt={file.name || 'Uploaded'} src={url} onLoad={revokeLater} />
         </div>
       );
     }
@@ -161,9 +133,20 @@ function renderAttachment(file) {
 
 // ---------------- UserMessage ----------------
 function UserMessage({ msg }) {
+  // Load user avatar from localStorage
+  const storedUser = getUser();
+  const dynamicAvatar =
+    storedUser?.avatar && storedUser.avatar.trim() !== ''
+      ? storedUser.avatar
+      : UserImage; // fallback to static
+
   return (
     <div className="message-row user">
-      <img src={UserImage} alt="User Avatar" className="avatar user-avatar" />
+      <img
+        alt="User Avatar"
+        className="avatar user-avatar"
+        src={dynamicAvatar}
+      />
       <div>
         <div className="message-bubble user-bubble">
           {msg.text && <div className="message-text">{msg.text}</div>}
@@ -176,6 +159,7 @@ function UserMessage({ msg }) {
     </div>
   );
 }
+
 UserMessage.propTypes = {
   msg: PropTypes.object.isRequired,
 };
@@ -193,29 +177,29 @@ function FeedbackBar({ messageId, state, onFeedback, show }) {
     <div className="feedback-icons">
       {isLiked ? (
         <AiFillLike
+          className="feedback-icon like filled animate-pop"
           size={20}
           onClick={() => onFeedback(messageId, 'like')}
-          className="feedback-icon like filled animate-pop"
         />
       ) : (
         <AiOutlineLike
+          className="feedback-icon like"
           size={20}
           onClick={() => onFeedback(messageId, 'like')}
-          className="feedback-icon like"
         />
       )}
 
       {isDisliked ? (
         <AiFillDislike
+          className="feedback-icon dislike filled animate-pop"
           size={20}
           onClick={() => onFeedback(messageId, 'dislike')}
-          className="feedback-icon dislike filled animate-pop"
         />
       ) : (
         <AiOutlineDislike
+          className="feedback-icon dislike"
           size={20}
           onClick={() => onFeedback(messageId, 'dislike')}
-          className="feedback-icon dislike"
         />
       )}
     </div>
@@ -245,7 +229,7 @@ function BotMessage({ msg, feedback, onFeedback }) {
 
   return (
     <div className="message-row bot">
-      <img src={BotAvatar} alt="Bot Avatar" className="avatar bot-avatar" />
+      <img alt="Bot Avatar" className="avatar bot-avatar" src={BotAvatar} />
       <div>
         <div className="message-bubble bot-bubble">
           {showTyping ? (
@@ -260,15 +244,15 @@ function BotMessage({ msg, feedback, onFeedback }) {
               <p className="botsubheading">Here is the response</p>
 
               <TypingText
-                text={msg.text}
+                loadedFromHistory={msg.loadedFromHistory}
                 speed={20}
+                text={msg.text}
                 onComplete={() => {
                   setShowExtras(true);
                   if (typeof msg.onTypingDone === 'function') {
                     msg.onTypingDone(); // call ChatArea unlock!
                   }
                 }}
-                loadedFromHistory={msg.loadedFromHistory}
               />
 
               {showExtras && (
@@ -280,11 +264,22 @@ function BotMessage({ msg, feedback, onFeedback }) {
                         {msg.sources.map((s, index) => (
                           <li key={index}>
                             <a
-                              href={s.web_url || s.url || s.href}
-                              target="_blank"
+                              href={buildPdfUrl(s)}
                               rel="noopener noreferrer"
+                              target="_blank"
                             >
-                              {s.file_name || s.name || s.title || s.url}
+                              {(() => {
+                                const base =
+                                  s.file_name || s.name || s.title || s.url;
+
+                                const page =
+                                  Array.isArray(s.page_number) &&
+                                  s.page_number.length > 0
+                                    ? ` (Page ${s.page_number[0]})`
+                                    : '';
+
+                                return base + page;
+                              })()}
                             </a>
                           </li>
                         ))}
@@ -309,10 +304,10 @@ function BotMessage({ msg, feedback, onFeedback }) {
                     <div className="bot-images-section fade-in">
                       {msg.images.map((img, index) => (
                         <img
+                          alt=""
+                          className="bot-image"
                           key={index}
                           src={img}
-                          className="bot-image"
-                          alt=""
                         />
                       ))}
                     </div>
@@ -324,9 +319,9 @@ function BotMessage({ msg, feedback, onFeedback }) {
                 <div className="feedback-inside-bubble">
                   <FeedbackBar
                     messageId={feedbackTargetId}
+                    show={!msg.loading}
                     state={feedback}
                     onFeedback={onFeedback}
-                    show={!msg.loading}
                   />
                 </div>
               )}
@@ -347,6 +342,27 @@ BotMessage.propTypes = {
   feedback: PropTypes.object.isRequired,
   onFeedback: PropTypes.func.isRequired,
 };
+
+function buildPdfUrl(s) {
+  const url = s.web_url || s.url || s.href;
+  if (!url) {
+    return '';
+  }
+
+  const page =
+    Array.isArray(s.page_number) && s.page_number.length > 0
+      ? s.page_number[0]
+      : null;
+
+  if (!page) {
+    return url;
+  }
+
+  // Remove any existing `#...` fragments so our page fragment becomes the final one
+  const clean = url.split('#')[0];
+
+  return `${clean}#page=${page}`;
+}
 
 // ---------------- Main ChatBox ----------------
 export default function ChatBox({
@@ -537,19 +553,24 @@ export default function ChatBox({
           //   PATCH — use correct ID as React key
           const key = getBubbleId(msg) || `${msg.type}-${index}`;
 
+          // TEMP DEBUG LOG (safe)
+          if (msg.type === 'bot') {
+            // eslint-disable-next-line no-console
+            console.log('BOT BUBBLE LIVE:', msg);
+          }
           if (msg.type === 'user') {
             return <UserMessage key={key} msg={msg} />;
           }
 
           return (
             <BotMessage
+              feedback={feedback}
               key={key}
               msg={{
                 ...msg,
                 isTemporarySession,
                 onTypingDone, //   inject callback
               }}
-              feedback={feedback}
               onFeedback={handleFeedback}
             />
           );
@@ -558,9 +579,9 @@ export default function ChatBox({
         {showThinking && (
           <div className="message-row bot">
             <img
-              src={BotAvatar}
               alt="Bot Avatar"
               className="avatar bot-avatar"
+              src={BotAvatar}
             />
             <div>
               <div className="message-bubble bot-bubble">

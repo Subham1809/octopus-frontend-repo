@@ -1,6 +1,6 @@
 /* Parent container */
 .chatWindow_inputBoxMainContainer {
-  position: sticky;
+  /* position: sticky; */
   bottom: 0;
   left: 0;
   right: 0;
@@ -10,7 +10,7 @@
   z-index: 10;
   display: flex; /* keep flex layout */
   align-items: stretch; /* changed so left toggle and input box match heights */
-  padding-top: 4rem !important;
+  padding-top: 0rem !important;
 }
 
 /* NEW: Left toggle section - fixed width to prevent input shift */
@@ -273,7 +273,7 @@
 @media screen and (min-width: 1440px) {
   .chatWindow_inputBoxMainContainer {
     /* margin-top: 13rem !important; */
-    padding-top: 5rem;
+    padding-top: 0rem;
   }
 }
 
@@ -357,14 +357,3 @@
   filter: grayscale(40%); /* subtle visual cue */
   cursor: not-allowed;
 }
-
-/* Optional: dark overlay for stronger disabled effect */
-/* .chatWindow_inputBoxMainContainer.inputDisabled::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(2px);
-  border-radius: 8px;
-  pointer-events: none;
-} */
