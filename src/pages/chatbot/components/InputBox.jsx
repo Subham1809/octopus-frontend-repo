@@ -333,13 +333,13 @@ export default function InputBox({
       <div className="chatWindow_rightInputSection">
         {/* NEW: key={fileInputKey} ensures browser always respects accept */}
         <input
-          key={fileInputKey}
           accept={acceptString}
+          disabled={isBotResponding || disableInput}
+          key={fileInputKey}
           ref={fileRef}
           style={{ display: 'none' }}
           type="file"
           onChange={handleFileChange}
-          disabled={isBotResponding || disableInput}
         />
 
         {selectedFile && (
@@ -360,9 +360,9 @@ export default function InputBox({
               <button
                 aria-label="Remove file"
                 className="chatWindow_fileRemoveButton"
+                disabled={isBotResponding || disableInput}
                 type="button"
                 onClick={removeFile}
-                disabled={isBotResponding || disableInput}
               >
                 <FiX size={14} />
               </button>
@@ -377,22 +377,22 @@ export default function InputBox({
         >
           <button
             className="chatWindow_inputBoxUploadDocButton"
+            disabled={isBotResponding || disableInput}
             title="Attach a file"
             type="button"
             onClick={handleFileClick}
-            disabled={isBotResponding || disableInput}
           >
             <BiPaperclip size={18} />
           </button>
 
           <textarea
             className="chatWindow_UserInputBox"
+            disabled={isBotResponding || disableInput}
             placeholder={
               isBotResponding
                 ? 'Please wait, bot is responding...'
                 : 'Ask Anything'
             }
-            disabled={isBotResponding || disableInput}
             ref={textareaRef}
             rows={1}
             value={message}
@@ -422,8 +422,8 @@ export default function InputBox({
         </div>
       </div>
       <Toast
-        show={toast.show}
         message={toast.message}
+        show={toast.show}
         type={toast.type}
         onClose={handleToastClose}
       />

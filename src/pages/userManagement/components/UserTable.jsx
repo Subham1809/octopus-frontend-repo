@@ -168,42 +168,42 @@ const UserTable = ({
               </td>
               <td className="action-icons">
                 <OverlayTrigger
-                  placement="top"
                   overlay={<Tooltip>Delete</Tooltip>}
+                  placement="top"
                 >
                   <button
                     aria-label="Delete user"
-                    onClick={() => handleDeleteClick(user)}
-                    disabled={disableActions}
                     className={disableActions ? DISABLED_CLASS : ''}
+                    disabled={disableActions}
+                    onClick={() => handleDeleteClick(user)}
                   >
                     <DeleteIcon />
                   </button>
                 </OverlayTrigger>
                 <OverlayTrigger
-                  placement="top"
                   overlay={<Tooltip>Edit</Tooltip>}
+                  placement="top"
                 >
                   <button
                     aria-label="Edit user"
+                    className={disableActions ? DISABLED_CLASS : ''}
+                    disabled={disableActions}
                     onClick={() => {
                       setUserToEdit(user);
                       setShowEditUserModal(true);
                     }}
-                    disabled={disableActions}
-                    className={disableActions ? DISABLED_CLASS : ''}
                   >
                     <EditIcon />
                   </button>
                 </OverlayTrigger>
                 <OverlayTrigger
-                  placement="top"
                   overlay={<Tooltip>Chat History</Tooltip>}
+                  placement="top"
                 >
                   <button
                     aria-label="View user"
-                    disabled={disableActions}
                     className={disableActions ? DISABLED_CLASS : ''}
+                    disabled={disableActions}
                     onClick={() => onViewUser(user.email)}
                   >
                     <ViewIcon />

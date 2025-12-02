@@ -523,10 +523,11 @@ const AddUser = ({ show, onClose, onSubmit }) => {
               </Col>
 
               <Col md={4}>
-                <Form.Group style={{ position: 'relative' }} ref={emailRef}>
+                <Form.Group ref={emailRef} style={{ position: 'relative' }}>
                   <Form.Label className="field-label">User Email</Form.Label>
                   <Form.Control
                     required
+                    autoComplete="off"
                     className="kuok-input"
                     disabled={isUserSaved}
                     id="email"
@@ -534,15 +535,14 @@ const AddUser = ({ show, onClose, onSubmit }) => {
                     type="email"
                     value={formData.email}
                     onChange={handleChange}
-                    autoComplete="off"
                   />
                   {showEmailDropdown && emailSuggestions.length > 0 && (
                     <ul className="email-suggestions">
                       {emailSuggestions.map((email) => (
                         <li key={email}>
                           <button
-                            type="button"
                             className="email-suggestion-btn"
+                            type="button"
                             onClick={() => {
                               setFormData((prev) => ({ ...prev, email }));
                               setEmailSuggestions([]);

@@ -96,7 +96,7 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
   };
 
   return (
-    <Modal show={show} onHide={handleClose} centered backdrop="static">
+    <Modal centered backdrop="static" show={show} onHide={handleClose}>
       <Modal.Header closeButton>
         <Modal.Title>Add SharePoint Library</Modal.Title>
       </Modal.Header>
@@ -107,8 +107,8 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
             <Form.Label>Site Name (Business Unit)</Form.Label>
             <Form.Control
               className="kuok-input"
-              type="text"
               placeholder="Enter library name"
+              type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
@@ -117,8 +117,8 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
           <Form.Group className="mb-3">
             <Form.Label>SharePoint URL</Form.Label>
             <Form.Control
-              type="text"
               placeholder="https://your-site.sharepoint.com/..."
+              type="text"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
             />
@@ -128,18 +128,18 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
 
       <Modal.Footer>
         <Button
-          variant="outline-danger"
           className="custom-cancel-btn"
-          onClick={handleClose}
           disabled={loading}
+          variant="outline-danger"
+          onClick={handleClose}
         >
           Cancel
         </Button>
 
         <Button
           className="btn-primary-cta"
-          onClick={handleSubmit}
           disabled={!name.trim() || !url.trim() || loading}
+          onClick={handleSubmit}
         >
           {loading ? 'Submitting...' : 'Submit'}
         </Button>

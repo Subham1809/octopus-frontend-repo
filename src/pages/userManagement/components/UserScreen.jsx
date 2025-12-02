@@ -265,12 +265,12 @@ const UserScreen = ({ setChatUserEmail }) => {
         </div>
       )}
       <UserHeader
+        filters={filters}
+        handleExport={handleExport}
+        refreshUsers={fetchUsers}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
         onApplyFilters={handleApplyUserFilters}
-        filters={filters}
-        refreshUsers={fetchUsers}
-        handleExport={handleExport}
       />
 
       <UserTable

@@ -51,10 +51,10 @@ const WelcomeMessage = ({ config, loading, saving, onSave, userRole }) => {
         (isEditing ? (
           <div className="welcome-edit">
             <textarea
+              maxLength={maxMessageLength} // limit characters to 400
               rows={3}
               value={tempMessage}
               onChange={(e) => setTempMessage(e.target.value)}
-              maxLength={maxMessageLength} // limit characters to 400
             />
             <div className="welcome-actions">
               <button

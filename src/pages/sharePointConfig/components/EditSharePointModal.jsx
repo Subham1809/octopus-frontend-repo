@@ -31,7 +31,7 @@ const EditSharePointModal = ({ show, onClose, onSubmit, selectedLibrary }) => {
   };
 
   return (
-    <Modal show={show} onHide={handleClose} centered backdrop="static">
+    <Modal centered backdrop="static" show={show} onHide={handleClose}>
       <Modal.Header closeButton>
         <Modal.Title>Edit SharePoint Library</Modal.Title>
       </Modal.Header>
@@ -70,8 +70,8 @@ const EditSharePointModal = ({ show, onClose, onSubmit, selectedLibrary }) => {
 
         <Button
           className="btn-primary-cta"
-          onClick={handleSubmit}
           disabled={!name.trim() || !url.trim()}
+          onClick={handleSubmit}
         >
           Update
         </Button>

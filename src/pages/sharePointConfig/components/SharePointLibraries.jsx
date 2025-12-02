@@ -181,9 +181,9 @@ const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
               className="search-input"
               type="text"
               value={query}
-              onFocus={(e) => e.target.parentNode.classList.add('focused')}
               onBlur={(e) => e.target.parentNode.classList.remove('focused')}
               onChange={(e) => setQuery(e.target.value)}
+              onFocus={(e) => e.target.parentNode.classList.add('focused')}
             />
           </div>
 
@@ -212,21 +212,21 @@ const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
         <tbody>
           {filteredLibraries.length === 0 ? (
             <tr>
-              <td colSpan="3" className="text-center py-5 text-muted">
+              <td className="text-center py-5 text-muted" colSpan="3">
                 No records found.
               </td>
             </tr>
           ) : (
             filteredLibraries.map((lib, index) => (
-              <tr key={lib.id} className={index % 2 === 0 ? 'alt-row' : ''}>
+              <tr className={index % 2 === 0 ? 'alt-row' : ''} key={lib.id}>
                 <td>{lib.name}</td>
 
                 <td>
                   <a
-                    href={lib.url}
                     className="spl-url-link"
-                    target="_blank"
+                    href={lib.url}
                     rel="noopener noreferrer"
+                    target="_blank"
                   >
                     {lib.url}
                   </a>
@@ -234,8 +234,8 @@ const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
 
                 <td className="action-icons">
                   <OverlayTrigger
-                    placement="top"
                     overlay={<Tooltip>Delete</Tooltip>}
+                    placement="top"
                   >
                     <button
                       aria-label="Delete library"
@@ -249,8 +249,8 @@ const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
                   </OverlayTrigger>
 
                   <OverlayTrigger
-                    placement="top"
                     overlay={<Tooltip>Edit</Tooltip>}
+                    placement="top"
                   >
                     <button
                       aria-label="Edit library"
@@ -279,17 +279,17 @@ const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
 
       {/* EDIT SHAREPOINT MODAL */}
       <EditSharePointModal
-        show={showEditModal}
         selectedLibrary={selectedLibrary}
+        show={showEditModal}
         onClose={() => setShowEditModal(false)}
         onSubmit={handleEditSubmit}
       />
 
       {/* DELETE POPUP */}
       <DeletePopup
-        show={showDeletePopup}
         handleClose={() => setShowDeletePopup(false)}
         handleDelete={handleDelete}
+        show={showDeletePopup}
         userName={deleteTarget?.name}
       />
 

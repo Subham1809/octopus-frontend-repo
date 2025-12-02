@@ -1,365 +1,24 @@
+// ChatWindow.jsx
 import PropTypes from 'prop-types';
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
 
 import ChatArea, { filterGuard } from './ChatArea.jsx';
+import {
+  TEMP_SESSION_ID,
+  TEMP_SESSION_TITLE,
+  EMPTY_FILTERS,
+} from '../chatbot.constants.js';
+import {
+  resolveNextMessages,
+  normalizeBackendMessages,
+  deriveTitle,
+  updateOrInsertSession,
+  extractFilter,
+  mapFilter,
+} from './ChatWindow.helpers.js';
 import HistorySidebar from './HistorySidebar.jsx';
-
 import './chatwindow.css';
 
-const TEMP_SESSION_ID = 'TEMP';
-const TEMP_SESSION_TITLE = 'Temporary Chat';
-const EMPTY_FILTERS = Object.freeze({
-  businessUnit: '',
-  fleet: '',
-  vessel: '',
-  documentType: '',
-});
-
-/* ---------------- 1) Detect follow-up chunk ------------------- */
-function rnm_isFollowUp(list, botMsgObj) {
-  if (!botMsgObj || botMsgObj.type !== 'bot') {
-    return false;
-  }
-
-  return list.some(
-    (m) => m.type === 'bot' && m.correlationId === botMsgObj.correlationId
-  );
-}
-
-/* ---------------- 2) Sanitize follow-up chunk ----------------- */
-function rnm_sanitizeFollowUp(botMsgObj) {
-  const hasImages =
-    Array.isArray(botMsgObj.images) && botMsgObj.images.length > 0;
-
-  const needsStripping =
-    botMsgObj.text ||
-    (botMsgObj.sources && botMsgObj.sources.length > 0) ||
-    (botMsgObj.followups && botMsgObj.followups.length > 0);
-
-  if (needsStripping) {
-    return {
-      ...botMsgObj,
-      text: '',
-      sources: [],
-      followups: [],
-      images: hasImages ? botMsgObj.images : [],
-      animateTyping: false,
-    };
-  }
-
-  return botMsgObj;
-}
-
-/* ---------------- 3) Merge with existing bot bubble ----------- */
-function rnm_mergeBubble(existing, botMsgObj) {
-  return {
-    ...existing,
-    id: existing.id,
-    activityId: existing.activityId,
-    channelMessageId: existing.channelMessageId || existing.id,
-    correlationId: botMsgObj.correlationId || existing.correlationId,
-    text: botMsgObj.text || existing.text,
-    images: [...(existing.images || []), ...(botMsgObj.images || [])],
-    sources: [...(existing.sources || []), ...(botMsgObj.sources || [])],
-    followups: [...(existing.followups || []), ...(botMsgObj.followups || [])],
-    loading: false,
-    animateTyping: false,
-  };
-}
-
-/* ---------------- 4) Create new bot bubble -------------------- */
-function rnm_newBotBubble(botMsgObj, mergeKey) {
-  return {
-    ...botMsgObj,
-    id: botMsgObj.id,
-    activityId: botMsgObj.id,
-    channelMessageId: botMsgObj.id,
-    correlationId: mergeKey,
-    loading: false,
-    animateTyping: Boolean(botMsgObj.animateTyping),
-  };
-}
-
-/* ===============================================================
-   MAIN RESOLVER — complexity reduced from 40 → < 10
-   =============================================================== */
-function resolveNextMessages(base, userMsgObj, botMsgObj, ..._extra) {
-  const list = Array.isArray(base) ? base : [];
-
-  if (userMsgObj) {
-    return [...list, userMsgObj, ...(botMsgObj ? [botMsgObj] : [])];
-  }
-
-  if (rnm_isFollowUp(list, botMsgObj)) {
-    const hasImages =
-      Array.isArray(botMsgObj.images) && botMsgObj.images.length > 0;
-
-    botMsgObj.animateTyping = false;
-    delete botMsgObj.animateTyping;
-
-    const cleaned = rnm_sanitizeFollowUp(botMsgObj);
-    cleaned.animateTyping = false;
-
-    if (!hasImages) {
-      return list;
-    }
-
-    botMsgObj = cleaned;
-  }
-
-  if (!botMsgObj) {
-    return list;
-  }
-
-  const mergeKey =
-    botMsgObj.correlationId || botMsgObj.activityId || botMsgObj.id;
-
-  const idx = list.findIndex(
-    (m) => m.type === 'bot' && m.correlationId === mergeKey
-  );
-
-  if (idx !== -1) {
-    const merged = rnm_mergeBubble(list[idx], botMsgObj);
-    return [...list.slice(0, idx), merged, ...list.slice(idx + 1)];
-  }
-
-  return [...list, rnm_newBotBubble(botMsgObj, mergeKey)];
-}
-
-/* ---------------------- time + text utils ---------------------- */
-function parseEpochOrDateString(ts, qDate, qTime) {
-  if (typeof ts === 'number' && Number.isFinite(ts)) {
-    return ts * 1000;
-  }
-
-  if (typeof qDate === 'string' && typeof qTime === 'string') {
-    const [dd, mm, yyyy] = qDate.split('-').map(Number);
-    const [hh, min, ss] = qTime.split(':').map(Number);
-
-    if ([dd, mm, yyyy, hh, min].every((v) => Number.isFinite(v))) {
-      return new Date(yyyy, mm - 1, dd, hh, min, ss || 0).getTime();
-    }
-  }
-
-  return Date.now();
-}
-
-function toDisplayTime(ms) {
-  return new Date(ms).toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-function pickFirstString(obj, keys) {
-  for (const k of keys) {
-    const v = obj?.[k];
-    if (typeof v === 'string' && v.trim() !== '') {
-      return v.trim();
-    }
-  }
-  return '';
-}
-
-function mapRecordToMessages(m) {
-  const when = parseEpochOrDateString(m?._ts, m?.QUERY_DATE, m?.QUERY_TIME);
-  const time = toDisplayTime(when);
-
-  const userText = pickFirstString(m, [
-    'QUERY_TEXT',
-    'USER_QUERY',
-    'USER_INPUT',
-    'QUESTION',
-    'PROMPT',
-    'QUERY',
-  ]);
-
-  const botText = pickFirstString(m, ['BOT_RESPONSE', 'BOT_TEXT', 'RESPONSE']);
-
-  const images = Array.isArray(m?.IMAGES)
-    ? m.IMAGES
-    : typeof m?.IMAGES === 'string' && m.IMAGES.trim()
-      ? [m.IMAGES.trim()]
-      : [];
-
-  const sources = Array.isArray(m?.SOURCES) ? m.SOURCES : [];
-
-  const followups = Array.isArray(m?.FOLLOW_UPS)
-    ? m.FOLLOW_UPS
-    : Array.isArray(m?.FOLLOWUPS)
-      ? m.FOLLOWUPS
-      : [];
-
-  const out = [];
-
-  if (userText) {
-    out.push({
-      id: `${m?.MESSAGE_ID || crypto.randomUUID()}__user`,
-      type: 'user',
-      text: userText,
-      time,
-      _when: when,
-    });
-  }
-
-  if (botText) {
-    out.push({
-      id: `${m?.MESSAGE_ID || crypto.randomUUID()}__bot`,
-      type: 'bot',
-      text: botText,
-      images,
-      sources,
-      followups,
-      time,
-      _when: when,
-      thumbFeedback: m?.THUMB_FEEDBACK || null,
-    });
-  }
-
-  return out;
-}
-
-function normalizeBackendMessages(list) {
-  if (!Array.isArray(list)) {
-    return [];
-  }
-
-  const msgs = [];
-  for (const rec of list) {
-    msgs.push(...mapRecordToMessages(rec));
-  }
-
-  return msgs.sort((a, b) =>
-    a._when === b._when ? (a.type === 'user' ? -1 : 1) : a._when - b._when
-  );
-}
-
-/* ------------------------------------------------------------
-   Shared helpers to reduce complexity
------------------------------------------------------------- */
-
-/* Avoid duplicate literal */
-const UNTITLED = 'Untitled chat';
-
-/* Derive title without reduce + no-duplicate-string */
-function getFirstUserMessage(mappedMessages) {
-  let earliest = null;
-
-  for (const msg of mappedMessages) {
-    if (msg.type !== 'user') {
-      continue;
-    }
-
-    if (!earliest || msg._when < earliest._when) {
-      earliest = msg;
-    }
-  }
-  return earliest;
-}
-
-function deriveTitle(mappedMessages) {
-  const first = getFirstUserMessage(mappedMessages);
-
-  if (!first?.text) {
-    return UNTITLED;
-  }
-
-  const txt = first.text.trim();
-  return txt.length > 60 ? `${txt.slice(0, 60)}…` : txt;
-}
-
-function updateOrInsertSession(
-  prev,
-  sessionId,
-  title,
-  mapped,
-  backendMessages
-) {
-  let exists = false;
-
-  const updated = prev.map((s) => {
-    if (s.id === sessionId) {
-      exists = true;
-
-      if (!s.title || s.title === UNTITLED) {
-        return { ...s, title };
-      }
-    }
-    return s;
-  });
-
-  if (exists) {
-    return updated;
-  }
-
-  return [
-    {
-      id: sessionId,
-      title,
-      lastTs: Math.floor(Date.now() / 1000),
-      messagesCount: mapped.filter((m) => m.type === 'user').length,
-      fullMessages: backendMessages,
-    },
-    ...prev,
-  ];
-}
-
-/* FILTER helpers */
-function extractFilter(backendMessages) {
-  if (backendMessages?.[0]?.FILTER) {
-    return backendMessages[0].FILTER;
-  }
-  if (backendMessages?.data?.FILTER) {
-    return backendMessages.data.FILTER;
-  }
-  return null;
-}
-
-function mapFilter(filterObj) {
-  if (!filterObj) {
-    return {
-      businessUnit: '',
-      businessUnitId: '',
-      fleet: '',
-      fleetPath: '',
-      vessel: '',
-      vesselPath: '',
-      documentType: '',
-      documentTypePath: '',
-    };
-  }
-
-  const businessUnit = filterObj.BU?.name || '';
-  const businessUnitId = filterObj.BU?.id || '';
-
-  const rawFleet = filterObj.Fleet;
-  const fleet = typeof rawFleet === 'string' ? rawFleet : rawFleet?.name || '';
-
-  const rawVessel = filterObj.Vessel;
-  const vessel =
-    typeof rawVessel === 'string' ? rawVessel : rawVessel?.name || '';
-
-  const rawDoc = filterObj.DocumentFolderType;
-  const documentType = typeof rawDoc === 'string' ? rawDoc : rawDoc?.name || '';
-
-  const fleetPath = fleet;
-  const vesselPath = fleet && vessel ? `${fleet}/${vessel}` : '';
-  const documentTypePath =
-    fleet && vessel && documentType ? `${fleet}/${vessel}/${documentType}` : '';
-
-  return {
-    businessUnit,
-    businessUnitId,
-    fleet,
-    fleetPath,
-    vessel,
-    vesselPath,
-    documentType,
-    documentTypePath,
-  };
-}
-
-/* ---------------------- component ---------------------- */
 export default function ChatWindow({ targetEmail }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [chatSessions, setChatSessions] = useState([]);
@@ -371,12 +30,12 @@ export default function ChatWindow({ targetEmail }) {
 
   const [activeFilters, setActiveFilters] = useState(EMPTY_FILTERS);
   const [sessionLoading, setSessionLoading] = useState(false);
-  // tracks temporary mode from checkbox
   const [isTemporary, setIsTemporary] = useState(false);
+
   const toggleSidebar = useCallback(() => setSidebarOpen((p) => !p), []);
 
   /* -----------------------------------------------------------------------------------------
-       PATCH 1: FULL FILTER RESET on "New Chat" with localStorage cleanup
+     PATCH 1: FULL FILTER RESET on "New Chat" with localStorage cleanup
   -------------------------------------------------------------------------------------------- */
   const startNewChat = useCallback(() => {
     setCurrentSessionId(null);
@@ -418,23 +77,16 @@ export default function ChatWindow({ targetEmail }) {
     }
   }, []);
 
-  // 🔵 STEP 3: React when admin clicks "View User"
+  // 🔵 React when admin clicks "View User"
   useEffect(() => {
     if (!targetEmail) {
       return;
     }
-    // Reset state so Chatbot loads cleanly
+
     setCurrentSessionId(null);
     setChatStarted(false);
 
-    // Clear filters so UI doesn't conflict with historic sessions
     setActiveFilters(EMPTY_FILTERS);
-
-    // Optional: if you want auto-start a new TEMP session
-    // setIsTemporary(true);
-
-    // Optional: if you want to later load user's history:
-    // fetchUserChatHistory(targetEmail);
   }, [targetEmail]);
 
   const createSessionFromMessage = useCallback(
@@ -553,6 +205,7 @@ export default function ChatWindow({ targetEmail }) {
     },
     []
   );
+
   const deleteSession = useCallback(
     (sessionId) => {
       setChatSessions((p) => p.filter((s) => s.id !== sessionId));
@@ -652,6 +305,7 @@ export default function ChatWindow({ targetEmail }) {
           });
         }
       } catch (error) {
+        // eslint-disable-next-line no-console
         console.warn('FILTER hydration skipped:', error);
       }
 
@@ -696,7 +350,6 @@ export default function ChatWindow({ targetEmail }) {
 
       setActiveFilters(safeNext);
 
-      // keep per-session filters in sync (except TEMP)
       if (currentSessionId && currentSessionId !== TEMP_SESSION_ID) {
         setSessionFilters((prev) => ({
           ...prev,
@@ -708,23 +361,17 @@ export default function ChatWindow({ targetEmail }) {
   );
 
   const exitTemporaryModeHandler = useCallback(() => {
-    // 1. Turn off temporary mode
     setIsTemporary(false);
-
-    // 2. Clear temporary session data
     setTemporarySession(null);
 
-    // 3. Remove TEMP live messages
     setSessionLiveMessages((p) => {
       const n = { ...p };
       delete n[TEMP_SESSION_ID];
       return n;
     });
 
-    // 4. Reset filters
     setActiveFilters(EMPTY_FILTERS);
 
-    // 5. Ensure we're NOT pointing at TEMP session anymore
     if (currentSessionId === TEMP_SESSION_ID) {
       setCurrentSessionId(null);
       setChatStarted(false);
@@ -735,20 +382,20 @@ export default function ChatWindow({ targetEmail }) {
     <div className="chat-window">
       <HistorySidebar
         chatSessions={chatSessions}
-        targetEmail={targetEmail}
-        isPreviewMode={Boolean(targetEmail)}
-        previewEmail={targetEmail}
         className="historySidebar_Container"
         currentSessionId={currentSessionId}
         deleteSession={deleteSession}
+        exitTemporaryMode={exitTemporaryModeHandler}
         isOpen={sidebarOpen}
+        isPreviewMode={Boolean(targetEmail)}
+        previewEmail={targetEmail}
         setActiveFilters={setActiveFilters}
         setChatSessions={setChatSessions}
         setCurrentSessionId={loadBackendSession}
         setSessionLoading={setSessionLoading}
         startNewChat={startNewChat}
+        targetEmail={targetEmail}
         toggleSidebar={toggleSidebar}
-        exitTemporaryMode={exitTemporaryModeHandler}
       />
 
       <ChatArea
@@ -762,17 +409,17 @@ export default function ChatWindow({ targetEmail }) {
         createSessionFromMessage={createSessionFromMessage}
         currentSession={currentSession}
         currentSessionId={currentSessionId}
+        disableInput={Boolean(targetEmail)}
         handleTemporaryChatToggle={handleTemporaryChatToggle}
+        isPreviewMode={Boolean(targetEmail)}
         isSessionLoading={sessionLoading}
+        isTemporary={isTemporary}
         liveMessages={liveMessages}
         setActiveFilters={handleActiveFiltersUpdate}
         setChatStarted={setChatStarted}
         setCurrentSessionId={setCurrentSessionId}
-        onTypingComplete={(id) => stopTypingOnMessage(currentSessionId, id)}
-        isTemporary={isTemporary}
         setIsTemporary={setIsTemporary}
-        isPreviewMode={Boolean(targetEmail)}
-        disableInput={Boolean(targetEmail)}
+        onTypingComplete={(id) => stopTypingOnMessage(currentSessionId, id)}
       />
     </div>
   );

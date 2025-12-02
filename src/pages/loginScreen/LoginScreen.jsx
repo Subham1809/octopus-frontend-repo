@@ -1,5 +1,4 @@
 import { useMsal } from '@azure/msal-react';
-import { BlobServiceClient } from '@azure/storage-blob';
 import { jwtDecode } from 'jwt-decode';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -23,34 +22,28 @@ const fetchProfilePhoto = async (token) => {
     if (!res.ok) {
       return null;
     }
-    return await res.blob();
+    const blob = await res.blob();
+    // eslint-disable-next-line no-console
+    console.log('📸 Profile Photo Blob Info:', {
+      type: blob.type,
+      size: blob.size,
+    });
+
+    return blob;
   } catch (error) {
     console.error('Error fetching profile photo:', error);
     return null;
   }
 };
 
-const uploadToBlobStorage = async (fileBlob, username) => {
-  try {
-    const connectionString = process.env.REACT_APP_AZURE_BLOB_CONNECTION_STRING;
-    const containerName = process.env.REACT_APP_AZURE_BLOB_CONTAINER_NAME;
-    if (!connectionString || !containerName) {
-      return;
-    }
+const blobToBase64 = (blob) => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.addEventListener('loadend', () => resolve(reader.result));
+    reader.addEventListener('error', reject);
 
-    const blobServiceClient =
-      BlobServiceClient.fromConnectionString(connectionString);
-    const containerClient = blobServiceClient.getContainerClient(containerName);
-    const blockBlobClient = containerClient.getBlockBlobClient(
-      `profile-${username}.jpg`
-    );
-
-    await blockBlobClient.uploadData(fileBlob, {
-      blobHTTPHeaders: { blobContentType: fileBlob.type },
-    });
-  } catch (error) {
-    console.warn('Blob upload skipped or failed:', error);
-  }
+    reader.readAsDataURL(blob); // gives full data:image/...;base64,xxxx
+  });
 };
 
 const LoginScreen = () => {
@@ -79,11 +72,30 @@ const LoginScreen = () => {
       const idToken = response.idToken;
       const decoded = jwtDecode(idToken);
 
-      fetchProfilePhoto(accessToken).then((blob) => {
-        if (blob) {
-          uploadToBlobStorage(blob, user.username);
+      let avatarBase64 = null; // NEW VARIABLE
+
+      const photoBlob = await fetchProfilePhoto(accessToken);
+
+      if (photoBlob) {
+        // eslint-disable-next-line no-console
+        console.log('📸 Graph API returned photo blob:', photoBlob);
+
+        // Convert to base64
+        try {
+          avatarBase64 = await blobToBase64(photoBlob);
+          // eslint-disable-next-line no-console
+          console.log(
+            '📸 Converted Base64 Avatar (first 100 chars):',
+            avatarBase64?.slice(0, 100)
+          );
+
+          // Keep old upload logic
+          // uploadToBlobStorage(photoBlob, user.username);
+        } catch (error) {
+          // eslint-disable-next-line no-console
+          console.error(' Blob to Base64 conversion failed:', error);
         }
-      });
+      }
 
       const loginRes = await fetch(
         `${process.env.REACT_APP_API_BASE_URL}/api/auth/login`,
@@ -93,6 +105,9 @@ const LoginScreen = () => {
             'Content-Type': 'application/json',
             Authorization: `Bearer ${idToken}`,
           },
+          body: JSON.stringify({
+            avatar: avatarBase64 || null, // NEW FIELD
+          }),
         }
       );
 
@@ -123,6 +138,7 @@ const LoginScreen = () => {
         permissions: Array.isArray(data.user.permissions)
           ? data.user.permissions
           : [],
+        avatar: data.user.avatar || null,
       });
 
       navigate('/chatwindow', { replace: true });
