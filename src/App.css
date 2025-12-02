@@ -24,7 +24,6 @@ body,
 .app-wrapper {
   width: 100%;
   min-height: 100vh; /* fill the whole screen always */
-  padding-bottom: 0; /* remove forced gap */
   background-color: #f4f4f4;
   font-family: sans-serif;
   display: flex;
