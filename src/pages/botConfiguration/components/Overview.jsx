@@ -10,51 +10,54 @@ import totalIcon from '../../../assets/total.png';
 import upIcon from '../../../assets/up.png';
 
 // ---------- OUTER SCOPE HELPERS ----------
-const getTrendColor = (trend) => (trend === 'down' ? 'red' : 'green');
+const getTrendInfo = (percentage) => {
+  const value = Number.parseFloat(percentage);
+
+  if (Number.isNaN(value)) {
+    return { trend: 'up', color: 'green', change: '0%' };
+  }
+
+  const trend = value < 0 ? 'down' : 'up';
+  const color = trend === 'down' ? 'red' : 'green';
+  const change = `${value}%`;
+
+  return { trend, color, change };
+};
 
 const Overview = ({ summary, loading }) => {
-  // Use zeroes as defaults if API has not returned yet
-  const safeSummary = summary || {
-    totalQueries: 0,
-    positiveQueries: 0,
-    negativeQueries: 0,
-    noFeedbackQueries: 0,
-  };
+  const getStats = () => {
+    const tq = getTrendInfo(summary?.tqPercentage ?? 0);
+    const pq = getTrendInfo(summary?.pqPercentage ?? 0);
+    const nq = getTrendInfo(summary?.nqPercentage ?? 0);
+    const nfq = getTrendInfo(summary?.nfqPercentage ?? 0);
 
-  const getStats = () => [
-    {
-      title: 'Total Queries',
-      value: safeSummary.totalQueries,
-      change: '+0%',
-      trend: 'up',
-      color: getTrendColor('up'),
-      icon: totalIcon,
-    },
-    {
-      title: 'Positive Queries',
-      value: safeSummary.positiveQueries,
-      change: '+0%',
-      trend: 'up',
-      color: getTrendColor('up'),
-      icon: positiveIcon,
-    },
-    {
-      title: 'Negative Queries',
-      value: safeSummary.negativeQueries,
-      change: '-0%',
-      trend: 'down',
-      color: getTrendColor('down'),
-      icon: negativeIcon,
-    },
-    {
-      title: 'No Feedback',
-      value: safeSummary.noFeedbackQueries,
-      change: '+0%',
-      trend: 'up',
-      color: getTrendColor('up'),
-      icon: noFeedbackIcon,
-    },
-  ];
+    return [
+      {
+        title: 'Total Queries',
+        value: summary?.totalQueries ?? 0,
+        ...tq,
+        icon: totalIcon,
+      },
+      {
+        title: 'Positive Queries',
+        value: summary?.positiveQueries ?? 0,
+        ...pq,
+        icon: positiveIcon,
+      },
+      {
+        title: 'Negative Queries',
+        value: summary?.negativeQueries ?? 0,
+        ...nq,
+        icon: negativeIcon,
+      },
+      {
+        title: 'No Feedback',
+        value: summary?.noFeedbackQueries ?? 0,
+        ...nfq,
+        icon: noFeedbackIcon,
+      },
+    ];
+  };
 
   const stats = getStats();
 
@@ -84,6 +87,7 @@ const Overview = ({ summary, loading }) => {
                 <span>{item.change}</span>
               </div>
             </div>
+
             <div className="stat-right">
               <div className="icon-wrapper">
                 <img alt={item.title} src={item.icon} />
@@ -103,18 +107,12 @@ Overview.propTypes = {
     positiveQueries: PropTypes.number,
     negativeQueries: PropTypes.number,
     noFeedbackQueries: PropTypes.number,
+    tqPercentage: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    pqPercentage: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    nqPercentage: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+    nfqPercentage: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   }),
   loading: PropTypes.bool.isRequired,
-};
-
-// default props
-Overview.defaultProps = {
-  summary: {
-    totalQueries: 0,
-    positiveQueries: 0,
-    negativeQueries: 0,
-    noFeedbackQueries: 0,
-  },
 };
 
 export default Overview;
