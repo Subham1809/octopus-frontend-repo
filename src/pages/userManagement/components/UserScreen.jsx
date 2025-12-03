@@ -5,6 +5,7 @@ import UserHeader from './UserHeader.jsx';
 import UserPagination from './UserPagination.jsx';
 import UserTable from './UserTable.jsx';
 import './UserScreen.css';
+import Loader from '../../../components/loader/Loader.jsx';
 import {
   logUIEvent,
   logUIError,
@@ -32,6 +33,7 @@ const UserScreen = ({ setChatUserEmail }) => {
     const user = JSON.parse(localStorage.getItem('user'));
     const email = user?.username; // Get email from user in local storage
     const token = user?.backendToken;
+    setLoading(true);
 
     try {
       // Log the request API call
@@ -78,6 +80,8 @@ const UserScreen = ({ setChatUserEmail }) => {
       );
 
       console.error('Error fetching users:', error);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -182,6 +186,7 @@ const UserScreen = ({ setChatUserEmail }) => {
     const user = JSON.parse(localStorage.getItem('user'));
     const email = user?.username;
     const token = user?.backendToken;
+    setLoading(true);
 
     logUIEvent(
       `${correlationId} | ${email} | frontend | exporting chat history | /api/chat/export`
@@ -254,16 +259,14 @@ const UserScreen = ({ setChatUserEmail }) => {
 
       console.error('Error exporting chat history:', error);
       alert('Failed to export chat history. Please try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <div className="user-table-container">
-      {loading && (
-        <div className="loader-overlay">
-          <div className="loader" />
-        </div>
-      )}
+      {loading && <Loader />}
       <UserHeader
         filters={filters}
         handleExport={handleExport}

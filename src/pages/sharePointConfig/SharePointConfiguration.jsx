@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 
 import SharePointLibraries from './components/SharePointLibraries.jsx';
+import Loader from '../../components/loader/Loader.jsx';
 import {
   logUIEvent,
   logUIError,
@@ -79,11 +80,7 @@ const SharePointConfiguration = () => {
 
   return (
     <div className="chat-wrapper">
-      {loading && (
-        <div className="loader-overlay">
-          <div className="loader" />
-        </div>
-      )}
+      {loading && <Loader />}
 
       <SharePointLibraries
         initialLibraries={libraries}
