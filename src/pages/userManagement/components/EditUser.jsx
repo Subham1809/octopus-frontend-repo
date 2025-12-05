@@ -23,8 +23,6 @@ const buildRemovedPathsPayload = (removedPaths) =>
     if (p.path) {
       ((payload.path = p.path), (payload.itemId = p.itemId));
     }
-    // eslint-disable-next-line no-console
-    console.log(p, 'removedPaths');
     return payload;
   });
 
@@ -161,6 +159,7 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
   const [assignedPaths, setAssignedPaths] = useState([]); // newly added only
 
   const [removedPaths, setRemovedPaths] = useState([]);
+  const isSuperAdmin = formData.role === 'super_admin';
 
   const [toast, setToast] = useState({
     show: false,
@@ -215,7 +214,8 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
     // Check if any form field changed
     const hasFieldChange =
       formData.name !== (originalUserData.name || '') ||
-      formData.status !== (originalUserData.status || '');
+      formData.status !== (originalUserData.status || '') ||
+      formData.role !== (originalUserData.role || '');
 
     const normalizePaths = (paths) =>
       paths.map((p) => `${p.sharepointID}|${p.path || ''}`).sort();
@@ -503,8 +503,8 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const { name, status } = formData;
-    if (!name || !status) {
+    const { name, status, role } = formData;
+    if (!name || !status || !role) {
       showToast('Please fill in all required fields.', 'error');
       return;
     }
@@ -517,6 +517,7 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
     const payload = {
       name,
       status,
+      role,
       removedPaths: buildRemovedPathsPayload(removedPaths),
       addedPaths: buildAddedPathsPayload(assignedPaths, originalPaths),
     };
@@ -693,13 +694,18 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
             <Col md={3}>
               <Form.Group>
                 <Form.Label className="field-label">Role</Form.Label>
-                <Form.Control
-                  disabled
-                  className="kuok-input"
+                <Form.Select
+                  required
+                  className="kuok-select"
                   id="role"
-                  type="text"
                   value={formData.role}
-                />
+                  onChange={handleChange}
+                >
+                  <option value="">Select</option>
+                  <option value="super_admin">Super Admin</option>
+                  <option value="business_admin">Business Admin</option>
+                  <option value="user">User</option>
+                </Form.Select>
               </Form.Group>
             </Col>
             <Col md={3}>
@@ -732,6 +738,7 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
                     id="businessUnit"
                     value={formData.businessUnit}
                     onChange={handleChange}
+                    disabled={isSuperAdmin}
                   >
                     <option value="">Select</option>
                     {Object.keys(businessUnits).map((bu) => (
@@ -748,7 +755,9 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
                   <Form.Label className="field-label">Fleet</Form.Label>
                   <Form.Select
                     className="kuok-select"
-                    disabled={!formData.businessUnit || isLoadingFolders}
+                    disabled={
+                      isSuperAdmin || !formData.businessUnit || isLoadingFolders
+                    }
                     id="fleet"
                     value={formData.fleet}
                     onChange={handleChange}
@@ -768,7 +777,9 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
                   <Form.Label className="field-label">Vessel</Form.Label>
                   <Form.Select
                     className="kuok-select"
-                    disabled={!formData.fleet || isLoadingFolders}
+                    disabled={
+                      isSuperAdmin || !formData.fleet || isLoadingFolders
+                    }
                     id="vessel"
                     value={formData.vessel}
                     onChange={handleChange}
@@ -788,7 +799,9 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
                   <Form.Label className="field-label">Document Type</Form.Label>
                   <Form.Select
                     className="kuok-select"
-                    disabled={!formData.vessel || isLoadingFolders}
+                    disabled={
+                      isSuperAdmin || !formData.vessel || isLoadingFolders
+                    }
                     id="docType"
                     value={formData.docType}
                     onChange={handleChange}
@@ -806,7 +819,7 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
               <Col className="d-flex align-items-end" md={1}>
                 <Button
                   className="add-btn w-100"
-                  disabled={!formData.businessUnit}
+                  disabled={isSuperAdmin || !formData.businessUnit}
                   type="button"
                   onClick={handleAddPath}
                 >
@@ -829,7 +842,14 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
                         <button
                           className="path-remove"
                           type="button"
-                          onClick={() => handleRemovePath(item)}
+                          disabled={isSuperAdmin}
+                          style={{
+                            opacity: isSuperAdmin ? 0.4 : 1,
+                            cursor: isSuperAdmin ? 'not-allowed' : 'pointer',
+                          }}
+                          onClick={() =>
+                            !isSuperAdmin && handleRemovePath(item)
+                          }
                         >
                           <MdDelete size={20} />
                         </button>

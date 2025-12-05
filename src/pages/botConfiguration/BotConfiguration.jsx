@@ -7,6 +7,7 @@ import Overview from './components/Overview.jsx';
 import Trends from './components/Trends.jsx';
 import WelcomeMessage from './components/WelcomeMessage.jsx';
 import Loader from '../../components/loader/Loader.jsx';
+import Toast from '../../components/toast/Toast.jsx';
 import {
   CORRELATION_HEADER,
   generateCorrelationId,
@@ -21,6 +22,16 @@ const BotConfiguration = () => {
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [userRole, setUserRole] = useState('user');
+  const [toast, setToast] = useState({
+    show: false,
+    message: '',
+    type: 'success',
+    duration: 3000,
+  });
+  const showToast = (message, type = 'success') => {
+    setToast({ show: true, message, type });
+    // setTimeout(() => setToast({ show: false, message: '', type: '' }), 3000);
+  };
 
   useEffect(() => {
     const user = getUser();
@@ -155,20 +166,18 @@ const BotConfiguration = () => {
         }
       );
 
-      correlationId = res.headers.get(CORRELATION_HEADER) || correlationId; //
+      correlationId = res.headers.get(CORRELATION_HEADER) || correlationId;
 
       if (!res.ok) {
         const text = await res.text();
         throw new Error(`Failed to update bot configuration: ${text}`);
       }
 
-      const updatedData = await res.json();
-      setConfig(updatedData.data);
-
+      showToast('Update bot config successful', 'success');
       //  Log success
       logUIEvent(
         `${correlationId} | ${email} | frontend | Update bot config successful | /api/bot-config/${config.id} | PATCH | Response: ${JSON.stringify(
-          updatedData
+          res.status
         )}`
       );
     } catch (error) {
@@ -177,6 +186,7 @@ const BotConfiguration = () => {
         `${correlationId} | ${email} | frontend | Update bot config failed | /api/bot-config/${config.id} | PATCH | Error: ${error.message}`
       );
       console.error('Error updating bot configuration:', error);
+      showToast('Update bot config failed', 'error');
     } finally {
       setSaving(false);
     }
@@ -204,47 +214,58 @@ const BotConfiguration = () => {
   }, []);
 
   return (
-    <div className="bot-config-wrapper">
-      {loading && <Loader />}
+    <>
+      <div className="bot-config-wrapper">
+        {loading && <Loader />}
 
-      <div className="bot-config-container">
-        <Overview loading={loading} summary={summary} />
+        <div className="bot-config-container">
+          <Overview loading={loading} summary={summary} />
 
-        <div className="content-row">
-          <div className="left-column">
-            <Trends loading={loading} summary={summary} />
-            <AiModel
-              config={config}
-              loading={loading}
-              saving={saving}
-              userRole={userRole}
-              onSave={(newModel) => handleUpdateConfig(newModel)}
-            />
-          </div>
+          <div className="content-row">
+            <div className="left-column">
+              <Trends loading={loading} summary={summary} />
+              <AiModel
+                config={config}
+                loading={loading}
+                saving={saving}
+                userRole={userRole}
+                onSave={(newModel) => handleUpdateConfig(newModel)}
+              />
+            </div>
 
-          <div className="messages-container">
-            <WelcomeMessage
-              config={config}
-              loading={loading}
-              saving={saving}
-              userRole={userRole}
-              onSave={(newMessage) =>
-                handleUpdateConfig({ welcomeMessage: newMessage })
-              }
-            />
-            <FailureMessage
-              config={config}
-              loading={loading}
-              saving={saving}
-              userRole={userRole}
-              onSave={(newFailureMessages) =>
-                handleUpdateConfig(newFailureMessages)
-              }
-            />
+            <div className="messages-container">
+              <WelcomeMessage
+                config={config}
+                loading={loading}
+                saving={saving}
+                userRole={userRole}
+                onSave={(newMessage) =>
+                  handleUpdateConfig({ welcomeMessage: newMessage })
+                }
+              />
+              <FailureMessage
+                config={config}
+                loading={loading}
+                saving={saving}
+                userRole={userRole}
+                onSave={(newFailureMessages) =>
+                  handleUpdateConfig(newFailureMessages)
+                }
+              />
+            </div>
           </div>
         </div>
       </div>
-    </div>
+      {toast.show && (
+        <Toast
+          duration={toast.duration}
+          message={toast.message}
+          show={toast.show}
+          type={toast.type}
+          onClose={() => setToast({ ...toast, show: false })}
+        />
+      )}
+    </>
   );
 };
 

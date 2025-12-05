@@ -28,12 +28,13 @@ const AddUser = ({ show, onClose, onSubmit }) => {
 
   const [assignedPaths, setAssignedPaths] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
-  const [isUserSaved, setIsUserSaved] = useState(false);
   const [isLoadingFolders, setIsLoadingFolders] = useState(false);
   const [folderData, setFolderData] = useState([]);
   const [emailSuggestions, setEmailSuggestions] = useState([]);
   const [showEmailDropdown, setShowEmailDropdown] = useState(false);
   const emailDebounceTimeout = React.useRef(null);
+
+  const isSuperAdmin = formData.role === 'super_admin';
 
   const [toast, setToast] = useState({
     show: false,
@@ -252,6 +253,11 @@ const AddUser = ({ show, onClose, onSubmit }) => {
   };
 
   const handleSaveUser = async (e) => {
+    // Mandatory: At least one path required
+    if (assignedPaths.length === 0) {
+      showToast('Please add at least one path before submitting.', 'error');
+      return;
+    }
     e.preventDefault();
     const { name, email, role } = formData;
 
@@ -260,7 +266,7 @@ const AddUser = ({ show, onClose, onSubmit }) => {
       return;
     }
 
-    let correlationId = generateCorrelationId(); // Default to generating a new correlationId
+    let correlationId = generateCorrelationId();
     const userEmail = user?.username;
 
     try {
@@ -272,11 +278,20 @@ const AddUser = ({ show, onClose, onSubmit }) => {
         throw new Error(ERROR_MISSING_CREDS);
       }
 
-      const payload = { name, email, role };
+      const payload = {
+        name,
+        email,
+        role,
+        paths: assignedPaths.map((p) => ({
+          sharepointID: p.sharepointID,
+          path: p.path,
+        })),
+      };
 
-      // Log the request
       logUIEvent(
-        `${correlationId} | ${userEmail} | frontend | User creation request initiated | /api/users | POST | Payload: ${JSON.stringify(payload)}`
+        `${correlationId} | ${userEmail} | frontend | Add user (with permissions) request initiated | /api/users | POST | Payload: ${JSON.stringify(
+          payload
+        )}`
       );
 
       const res = await fetch(`${baseUrl}/api/users`, {
@@ -289,105 +304,30 @@ const AddUser = ({ show, onClose, onSubmit }) => {
         body: JSON.stringify(payload),
       });
 
-      // Check for correlation ID in response headers
-      correlationId = res.headers.get(CORRELATION_HEADER) || correlationId;
-
-      if (!res.ok) {
-        throw new Error('Failed to save user');
-      }
-
-      const data = await res.json();
-
-      // Log the successful response
-      logUIEvent(
-        `${correlationId} | ${userEmail} | frontend | User creation request successful | /api/users | POST | Response: ${JSON.stringify(data)}`
-      );
-
-      setIsUserSaved(true);
-      showToast('User added successfully.', 'success');
-    } catch (error) {
-      // Log the error response
-      logUIError(
-        `${correlationId} | ${userEmail} | frontend | User creation request failed | /api/users | POST | Error: ${error.message}`
-      );
-      console.error('Error adding user:', error);
-      showToast('Error saving user. Please try again.', 'error');
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleGrantPermissions = async () => {
-    if (assignedPaths.length === 0) {
-      showToast('Please add at least one path before submitting.', 'error');
-      return;
-    }
-
-    let correlationId = generateCorrelationId(); // Default to generating a new correlationId
-    const email = user?.username;
-
-    try {
-      setIsSaving(true);
-      const baseUrl = process.env.REACT_APP_API_BASE_URL;
-      const backendToken = user?.backendToken;
-
-      if (!backendToken || !baseUrl) {
-        throw new Error(ERROR_MISSING_CREDS);
-      }
-
-      // Log the request
-      logUIEvent(
-        `${correlationId} | ${email} | frontend | Grant permissions request initiated | /api/business-units/grant-permission | POST | Payload: ${JSON.stringify(
-          {
-            email: formData.email,
-            paths: assignedPaths.map((p) => ({
-              sharepointID: p.sharepointID,
-              path: p.path,
-            })),
-          }
-        )}`
-      );
-
-      const res = await fetch(
-        `${baseUrl}/api/business-units/grant-permission`,
-        {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${backendToken}`,
-            'Content-Type': 'application/json',
-            'x-correlation-id': correlationId,
-          },
-          body: JSON.stringify({
-            email: formData.email,
-            paths: assignedPaths.map((p) => ({
-              sharepointID: p.sharepointID,
-              path: p.path,
-            })),
-          }),
-        }
-      );
-
-      // Check for correlation ID in response headers
       correlationId = res.headers.get(CORRELATION_HEADER) || correlationId;
 
       if (!res.ok) {
         const err = await res.text();
-        throw new Error(`API Error: ${err}`);
+        throw new Error(`Failed to save user: ${err}`);
       }
 
-      // Log the successful response
+      const data = await res.json();
+
       logUIEvent(
-        `${correlationId} | ${email} | frontend | Grant permissions request successful | /api/business-units/grant-permission | POST | Response: Success`
+        `${correlationId} | ${userEmail} | frontend | Add user (with permissions) request successful | /api/users | POST | Response: ${JSON.stringify(
+          data
+        )}`
       );
 
-      showToast('User permissions granted successfully.', 'success');
+      showToast(
+        'User created with permissions assigned successfully.',
+        'success'
+      );
 
-      // Trigger user list refresh inside UserScreen
       if (onSubmit) {
-        onSubmit(); // Notify parent that the user was successfully granted permissions
+        onSubmit();
       }
 
-      // Reset form and state after success
       setFormData({
         name: '',
         email: '',
@@ -397,18 +337,16 @@ const AddUser = ({ show, onClose, onSubmit }) => {
         vessel: '',
         docType: '',
       });
-      setAssignedPaths([]); // Clear assigned paths
-      setIsUserSaved(false); // Reset saved flag
 
-      // Close the modal after clearing the state
+      setAssignedPaths([]);
+
       onClose();
     } catch (error) {
-      // Log the error response
       logUIError(
-        `${correlationId} | ${email} | frontend | Grant permissions request failed | /api/business-units/grant-permission | POST | Error: ${error.message}`
+        `${correlationId} | ${userEmail} | frontend | Add user (with permissions) request failed | /api/users | POST | Error: ${error.message}`
       );
-      console.error('Error granting permission:', error);
-      showToast('Error granting permission. Please try again.', 'error');
+      console.error('Error adding user with permissions:', error);
+      showToast('Error creating user. Please try again.', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -471,6 +409,12 @@ const AddUser = ({ show, onClose, onSubmit }) => {
   const handleRemovePath = (id) => {
     setAssignedPaths((prev) => prev.filter((p) => p.id !== id));
   };
+  // Disable submit until required fields + at least 1 path
+  const isSubmitDisabled =
+    !formData.name ||
+    !formData.email ||
+    !formData.role ||
+    (!isSuperAdmin && assignedPaths.length === 0);
 
   const handleClose = () => {
     // Reset all form data and states
@@ -484,7 +428,6 @@ const AddUser = ({ show, onClose, onSubmit }) => {
       docType: '',
     });
     setAssignedPaths([]); // Clear assigned paths
-    setIsUserSaved(false); // Reset user saved flag
     onClose(); // Close the modal (callback passed as prop)
   };
 
@@ -512,7 +455,6 @@ const AddUser = ({ show, onClose, onSubmit }) => {
                   <Form.Control
                     required
                     className="kuok-input"
-                    disabled={isUserSaved}
                     id="name"
                     placeholder="Enter Name"
                     type="text"
@@ -529,7 +471,6 @@ const AddUser = ({ show, onClose, onSubmit }) => {
                     required
                     autoComplete="off"
                     className="kuok-input"
-                    disabled={isUserSaved}
                     id="email"
                     placeholder="Enter Email ID"
                     type="email"
@@ -564,7 +505,6 @@ const AddUser = ({ show, onClose, onSubmit }) => {
                   <Form.Select
                     required
                     className="kuok-select"
-                    disabled={isUserSaved}
                     id="role"
                     value={formData.role}
                     onChange={handleChange}
@@ -572,145 +512,146 @@ const AddUser = ({ show, onClose, onSubmit }) => {
                     <option value="">Select</option>
                     <option value="super_admin">Super Admin</option>
                     <option value="business_admin">Business Admin</option>
-                    <option value="user">Bot User</option>
+                    <option value="user">User</option>
                   </Form.Select>
                 </Form.Group>
               </Col>
             </Row>
 
-            {isUserSaved && (
-              <>
-                <div className="assign-box">
-                  <h6 className="section-title">Assign</h6>
-                  <p className="total-count">BU/Fleet/Vessel/Document type</p>
-                  <Row className="mb-3 g-3 filter-drop-sect">
-                    <Col md={3}>
-                      <Form.Group>
-                        <Form.Label className="field-label">
-                          Business Unit
-                        </Form.Label>
-                        <Form.Select
-                          className="kuok-select"
-                          id="businessUnit"
-                          value={formData.businessUnit}
-                          onChange={handleChange}
-                        >
-                          <option value="">Select</option>
-                          {Object.keys(businessUnits).map((bu) => (
-                            <option key={bu} value={bu}>
-                              {bu}
-                            </option>
-                          ))}
-                        </Form.Select>
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={3}>
-                      <Form.Group>
-                        <Form.Label className="field-label">Fleet</Form.Label>
-                        <Form.Select
-                          className="kuok-select"
-                          disabled={!formData.businessUnit || isLoadingFolders}
-                          id="fleet"
-                          value={formData.fleet}
-                          onChange={handleChange}
-                        >
-                          <option value="">Select</option>
-                          {availableFleets.map((fleet) => (
-                            <option key={fleet} value={fleet}>
-                              {fleet}
-                            </option>
-                          ))}
-                        </Form.Select>
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={3}>
-                      <Form.Group>
-                        <Form.Label className="field-label">Vessel</Form.Label>
-                        <Form.Select
-                          className="kuok-select"
-                          disabled={!formData.fleet}
-                          id="vessel"
-                          value={formData.vessel}
-                          onChange={handleChange}
-                        >
-                          <option value="">Select</option>
-                          {availableVessels.map((v) => (
-                            <option key={v} value={v}>
-                              {v}
-                            </option>
-                          ))}
-                        </Form.Select>
-                      </Form.Group>
-                    </Col>
-
-                    <Col md={3}>
-                      <Form.Group>
-                        <Form.Label className="field-label">
-                          Document Type
-                        </Form.Label>
-                        <Form.Select
-                          className="kuok-select"
-                          disabled={!formData.vessel}
-                          id="docType"
-                          value={formData.docType}
-                          onChange={handleChange}
-                        >
-                          <option value="">Select</option>
-                          {availableDocTypes.map((d) => (
-                            <option key={d} value={d}>
-                              {d}
-                            </option>
-                          ))}
-                        </Form.Select>
-                      </Form.Group>
-                    </Col>
-
-                    <Col className="d-flex align-items-end" md={1}>
-                      <Button
-                        aria-label="Add assignment"
-                        className="add-btn w-100"
-                        disabled={!formData.businessUnit}
-                        type="button"
-                        onClick={handleAddPath}
+            <>
+              <div className="assign-box">
+                <h6 className="section-title">Assign</h6>
+                <p className="total-count">BU/Fleet/Vessel/Document type</p>
+                <Row className="mb-3 g-3 filter-drop-sect">
+                  <Col md={3}>
+                    <Form.Group>
+                      <Form.Label className="field-label">
+                        Business Unit
+                      </Form.Label>
+                      <Form.Select
+                        className="kuok-select"
+                        id="businessUnit"
+                        value={formData.businessUnit}
+                        onChange={handleChange}
+                        disabled={isSuperAdmin}
                       >
-                        +
-                      </Button>
-                    </Col>
-                  </Row>
+                        <option value="">Select</option>
+                        {Object.keys(businessUnits).map((bu) => (
+                          <option key={bu} value={bu}>
+                            {bu}
+                          </option>
+                        ))}
+                      </Form.Select>
+                    </Form.Group>
+                  </Col>
 
-                  {assignedPaths.length > 0 && (
-                    <div className="mb-2">
-                      <h6 className="section-title">Assigned Paths</h6>
-                      <p className="total-count">
-                        Total: {assignedPaths.length}
-                      </p>
+                  <Col md={3}>
+                    <Form.Group>
+                      <Form.Label className="field-label">Fleet</Form.Label>
+                      <Form.Select
+                        className="kuok-select"
+                        disabled={
+                          isSuperAdmin ||
+                          !formData.businessUnit ||
+                          isLoadingFolders
+                        }
+                        id="fleet"
+                        value={formData.fleet}
+                        onChange={handleChange}
+                      >
+                        <option value="">Select</option>
+                        {availableFleets.map((fleet) => (
+                          <option key={fleet} value={fleet}>
+                            {fleet}
+                          </option>
+                        ))}
+                      </Form.Select>
+                    </Form.Group>
+                  </Col>
 
-                      <div className="assigned-paths-scroll">
-                        <ul className="assigned-paths-list">
-                          {assignedPaths.map((path, index) => (
-                            <li className="assigned-path-item" key={path.id}>
-                              <span className="path-text">
-                                {index + 1}. {path.label}
-                              </span>
-                              <button
-                                aria-label="Remove assignment"
-                                className="path-remove"
-                                type="button"
-                                onClick={() => handleRemovePath(path.id)}
-                              >
-                                <MdDelete size={20} />
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
+                  <Col md={3}>
+                    <Form.Group>
+                      <Form.Label className="field-label">Vessel</Form.Label>
+                      <Form.Select
+                        className="kuok-select"
+                        disabled={isSuperAdmin || !formData.fleet}
+                        id="vessel"
+                        value={formData.vessel}
+                        onChange={handleChange}
+                      >
+                        <option value="">Select</option>
+                        {availableVessels.map((v) => (
+                          <option key={v} value={v}>
+                            {v}
+                          </option>
+                        ))}
+                      </Form.Select>
+                    </Form.Group>
+                  </Col>
+
+                  <Col md={3}>
+                    <Form.Group>
+                      <Form.Label className="field-label">
+                        Document Type
+                      </Form.Label>
+                      <Form.Select
+                        className="kuok-select"
+                        disabled={isSuperAdmin || !formData.vessel}
+                        id="docType"
+                        value={formData.docType}
+                        onChange={handleChange}
+                      >
+                        <option value="">Select</option>
+                        {availableDocTypes.map((d) => (
+                          <option key={d} value={d}>
+                            {d}
+                          </option>
+                        ))}
+                      </Form.Select>
+                    </Form.Group>
+                  </Col>
+
+                  <Col className="d-flex align-items-end" md={1}>
+                    <Button
+                      aria-label="Add assignment"
+                      className="add-btn w-100"
+                      disabled={isSuperAdmin || !formData.businessUnit}
+                      type="button"
+                      onClick={handleAddPath}
+                    >
+                      +
+                    </Button>
+                  </Col>
+                </Row>
+
+                {assignedPaths.length > 0 && (
+                  <div className="mb-2">
+                    <h6 className="section-title">Assigned Paths</h6>
+                    <p className="total-count">Total: {assignedPaths.length}</p>
+
+                    <div className="assigned-paths-scroll">
+                      <ul className="assigned-paths-list">
+                        {assignedPaths.map((path, index) => (
+                          <li className="assigned-path-item" key={path.id}>
+                            <span className="path-text">
+                              {index + 1}. {path.label}
+                            </span>
+                            <button
+                              aria-label="Remove assignment"
+                              className="path-remove"
+                              type="button"
+                              onClick={() => handleRemovePath(path.id)}
+                            >
+                              <MdDelete size={20} />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
-                  )}
-                </div>
-              </>
-            )}
+                  </div>
+                )}
+              </div>
+            </>
           </Modal.Body>
 
           <Modal.Footer className="kuok-modal-footer">
@@ -723,36 +664,19 @@ const AddUser = ({ show, onClose, onSubmit }) => {
               Cancel
             </Button>
 
-            {isUserSaved ? (
-              <Button
-                className="btn-primary-cta"
-                disabled={isSaving}
-                type="button"
-                onClick={handleGrantPermissions}
-              >
-                {isSaving ? (
-                  <>
-                    <Spinner animation="border" size="sm" /> Submitting...
-                  </>
-                ) : (
-                  'Submit'
-                )}
-              </Button>
-            ) : (
-              <Button
-                className="btn-primary-cta"
-                disabled={isSaving}
-                type="submit"
-              >
-                {isSaving ? (
-                  <>
-                    <Spinner animation="border" size="sm" /> Adding...
-                  </>
-                ) : (
-                  'Add User'
-                )}
-              </Button>
-            )}
+            <Button
+              className="btn-primary-cta"
+              disabled={isSaving || isSubmitDisabled}
+              type="submit"
+            >
+              {isSaving ? (
+                <>
+                  <Spinner animation="border" size="sm" /> Submitting...
+                </>
+              ) : (
+                'Submit'
+              )}
+            </Button>
           </Modal.Footer>
         </Form>
       </Modal>

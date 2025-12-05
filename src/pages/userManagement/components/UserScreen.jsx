@@ -6,6 +6,7 @@ import UserPagination from './UserPagination.jsx';
 import UserTable from './UserTable.jsx';
 import './UserScreen.css';
 import Loader from '../../../components/loader/Loader.jsx';
+import Toast from '../../../components/toast/Toast.jsx';
 import {
   logUIEvent,
   logUIError,
@@ -24,7 +25,16 @@ const UserScreen = ({ setChatUserEmail }) => {
     businessUnit: '',
   });
   const [loading, setLoading] = useState(false);
-
+  const [toast, setToast] = useState({
+    show: false,
+    message: '',
+    type: 'success',
+    duration: 3000,
+  });
+  const showToast = (message, type = 'success') => {
+    setToast({ show: true, message, type });
+    // setTimeout(() => setToast({ show: false, message: '', type: '' }), 3000);
+  };
   const rowsPerPage = 10;
 
   // Function to fetch users from the API
@@ -173,12 +183,13 @@ const UserScreen = ({ setChatUserEmail }) => {
 
   const handleExport = async (dates) => {
     if (!dates.fromDate || !dates.toDate) {
-      alert('Please select both from and to dates');
+      showToast('Please select both from and to dates', 'info');
       return;
     }
 
     if (selectedUsers.length === 0) {
-      alert('Please select at least one user');
+      showToast('Please select at least one user', 'info');
+
       return;
     }
 
@@ -217,6 +228,7 @@ const UserScreen = ({ setChatUserEmail }) => {
       }
 
       const data = await response.json();
+      showToast('export chat history successful', 'success');
 
       logUIEvent(
         `${correlationId} | ${email} | frontend | export chat history API success | /api/chat/export | ${JSON.stringify(
@@ -225,9 +237,11 @@ const UserScreen = ({ setChatUserEmail }) => {
       );
 
       if (!data.status || !data.downloadLink) {
-        alert(
-          data.message || 'No chat history available for the selected users.'
+        showToast(
+          `${data.message || 'No chat history available for the selected users.'}`,
+          'info'
         );
+
         return;
       }
 
@@ -251,48 +265,60 @@ const UserScreen = ({ setChatUserEmail }) => {
         link.remove();
       }, 500);
 
-      alert('Chat history exported and download started.');
+      showToast('Chat history exported and download started.', 'success');
     } catch (error) {
       logUIError(
         `${correlationId} | ${email} | frontend | export chat history API error | /api/chat/export | Error: ${error.message}`
       );
 
       console.error('Error exporting chat history:', error);
-      alert('Failed to export chat history. Please try again.');
+      showToast('Failed to export chat history. Please try again.', 'error');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="user-table-container">
-      {loading && <Loader />}
-      <UserHeader
-        filters={filters}
-        handleExport={handleExport}
-        refreshUsers={fetchUsers}
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        onApplyFilters={handleApplyUserFilters}
-      />
+    <>
+      <div className="user-table-container">
+        {loading && <Loader />}
+        <UserHeader
+          filters={filters}
+          handleExport={handleExport}
+          refreshUsers={fetchUsers}
+          searchQuery={searchQuery}
+          setSearchQuery={setSearchQuery}
+          onApplyFilters={handleApplyUserFilters}
+          selectedUsers={selectedUsers}
+        />
 
-      <UserTable
-        selectAll={selectAllStatus}
-        selectedUsers={selectedUsers}
-        setLoading={setLoading}
-        toggleSelectAll={toggleSelectAll}
-        toggleUserSelect={toggleUserSelect}
-        users={paginatedUsers}
-        onUsersListChange={fetchUsers}
-        onViewUser={(email) => setChatUserEmail(email)}
-      />
+        <UserTable
+          selectAll={selectAllStatus}
+          selectedUsers={selectedUsers}
+          setLoading={setLoading}
+          toggleSelectAll={toggleSelectAll}
+          toggleUserSelect={toggleUserSelect}
+          users={paginatedUsers}
+          onUsersListChange={fetchUsers}
+          onViewUser={(email) => setChatUserEmail(email)}
+        />
 
-      <UserPagination
-        currentPage={currentPage}
-        setCurrentPage={setCurrentPage}
-        totalPages={totalPages}
-      />
-    </div>
+        <UserPagination
+          currentPage={currentPage}
+          setCurrentPage={setCurrentPage}
+          totalPages={totalPages}
+        />
+      </div>
+      {toast.show && (
+        <Toast
+          duration={toast.duration}
+          message={toast.message}
+          show={toast.show}
+          type={toast.type}
+          onClose={() => setToast({ ...toast, show: false })}
+        />
+      )}
+    </>
   );
 };
 
