@@ -44,13 +44,14 @@ const UserTable = ({
     show: false,
     message: '',
     type: 'success',
+    duration: 3000,
   });
 
   const DISABLED_CLASS = 'disabled-icon';
   // Show toast notifications
   const showToast = (message, type = 'success') => {
     setToast({ show: true, message, type });
-    setTimeout(() => setToast({ show: false, message: '', type: '' }), 3000);
+    // setTimeout(() => setToast({ show: false, message: '', type: '' }), 3000);
   };
 
   // Handle user deletion
@@ -231,19 +232,26 @@ const UserTable = ({
         onUsersListChange={onUsersListChange}
       />
 
-      <Toast message={toast.message} show={toast.show} type={toast.type} />
+      {toast.show && (
+        <Toast
+          duration={toast.duration}
+          message={toast.message}
+          show={toast.show}
+          type={toast.type}
+          onClose={() => setToast({ ...toast, show: false })}
+        />
+      )}
     </>
   );
 };
 
 UserTable.propTypes = {
   users: PropTypes.arrayOf(PropTypes.object).isRequired,
-  selectedUsers: PropTypes.arrayOf(PropTypes.number).isRequired,
+  selectedUsers: PropTypes.arrayOf(PropTypes.string).isRequired,
   selectAll: PropTypes.bool.isRequired,
   toggleSelectAll: PropTypes.func.isRequired,
   toggleUserSelect: PropTypes.func.isRequired,
   onUsersListChange: PropTypes.func,
-  onUserUpdated: PropTypes.func.isRequired, // <-- New prop type for updating the user list
   setLoading: PropTypes.func.isRequired,
   onViewUser: PropTypes.func.isRequired,
 };

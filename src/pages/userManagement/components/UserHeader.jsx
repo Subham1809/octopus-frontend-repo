@@ -18,6 +18,7 @@ const UserHeader = ({
   filters,
   refreshUsers,
   handleExport,
+  selectedUsers,
 }) => {
   // Add User Modal state
   const [showAddUserModal, setShowAddUserModal] = useState(false);
@@ -85,6 +86,7 @@ const UserHeader = ({
           <Button
             className="userManagement_Header_ExportButton"
             onClick={() => setShowExportModal(true)}
+            disabled={selectedUsers.length === 0}
           >
             <FaDownload /> Export Chat history
           </Button>
@@ -188,6 +190,7 @@ UserHeader.propTypes = {
   }).isRequired,
   refreshUsers: PropTypes.func.isRequired,
   handleExport: PropTypes.func.isRequired,
+  selectedUsers: PropTypes.arrayOf(PropTypes.string).isRequired,
 };
 
 export default UserHeader;
