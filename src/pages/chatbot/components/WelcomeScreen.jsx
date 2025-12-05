@@ -96,7 +96,7 @@ export default function WelcomeScreen({ isTemporary }) {
         </>
       )}
 
-      {/* 👇 Static cards remain unchanged */}
+      {/*  Static cards remain unchanged */}
       <div className="prompt-card-wrapper">
         <div className="prompt-card">
           How can I confirm correction functioning of QMD in Peregrine Pacific

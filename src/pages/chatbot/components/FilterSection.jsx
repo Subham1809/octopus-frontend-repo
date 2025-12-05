@@ -436,23 +436,25 @@ export default function FilterSection({
   }, [isTemporary]);
 
   useEffect(() => {
-    if (!activeFilters || isTemporary) {
+    // 1) Temporary mode → no sync
+    if (isTemporary) {
       return;
     }
+
+    // 2) Must have activeFilters (session selected)
+    if (!activeFilters) {
+      return;
+    }
+
+    // 3) Must have at least one filter in the session
     if (!hasAnyFilter(activeFilters)) {
       return;
     }
 
-    const ready =
-      businessUnits.length > 0 &&
-      (activeFilters.fleet ? fleets.length > 0 : true) &&
-      (!activeFilters.vessel || vessels.length > 0) &&
-      (!activeFilters.documentType || docTypes.length > 0);
-
-    if (!ready) {
+    // 4) Must have businessUnits loaded (BU sync first)
+    if (businessUnits.length === 0) {
       return;
     }
-
     syncFiltersState({
       activeFilters: normalizeSessionFilters(activeFilters),
       isTemporary,
@@ -469,6 +471,8 @@ export default function FilterSection({
       setSelectedVessel,
       setSelectedDocType,
       isHydratingRef,
+      fetchFleetData,
+      resetLowerLevels,
     });
   }, [
     activeFilters,
@@ -514,6 +518,8 @@ export default function FilterSection({
       setSelectedVessel,
       setSelectedDocType,
       isHydratingRef,
+      resetLowerLevels,
+      fetchFleetData,
     });
   }, [
     activeFilters,

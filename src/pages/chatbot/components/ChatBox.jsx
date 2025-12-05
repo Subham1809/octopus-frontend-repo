@@ -32,11 +32,10 @@ const FEEDBACK_API_PATH = '/api/chat/submit-feedback';
 
 function getBubbleId(msg) {
   return (
-    msg?.finalMessageId ||
+    msg?.finalActivityId ||
     msg?.trueActivityId ||
     msg?.activityId ||
     msg?.id ||
-    msg?.channelMessageId ||
     null
   );
 }
@@ -364,6 +363,11 @@ function buildPdfUrl(s) {
   return `${clean}#page=${page}`;
 }
 
+// Utility — sanitize old session IDs
+function sanitizeMessageId(id) {
+  return (id || '').replace(/__bot$/, '');
+}
+
 // ---------------- Main ChatBox ----------------
 export default function ChatBox({
   liveMessages = [],
@@ -427,7 +431,7 @@ export default function ChatBox({
         return;
       }
 
-      const finalMessageId = msgActivityId; //   no replace, use as-is
+      const finalMessageId = sanitizeMessageId(msgActivityId);
 
       const userData = JSON.parse(localStorage.getItem('user') || '{}');
       const baseUrl = process.env.REACT_APP_API_BASE_URL;
@@ -492,7 +496,7 @@ export default function ChatBox({
         return;
       }
 
-      const finalMessageId = selectedMsgId;
+      const finalMessageId = sanitizeMessageId(selectedMsgId);
 
       const userData = JSON.parse(localStorage.getItem('user') || '{}');
       const baseUrl = process.env.REACT_APP_API_BASE_URL;
@@ -552,12 +556,6 @@ export default function ChatBox({
         {liveMessages.map((msg, index) => {
           //   PATCH — use correct ID as React key
           const key = getBubbleId(msg) || `${msg.type}-${index}`;
-
-          // TEMP DEBUG LOG (safe)
-          if (msg.type === 'bot') {
-            // eslint-disable-next-line no-console
-            console.log('BOT BUBBLE LIVE:', msg);
-          }
           if (msg.type === 'user') {
             return <UserMessage key={key} msg={msg} />;
           }

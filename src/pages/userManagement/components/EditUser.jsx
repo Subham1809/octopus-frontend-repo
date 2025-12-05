@@ -23,9 +23,6 @@ const buildRemovedPathsPayload = (removedPaths) =>
     if (p.path) {
       ((payload.path = p.path), (payload.itemId = p.itemId));
     }
-    // eslint-disable-next-line no-console
-    console.log(p, 'removedPaths');
-    return payload;
   });
 
 // Build payload for newly added paths only

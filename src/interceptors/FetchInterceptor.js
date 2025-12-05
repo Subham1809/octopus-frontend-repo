@@ -3,21 +3,32 @@ import { logout } from '../utils/auth';
 
 const originalFetch = window.fetch;
 
+const SAFE_ENDPOINTS = [
+  '/api/auth/login',
+  '/oauth2',
+  '/token',
+  'login.microsoftonline.com',
+];
+
 window.fetch = async (...args) => {
   try {
     const response = await originalFetch(...args);
+    const requestUrl = args[0];
 
-    // GLOBAL AUTH HANDLING
+    // Allow MSAL and login calls without triggering forced logout
+    if (SAFE_ENDPOINTS.some((endpoint) => requestUrl.includes(endpoint))) {
+      return response;
+    }
+
     if (response.status === 401 || response.status === 403) {
-      // save message to show on login
       localStorage.setItem(
         'globalErrorToast',
-        'Your account has been deactivated. Please contact support.'
+        'Your session has expired or you are unauthorized.'
       );
 
-      logout(); // clear storage
-      window.location.href = '/'; // force redirect to Login
-      return response; // stop further processing
+      logout();
+      window.location.href = '/';
+      return response;
     }
 
     return response;

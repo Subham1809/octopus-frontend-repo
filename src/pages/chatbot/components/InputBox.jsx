@@ -40,6 +40,36 @@ function fileToBase64(file) {
   });
 }
 
+async function validateAndConvertFile(file, allowedTypes) {
+  const rawExt = file.name.split('.').pop()?.toLowerCase() ?? '';
+  const isValid = allowedTypes.includes(rawExt);
+
+  let cleanedBase64 = null;
+
+  if (isValid) {
+    const base64 = await fileToBase64(file);
+    cleanedBase64 = base64.includes(',') ? base64.split(',')[1] : base64;
+  }
+
+  return { isValid, ext: rawExt, cleanedBase64 };
+}
+
+function canSendMessage({
+  isTemp,
+  hasUploadedFile,
+  message,
+  selectedFile,
+  allowFileOnly,
+}) {
+  if (isTemp && !hasUploadedFile) {
+    return { ok: false, reason: 'uploadRequired' };
+  }
+  if (!message.trim() && !(selectedFile && allowFileOnly)) {
+    return { ok: false };
+  }
+  return { ok: true };
+}
+
 export default function InputBox({
   onSend,
   resetInputTrigger,
@@ -134,12 +164,10 @@ export default function InputBox({
     if (!file) {
       return;
     }
-
     const user = JSON.parse(localStorage.getItem('user') || '{}');
     const email = user?.email || user?.username || '';
     const correlationId = generateCorrelationId();
 
-    // Telemetry: file-selection event
     logUIEvent(
       `${correlationId} | ${email} | frontend | file selected | ${INPUTBOX_EVENT}`
     );
@@ -154,45 +182,28 @@ export default function InputBox({
       }
     }
 
-    const rawExt = file.name.split('.').pop() || '';
-    const extension = rawExt.trim().toLowerCase();
+    const { isValid, cleanedBase64, ext } = await validateAndConvertFile(
+      file,
+      safeAllowedTypes
+    );
 
-    if (!safeAllowedTypes.includes(extension)) {
-      logUIError(
-        `${correlationId} | ${email} | frontend | invalid file type | ${INPUTBOX_EVENT} | .${extension}`
-      );
-
-      const allowed = safeAllowedTypes.map((x) => `.${x}`).join(', ');
-
+    if (!isValid) {
+      const allowed = safeAllowedTypes.map((t) => `.${t}`).join(', ');
       showToast(`Invalid file type. Allowed: ${allowed}`, TOAST_TYPES.ERROR);
-
+      logUIError(
+        `${correlationId} | ${email} | frontend | invalid file type | ${INPUTBOX_EVENT} | .${ext}`
+      );
       setFileInputKey(Date.now());
       return;
     }
 
     setSelectedFile(file);
     setHasUploadedFileInSession(true);
+    setFileBase64(cleanedBase64);
 
-    try {
-      const base64String = await fileToBase64(file);
-
-      // Remove "data:image/png;base64,"
-      const cleaned = base64String.includes(',')
-        ? base64String.split(',')[1]
-        : base64String;
-
-      // Save ONLY the raw base64 part
-      setFileBase64(cleaned);
-
-      logUIEvent(
-        `${correlationId} | ${email} | frontend | file upload | ${INPUTBOX_EVENT}`
-      );
-    } catch (error) {
-      logUIError(
-        `${correlationId} | ${email} | frontend | file upload error | ${INPUTBOX_EVENT} | ${error.message}`
-      );
-      setFileBase64(null);
-    }
+    logUIEvent(
+      `${correlationId} | ${email} | frontend | file upload | ${INPUTBOX_EVENT}`
+    );
   };
 
   const removeFile = () => {
@@ -223,7 +234,10 @@ export default function InputBox({
     ta.style.height = `${ta.scrollHeight}px`;
 
     const cs = window.getComputedStyle(ta);
-    const lineHeight = Number.parseInt(cs.lineHeight, 10) || 20;
+    const DEFAULT_LINE_HEIGHT = 20; // top-level constant
+
+    const lineHeight =
+      Number.parseInt(cs.lineHeight, 10) || DEFAULT_LINE_HEIGHT;
 
     const lines = Math.max(1, Math.floor(ta.scrollHeight / lineHeight));
     setIsExpanded(lines > 1);
@@ -260,16 +274,21 @@ export default function InputBox({
       return;
     }
 
-    // HARD BLOCK: Temporary chat must have 1 file upload before sending anything
-    if (isTemporary && !hasUploadedFileInSession) {
-      showToast(
-        'Please upload a document before asking your question.',
-        TOAST_TYPES.ERROR
-      );
+    const validation = canSendMessage({
+      isTemp: isTemporary,
+      hasUploadedFile: hasUploadedFileInSession,
+      message,
+      selectedFile,
+      allowFileOnly,
+    });
 
-      return;
-    }
-    if (!message.trim() && !(selectedFile && allowFileOnly)) {
+    if (!validation.ok) {
+      if (validation.reason === 'uploadRequired') {
+        showToast(
+          'Please upload a document before asking your question.',
+          TOAST_TYPES.ERROR
+        );
+      }
       return;
     }
 
@@ -277,39 +296,32 @@ export default function InputBox({
     const email = user?.email || user?.username || '';
     const correlationId = generateCorrelationId();
 
-    // message or file event
-    if (selectedFile) {
-      logUIEvent(
-        `${correlationId} | ${email} | frontend | send file | ${INPUTBOX_EVENT}`
-      );
-    } else {
-      logUIEvent(
-        `${correlationId} | ${email} | frontend | send message | ${INPUTBOX_EVENT}`
-      );
-    }
+    selectedFile
+      ? logUIEvent(
+          `${correlationId} | ${email} | frontend | send file | ${INPUTBOX_EVENT}`
+        )
+      : logUIEvent(
+          `${correlationId} | ${email} | frontend | send message | ${INPUTBOX_EVENT}`
+        );
 
-    if (typeof onSend === 'function') {
-      onSend({
-        text: message.trim(),
-        file: selectedFile
-          ? {
-              name: selectedFile.name,
-              type: selectedFile.type,
-              base64: fileBase64,
-            }
-          : null,
-      });
-    }
+    onSend?.({
+      text: message.trim(),
+      file: selectedFile
+        ? {
+            name: selectedFile.name,
+            type: selectedFile.type,
+            base64: fileBase64,
+          }
+        : null,
+    });
 
     setMessage('');
 
-    // If temporary chat, only clear the message (already done above)
     if (isTemporary) {
-      setIsUploadLocked(true); // lock the file once upload starts
+      setIsUploadLocked(true);
       return;
     }
 
-    // Normal chat → Clear attachments
     setSelectedFile(null);
     setFileBase64(null);
     setFileInputKey(Date.now());

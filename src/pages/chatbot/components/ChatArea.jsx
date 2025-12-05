@@ -130,7 +130,18 @@ export default function ChatArea({
 
   /* ---------------- Initialize DirectLine ---------------- */
   useEffect(() => {
+    // Avoid double subscription during React StrictMode re-renders
+    if (subscriptionRef.current) {
+      // eslint-disable-next-line no-console
+      console.warn(
+        '%c[DL] Subscription already active → skipping',
+        'color:orange'
+      );
+      return () => {}; // consistent cleanup
+    }
+
     let active = true;
+
     const initConnection = async () => {
       try {
         const { directLine, subscription } = await createDirectLine(
@@ -138,21 +149,29 @@ export default function ChatArea({
           dlSessionId,
           setDirectLineToken
         );
+
         if (active) {
           directLineRef.current = directLine;
           subscriptionRef.current = subscription;
         }
-      } catch {
-        // ignore
+      } catch (error) {
+        console.error('DirectLine init error', error);
       }
     };
+
     initConnection();
 
     return () => {
       active = false;
+
       if (subscriptionRef.current?.unsubscribe) {
+        // eslint-disable-next-line no-console
+        console.log('%c[DL] Unsubscribing…', 'color:red');
         subscriptionRef.current.unsubscribe();
       }
+
+      // cleanup state
+      subscriptionRef.current = null;
       directLineRef.current = null;
     };
   }, [handleBotActivity, dlSessionId]);
@@ -172,6 +191,11 @@ export default function ChatArea({
       setIsBotStreaming(false);
     }
   }, [liveMessages]);
+
+  // Reset input box whenever session changes (normal or temporary)
+  useEffect(() => {
+    setResetInputKey((prev) => prev + 1);
+  }, [currentSessionId]);
 
   /* ---------------- TEMP DOC API CALL ---------------- */
   const sendTempDocRequest = async (safeText, input, sessionId) => {

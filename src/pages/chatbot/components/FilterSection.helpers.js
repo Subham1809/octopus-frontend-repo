@@ -196,6 +196,8 @@ export const syncBU = ({
   businessUnits,
   selectedBU,
   setSelectedBU,
+  fetchFleetData,
+  resetLowerLevels,
 }) => {
   if (!activeFilters.businessUnit) {
     return;
@@ -207,8 +209,17 @@ export const syncBU = ({
       b.id === activeFilters.businessUnitId
   );
 
-  if (nextBU && (!selectedBU || selectedBU.label !== nextBU.label)) {
+  if (nextBU && (!selectedBU || selectedBU.id !== nextBU.id)) {
     setSelectedBU(nextBU);
+
+    if (typeof resetLowerLevels === 'function') {
+      resetLowerLevels();
+    }
+
+    if (typeof fetchFleetData === 'function') {
+      const apiBuId = nextBU?.sharepointConfig?.id || nextBU?.id;
+      fetchFleetData(apiBuId);
+    }
   }
 };
 
@@ -220,6 +231,9 @@ export const syncFleet = ({
 }) => {
   const role = (safeLocalUser()?.role || '').toLowerCase();
 
+  if (!fleets || fleets.length === 0) {
+    return;
+  }
   if (role === 'user' && !activeFilters.fleet && !activeFilters.fleetPath) {
     return;
   }
@@ -301,7 +315,8 @@ export const syncFiltersState = (params) => {
     setSelectedFleet,
     setSelectedVessel,
     setSelectedDocType,
-    isHydratingRef,
+    fetchFleetData,
+    resetLowerLevels,
   } = params;
 
   if (!activeFilters || isTemporary || !hasAnyFilter(activeFilters)) {
@@ -320,11 +335,17 @@ export const syncFiltersState = (params) => {
     return;
   }
 
-  syncBU({ activeFilters, businessUnits, selectedBU, setSelectedBU });
+  syncBU({
+    activeFilters,
+    businessUnits,
+    selectedBU,
+    setSelectedBU,
+    fetchFleetData,
+    resetLowerLevels,
+  });
 
-  if (!activeFilters.fleet && fleets.length > 0 && !selectedFleet) {
-    isHydratingRef.current = false;
-    setSelectedFleet(fleets[0]);
+  if (!activeFilters.fleet) {
+    // user only selected BU in session → stop here
     return;
   }
 

@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import KuokLogo from '../../assets/KuokLogo.png';
-import robotImage from '../../assets/LoginPage.png';
+// import robotImage from '../../assets/LoginPage.png';
 import { loginRequest } from '../../AuthConfig.js';
 import AccessPopup from '../../components/accessPopup/AccessPopup.jsx';
 import Toast from '../../components/toast/Toast.jsx';
@@ -19,17 +19,12 @@ const fetchProfilePhoto = async (token) => {
         headers: { Authorization: `Bearer ${token}` },
       }
     );
+
     if (!res.ok) {
       return null;
     }
-    const blob = await res.blob();
-    // eslint-disable-next-line no-console
-    console.log('📸 Profile Photo Blob Info:', {
-      type: blob.type,
-      size: blob.size,
-    });
 
-    return blob;
+    return await res.blob();
   } catch (error) {
     console.error('Error fetching profile photo:', error);
     return null;
@@ -59,6 +54,8 @@ const LoginScreen = () => {
     duration: 3000,
   });
 
+  const [isBlockedUser, setIsBlockedUser] = useState(false);
+
   // This function now contains all your old login logic (used to be in useEffect)
   const completeLoginFlow = async (user) => {
     setLoading(true);
@@ -77,22 +74,10 @@ const LoginScreen = () => {
       const photoBlob = await fetchProfilePhoto(accessToken);
 
       if (photoBlob) {
-        // eslint-disable-next-line no-console
-        console.log('📸 Graph API returned photo blob:', photoBlob);
-
         // Convert to base64
         try {
           avatarBase64 = await blobToBase64(photoBlob);
-          // eslint-disable-next-line no-console
-          console.log(
-            '📸 Converted Base64 Avatar (first 100 chars):',
-            avatarBase64?.slice(0, 100)
-          );
-
-          // Keep old upload logic
-          // uploadToBlobStorage(photoBlob, user.username);
         } catch (error) {
-          // eslint-disable-next-line no-console
           console.error(' Blob to Base64 conversion failed:', error);
         }
       }
@@ -113,7 +98,8 @@ const LoginScreen = () => {
 
       if (loginRes.status === 401 || loginRes.status === 403) {
         setShowPopup(true);
-        return;
+        setIsBlockedUser(true);
+        return; // stop further login flow
       }
 
       if (!loginRes.ok) {
@@ -157,36 +143,54 @@ const LoginScreen = () => {
   };
 
   // Only trigger login when button clicked
-  const handleLoginClick = async () => {
-    try {
-      await instance.loginRedirect(loginRequest);
-    } catch (error) {
-      console.error('Azure AD login failed:', error);
-      setShowPopup(true);
-      setToast({
-        show: true,
-        message: 'Azure AD login failed. Please try again.',
-        type: 'error',
-        duration: 3000,
-      });
-    }
-  };
+  // const handleLoginClick = async () => {
+  //   try {
+  //     await instance.loginRedirect(loginRequest);
+  //   } catch (error) {
+  //     console.error('Azure AD login failed:', error);
+  //     setShowPopup(true);
+  //     setToast({
+  //       show: true,
+  //       message: 'Azure AD login failed. Please try again.',
+  //       type: 'error',
+  //       duration: 3000,
+  //     });
+  //   }
+  // };
 
   // Detect when user comes back from redirect and call the login flow
   useEffect(() => {
+    if (isBlockedUser) {
+      return;
+    }
     const accounts = instance.getAllAccounts();
     if (inProgress === 'none' && accounts.length > 0) {
+      setLoading(true);
       completeLoginFlow(accounts[0]);
     }
-  }, [inProgress, instance]); //   keep as-is
+  }, [inProgress, instance, isBlockedUser]); //   keep as-is
 
-  // 👇 ADD THIS NEW EFFECT (this guarantees login always fires)
+  // ADD THIS NEW EFFECT (this guarantees login always fires)
   useEffect(() => {
+    if (isBlockedUser) {
+      return;
+    }
     const accounts = instance.getAllAccounts();
     if (accounts.length > 0) {
       completeLoginFlow(accounts[0]);
     }
-  }, []); //   runs once when redirected back
+  }, [isBlockedUser]); //   runs once when redirected back
+
+  // AUTO-REDIRECT if no account is logged in
+  useEffect(() => {
+    if (isBlockedUser) {
+      return;
+    }
+    const accounts = instance.getAllAccounts();
+    if (accounts.length === 0 && inProgress === 'none') {
+      instance.loginRedirect(loginRequest);
+    }
+  }, [inProgress, instance, isBlockedUser]);
 
   return (
     <div className="login-container">
@@ -203,10 +207,11 @@ const LoginScreen = () => {
         <img alt="Kuok Group Logo" className="loginscreenlogo" src={KuokLogo} />
       </div>
 
-      <div className="login-content">
+      {/* <div className="login-content">
         <div className="login-left">
           <h1 className="main-title">
-            KAIVA Intelligent <br /> Support Portal
+            KAIVA Intelligent 
+ Support Portal
           </h1>
           <p className="description">
             Welcome to the enhanced KAIVA Chatbot Portal — your intelligent
@@ -224,14 +229,20 @@ const LoginScreen = () => {
         <div className="login-right">
           <img alt="Robot" className="robot-image" src={robotImage} />
         </div>
-      </div>
+      </div> */}
 
       <AccessPopup
         buttonText="Close"
         message="You don’t have permission to use this feature at the moment. Please contact your administrator."
         show={showPopup}
         title="Access Restricted"
-        onClose={() => setShowPopup(false)}
+        onClose={async () => {
+          setShowPopup(false);
+
+          await instance.logoutRedirect({
+            postLogoutRedirectUri: window.location.origin,
+          });
+        }}
       />
 
       {toast.show && (
