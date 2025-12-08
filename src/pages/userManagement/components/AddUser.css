@@ -61,7 +61,7 @@
 
 /* ---------- Add button ---------- */
 .add-btn {
-  display: flex;
+  display: flex !important;
   justify-content: center;
   align-items: center;
   width: 41px;
