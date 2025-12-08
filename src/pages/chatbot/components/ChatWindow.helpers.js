@@ -74,24 +74,11 @@ function rnm_mergeImages(next, botMsgObj) {
 /* ---------------- 3) Merge with existing bot bubble ----------- */
 /* ---------------- 3) Merge with existing bot bubble ----------- */
 function rnm_mergeBubble(existing, botMsgObj) {
-  // eslint-disable-next-line no-console
-  console.log(
-    '%c[rnm_mergeBubble] MERGING CHUNK:',
-    'color: #0ff; font-weight: bold;',
-    { existing, incoming: botMsgObj }
-  );
-
-  // 🔹 Keep the same object reference
+  //  Keep the same object reference
   const next = existing;
 
   // ---- PREVENT DUPLICATE MERGES (important) ----
   if (rnm_isDuplicateChunk(next, botMsgObj)) {
-    // eslint-disable-next-line no-console
-    console.log(
-      '%c[rnm_mergeBubble] SKIPPED DUPLICATE CHUNK',
-      'color: yellow; font-weight: bold;',
-      { existing: next, incoming: botMsgObj }
-    );
     return next;
   }
 
@@ -125,13 +112,6 @@ function rnm_mergeBubble(existing, botMsgObj) {
 
   next.loading = false;
   next.animateTyping = false;
-
-  // eslint-disable-next-line no-console
-  console.log(
-    '%c[rnm_mergeBubble] OUTPUT (IN-PLACE MERGE):',
-    'color: #0ff; font-weight: bold;',
-    next
-  );
 
   return next;
 }
@@ -180,12 +160,6 @@ function rf_handleFinalChunk(existing, botMsgObj, idx, list) {
     !botMsgObj.followups || botMsgObj.followups.length === 0;
 
   if (sameFinalId && noExtraText && noExtraSources && noExtraFollowups) {
-    // eslint-disable-next-line no-console
-    console.log(
-      '%c[resolveFollowUp] NO CHANGE → returning original list',
-      'color: #0f0; font-weight: bold;',
-      { finalId }
-    );
     return list;
   }
 
@@ -196,12 +170,6 @@ function rf_handleFinalChunk(existing, botMsgObj, idx, list) {
     channelMessageId: existing.channelMessageId,
     finalActivityId: finalId || existing.finalActivityId,
   };
-  // eslint-disable-next-line no-console
-  console.log(
-    '%c[resolveFollowUp] UPDATED (final chunk no images):',
-    'color: #0f0; font-weight: bold;',
-    updated
-  );
 
   return [...list.slice(0, idx), updated, ...list.slice(idx + 1)];
 }
@@ -244,22 +212,9 @@ function rnm_isExactSameFollowUp(existing, botMsgObj) {
 }
 
 function resolveFollowUp(list, botMsgObj, idx) {
-  // eslint-disable-next-line no-console
-  console.log('%c[resolveFollowUp] INPUT:', 'color: #c0c; font-weight: bold;', {
-    idx,
-    botMsgObj,
-    existing: list[idx],
-  });
-
   const existing = list[idx];
   // ---- HARD SKIP: identical follow-up ----
   if (idx !== -1 && rnm_isExactSameFollowUp(existing, botMsgObj)) {
-    // eslint-disable-next-line no-console
-    console.log(
-      '%c[resolveFollowUp] SKIP: duplicate chunk',
-      'color: yellow; font-weight: bold;',
-      { botMsgObj, existing }
-    );
     return list;
   }
 
@@ -282,12 +237,6 @@ function resolveFollowUp(list, botMsgObj, idx) {
 
   const cleaned = rnm_sanitizeFollowUp(botMsgObj);
   cleaned.animateTyping = false;
-  // eslint-disable-next-line no-console
-  console.log(
-    '%c[resolveFollowUp] IMAGE FOLLOW-UP → cleaned:',
-    'color: #fa0; font-weight: bold;',
-    cleaned
-  );
 
   return cleaned;
 }
@@ -308,12 +257,6 @@ function resolveStandardMerge(list, botMsgObj, idx, mergeKey) {
 //   MAIN function (now very small → low complexity)
 // ===================================================
 export function resolveNextMessages(base, userMsgObj, botMsgObj, ..._extra) {
-  // eslint-disable-next-line no-console
-  console.log(
-    '%c[resolveNextMessages] START',
-    'color: #f80; font-weight: bold;',
-    { base, userMsgObj, botMsgObj }
-  );
   const list = Array.isArray(base) ? base : [];
 
   // 1 — null botMsgObj guard
@@ -336,13 +279,6 @@ export function resolveNextMessages(base, userMsgObj, botMsgObj, ..._extra) {
     botMsgObj.activityId ||
     botMsgObj.id;
 
-  // eslint-disable-next-line no-console
-  console.log(
-    '%c[resolveNextMessages] mergeKey:',
-    'color: #07f; font-weight: bold;',
-    mergeKey
-  );
-
   const idx = list.findIndex((m) => {
     if (m.type !== 'bot') {
       return false;
@@ -358,13 +294,6 @@ export function resolveNextMessages(base, userMsgObj, botMsgObj, ..._extra) {
 
     return candidates.includes(mergeKey);
   });
-
-  // eslint-disable-next-line no-console
-  console.log(
-    '%c[resolveNextMessages] existing idx:',
-    'color: #07f; font-weight: bold;',
-    idx
-  );
 
   // 5 — follow-up branch
   if (rnm_isFollowUp(list, botMsgObj)) {

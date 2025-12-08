@@ -189,13 +189,6 @@ export default function ChatWindow({ targetEmail }) {
           botMsgObj,
           options
         );
-        // eslint-disable-next-line no-console
-        console.log(
-          '%c[DL] RAW ACTIVITY:',
-          'color: #0af; font-weight: bold;',
-          botMsgObj
-        );
-
         return { ...prev, [sessionId]: resolved };
       });
 

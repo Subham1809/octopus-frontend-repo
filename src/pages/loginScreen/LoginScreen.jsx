@@ -31,20 +31,6 @@ const fetchProfilePhoto = async (token) => {
   }
 };
 
-// const blobToBase64 = (blob) => {
-//   return new Promise((resolve, reject) => {
-//     const reader = new FileReader();
-//     reader.addEventListener('loadend', () => resolve(reader.result));
-//     reader.addEventListener('error', reject);
-
-//     reader.readAsDataURL(blob); // gives full data:image/...;base64,xxxx
-//   });
-// };
-
-/**
- * Compress an image Blob using Canvas.
- * Returns a Base64 string (data:image/jpeg;base64,...)
- */
 export const compressImageBlob = (blob, maxSize = 128, quality = 0.7) => {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -198,24 +184,8 @@ const LoginScreen = () => {
     }
   };
 
-  // Only trigger login when button clicked
-  // const handleLoginClick = async () => {
-  //   try {
-  //     await instance.loginRedirect(loginRequest);
-  //   } catch (error) {
-  //     console.error('Azure AD login failed:', error);
-  //     setShowPopup(true);
-  //     setToast({
-  //       show: true,
-  //       message: 'Azure AD login failed. Please try again.',
-  //       type: 'error',
-  //       duration: 3000,
-  //     });
-  //   }
-  // };
-
   // Detect when user comes back from redirect and call the login flow
-  // 1️⃣ Runs ONLY when MSAL finishes redirect back to the app
+  // Runs ONLY when MSAL finishes redirect back to the app
   useEffect(() => {
     const accounts = instance.getAllAccounts();
 
@@ -225,7 +195,7 @@ const LoginScreen = () => {
     }
   }, [inProgress, isBlockedUser]);
 
-  // 2️⃣ If no account → trigger login only ONCE
+  //  If no account → trigger login only ONCE
   useEffect(() => {
     if (inProgress !== 'none') {
       return;
@@ -251,30 +221,6 @@ const LoginScreen = () => {
       <div className="top-logo">
         <img alt="Kuok Group Logo" className="loginscreenlogo" src={KuokLogo} />
       </div>
-
-      {/* <div className="login-content">
-        <div className="login-left">
-          <h1 className="main-title">
-            KAIVA Intelligent 
- Support Portal
-          </h1>
-          <p className="description">
-            Welcome to the enhanced KAIVA Chatbot Portal — your intelligent
-            workspace for faster answers and effortless document search.
-          </p>
-          <button
-            className="login-button"
-            disabled={loading}
-            onClick={handleLoginClick}
-          >
-            <span className="icon">🔒</span> Login with Azure AD
-          </button>
-        </div>
-
-        <div className="login-right">
-          <img alt="Robot" className="robot-image" src={robotImage} />
-        </div>
-      </div> */}
 
       <AccessPopup
         buttonText="Logout"

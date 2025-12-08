@@ -152,11 +152,6 @@ export default function ChatArea({
         setIsBotStreaming(false);
         setIsBotLocked(false);
       }
-      // eslint-disable-next-line no-console
-      console.log(
-        `%cSTREAM: CHUNK(${activity.id}) GROUP(${streamMessageId}) FINAL? ${isFinalChunk}`,
-        'color: orange'
-      );
     },
     [addMessageToSession]
   );
