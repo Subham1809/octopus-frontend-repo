@@ -436,59 +436,12 @@ export default function FilterSection({
   }, [isTemporary]);
 
   useEffect(() => {
-    // 1) Temporary mode → no sync
-    if (isTemporary) {
-      return;
-    }
-
-    // 2) Must have activeFilters (session selected)
-    if (!activeFilters) {
-      return;
-    }
-
-    // 3) Must have at least one filter in the session
-    if (!hasAnyFilter(activeFilters)) {
-      return;
-    }
-
-    // 4) Must have businessUnits loaded (BU sync first)
-    if (businessUnits.length === 0) {
-      return;
-    }
-    syncFiltersState({
-      activeFilters: normalizeSessionFilters(activeFilters),
-      isTemporary,
-      businessUnits,
-      fleets,
-      vessels,
-      docTypes,
-      selectedBU,
-      selectedFleet,
-      selectedVessel,
-      selectedDocType,
-      setSelectedBU,
-      setSelectedFleet,
-      setSelectedVessel,
-      setSelectedDocType,
-      isHydratingRef,
-      fetchFleetData,
-      resetLowerLevels,
-    });
-  }, [
-    activeFilters,
-    isTemporary,
-    businessUnits,
-    fleets,
-    vessels,
-    docTypes,
-    selectedBU,
-    selectedFleet,
-    selectedVessel,
-    selectedDocType,
-  ]);
-
-  useEffect(() => {
     if (!activeFilters || isTemporary) {
+      return;
+    }
+
+    // ⛔ Prevent hydration when filters are empty (reset case)
+    if (!hasAnyFilter(activeFilters)) {
       return;
     }
 
@@ -533,6 +486,53 @@ export default function FilterSection({
     selectedVessel,
     selectedDocType,
   ]);
+
+  // useEffect(() => {
+  //   if (!activeFilters || isTemporary) {
+  //     return;
+  //   }
+
+  //   if (businessUnits.length === 0) {
+  //     return;
+  //   }
+
+  //   if (activeFilters.fleet && fleets.length === 0) {
+  //     return;
+  //   }
+
+  //   isHydratingRef.current = true;
+
+  //   syncFiltersState({
+  //     activeFilters: normalizeSessionFilters(activeFilters),
+  //     isTemporary,
+  //     businessUnits,
+  //     fleets,
+  //     vessels,
+  //     docTypes,
+  //     selectedBU,
+  //     selectedFleet,
+  //     selectedVessel,
+  //     selectedDocType,
+  //     setSelectedBU,
+  //     setSelectedFleet,
+  //     setSelectedVessel,
+  //     setSelectedDocType,
+  //     isHydratingRef,
+  //     resetLowerLevels,
+  //     fetchFleetData,
+  //   });
+  // }, [
+  //   activeFilters,
+  //   isTemporary,
+  //   businessUnits,
+  //   fleets,
+  //   vessels,
+  //   docTypes,
+  //   selectedBU,
+  //   selectedFleet,
+  //   selectedVessel,
+  //   selectedDocType,
+  // ]);
 
   useEffect(() => {
     if (isPreviewMode) {

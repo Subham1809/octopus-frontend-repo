@@ -31,14 +31,78 @@ const fetchProfilePhoto = async (token) => {
   }
 };
 
-const blobToBase64 = (blob) => {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.addEventListener('loadend', () => resolve(reader.result));
-    reader.addEventListener('error', reject);
+// const blobToBase64 = (blob) => {
+//   return new Promise((resolve, reject) => {
+//     const reader = new FileReader();
+//     reader.addEventListener('loadend', () => resolve(reader.result));
+//     reader.addEventListener('error', reject);
 
-    reader.readAsDataURL(blob); // gives full data:image/...;base64,xxxx
+//     reader.readAsDataURL(blob); // gives full data:image/...;base64,xxxx
+//   });
+// };
+
+/**
+ * Compress an image Blob using Canvas.
+ * Returns a Base64 string (data:image/jpeg;base64,...)
+ */
+export const compressImageBlob = (blob, maxSize = 128, quality = 0.7) => {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+
+    img.addEventListener('load', () => {
+      const canvas = document.createElement('canvas');
+      let { width, height } = img;
+
+      if (width > height) {
+        if (width > maxSize) {
+          height = (height * maxSize) / width;
+          width = maxSize;
+        }
+      } else {
+        if (height > maxSize) {
+          width = (width * maxSize) / height;
+          height = maxSize;
+        }
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const compressedBase64 = canvas.toDataURL('image/jpeg', quality);
+      resolve(compressedBase64);
+    });
+
+    img.addEventListener('error', reject);
+
+    img.src = URL.createObjectURL(blob);
   });
+};
+
+const updateUserAvatar = async (accessToken, backendToken) => {
+  try {
+    const blob = await fetchProfilePhoto(accessToken);
+    if (!blob) {
+      return;
+    }
+
+    // Compress 128px JPEG
+    const compressed = await compressImageBlob(blob, 128, 0.7);
+
+    // Send to backend (non-blocking)
+    await fetch(`${process.env.REACT_APP_API_BASE_URL}/api/user/avatar`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${backendToken}`,
+      },
+      body: JSON.stringify({ avatar: compressed }),
+    });
+  } catch (error) {
+    console.error('Avatar update failed:', error);
+  }
 };
 
 const LoginScreen = () => {
@@ -69,19 +133,6 @@ const LoginScreen = () => {
       const idToken = response.idToken;
       const decoded = jwtDecode(idToken);
 
-      let avatarBase64 = null; // NEW VARIABLE
-
-      const photoBlob = await fetchProfilePhoto(accessToken);
-
-      if (photoBlob) {
-        // Convert to base64
-        try {
-          avatarBase64 = await blobToBase64(photoBlob);
-        } catch (error) {
-          console.error(' Blob to Base64 conversion failed:', error);
-        }
-      }
-
       const loginRes = await fetch(
         `${process.env.REACT_APP_API_BASE_URL}/api/auth/login`,
         {
@@ -91,7 +142,7 @@ const LoginScreen = () => {
             Authorization: `Bearer ${idToken}`,
           },
           body: JSON.stringify({
-            avatar: avatarBase64 || null, // NEW FIELD
+            avatar: null,
           }),
         }
       );
@@ -127,6 +178,11 @@ const LoginScreen = () => {
         avatar: data.user.avatar || null,
       });
 
+      // Fire-and-forget avatar fetch + upload after login
+      updateUserAvatar(accessToken, data.token).catch((error) => {
+        console.error('Avatar sync failed:', error);
+      });
+
       navigate('/chatwindow', { replace: true });
     } catch (error) {
       console.error('Login flow error:', error);
@@ -159,38 +215,27 @@ const LoginScreen = () => {
   // };
 
   // Detect when user comes back from redirect and call the login flow
+  // 1️⃣ Runs ONLY when MSAL finishes redirect back to the app
   useEffect(() => {
-    if (isBlockedUser) {
-      return;
-    }
     const accounts = instance.getAllAccounts();
-    if (inProgress === 'none' && accounts.length > 0) {
-      setLoading(true);
+
+    // User returned from redirect → finish login
+    if (inProgress === 'none' && accounts.length > 0 && !isBlockedUser) {
       completeLoginFlow(accounts[0]);
     }
-  }, [inProgress, instance, isBlockedUser]); //   keep as-is
+  }, [inProgress, isBlockedUser]);
 
-  // ADD THIS NEW EFFECT (this guarantees login always fires)
+  // 2️⃣ If no account → trigger login only ONCE
   useEffect(() => {
-    if (isBlockedUser) {
+    if (inProgress !== 'none') {
       return;
     }
-    const accounts = instance.getAllAccounts();
-    if (accounts.length > 0) {
-      completeLoginFlow(accounts[0]);
-    }
-  }, [isBlockedUser]); //   runs once when redirected back
 
-  // AUTO-REDIRECT if no account is logged in
-  useEffect(() => {
-    if (isBlockedUser) {
-      return;
-    }
     const accounts = instance.getAllAccounts();
-    if (accounts.length === 0 && inProgress === 'none') {
+    if (accounts.length === 0 && !isBlockedUser) {
       instance.loginRedirect(loginRequest);
     }
-  }, [inProgress, instance, isBlockedUser]);
+  }, [inProgress, isBlockedUser]);
 
   return (
     <div className="login-container">
@@ -232,7 +277,7 @@ const LoginScreen = () => {
       </div> */}
 
       <AccessPopup
-        buttonText="Close"
+        buttonText="Logout"
         message="You don’t have permission to use this feature at the moment. Please contact your administrator."
         show={showPopup}
         title="Access Restricted"

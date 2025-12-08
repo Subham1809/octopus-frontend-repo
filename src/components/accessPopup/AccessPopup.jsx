@@ -56,7 +56,7 @@ AccessPopup.defaultProps = {
   title: 'Access Restricted',
   message:
     'You don’t have permission to access this feature at the moment. Please contact your administrator.',
-  buttonText: 'Close',
+  buttonText: 'Logout',
 };
 
 export default AccessPopup;

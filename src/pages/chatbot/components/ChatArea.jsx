@@ -16,6 +16,7 @@ import {
   buildPayload,
   areFiltersEqual,
   resolveBusinessUnitSiteId,
+  extractLast5Pairs,
 } from './ChatArea.helpers.js';
 import ChatBox from './ChatBox.jsx';
 import FilterSection from './FilterSection.jsx';
@@ -124,6 +125,38 @@ export default function ChatArea({
       ) {
         setIsBotStreaming(true);
       }
+
+      // === FINAL CHUNK DETECTION ===
+      const corr = activity?.channelData?.value?.coRelationID;
+      const streamMessageId = activity?.channelData?.message_id;
+      const botChunkId = activity?.id;
+
+      // Condition: This is the last response chunk
+      const isFinalChunk =
+        streamMessageId && botChunkId && botChunkId.startsWith(streamMessageId);
+
+      if (corr && isFinalChunk) {
+        const sentAt = window.__chatLatencyMap?.[corr];
+        const receivedAt = Date.now();
+
+        if (sentAt) {
+          const durationMs = receivedAt - sentAt;
+
+          logUIEvent(
+            `${corr} | ${userEmail} | frontend | Query_response_time | ${durationMs}ms`
+          );
+
+          delete window.__chatLatencyMap[corr];
+        }
+
+        setIsBotStreaming(false);
+        setIsBotLocked(false);
+      }
+      // eslint-disable-next-line no-console
+      console.log(
+        `%cSTREAM: CHUNK(${activity.id}) GROUP(${streamMessageId}) FINAL? ${isFinalChunk}`,
+        'color: orange'
+      );
     },
     [addMessageToSession]
   );
@@ -132,11 +165,6 @@ export default function ChatArea({
   useEffect(() => {
     // Avoid double subscription during React StrictMode re-renders
     if (subscriptionRef.current) {
-      // eslint-disable-next-line no-console
-      console.warn(
-        '%c[DL] Subscription already active → skipping',
-        'color:orange'
-      );
       return () => {}; // consistent cleanup
     }
 
@@ -165,8 +193,6 @@ export default function ChatArea({
       active = false;
 
       if (subscriptionRef.current?.unsubscribe) {
-        // eslint-disable-next-line no-console
-        console.log('%c[DL] Unsubscribing…', 'color:red');
         subscriptionRef.current.unsubscribe();
       }
 
@@ -346,16 +372,24 @@ export default function ChatArea({
         );
       }
 
+      // NEW: build last 5 context pairs BEFORE sending to backend
+      const historyPairs = extractLast5Pairs(liveMessages);
+
       const payload = buildPayload(
         safeText,
         input,
         sessionId,
         userEmail,
         mappedFilters,
-        user
+        user,
+        historyPairs // SEND TO PAYLOAD
       );
 
       const correlationId2 = generateCorrelationId();
+
+      // 👇 NEW: store timestamp
+      window.__chatLatencyMap = window.__chatLatencyMap || {};
+      window.__chatLatencyMap[correlationId2] = Date.now();
 
       try {
         const payloadString = JSON.stringify(payload);

@@ -6,6 +6,24 @@ import { FaRegCalendarAlt } from 'react-icons/fa';
 import Toast from '../../../components/toast/Toast.jsx'; // Make sure to import the Toast component
 import './ExportChatHistoryModal.css';
 
+// Utility to format date as yyyy-mm-dd (required by <input type="date">)
+const toInputDateFormat = (date) => {
+  const d = new Date(date);
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, '0'),
+    String(d.getDate()).padStart(2, '0'),
+  ].join('-');
+};
+
+// Today
+const today = toInputDateFormat(new Date());
+
+// 4 months ago
+const fourMonthsAgo = toInputDateFormat(
+  new Date(new Date().setMonth(new Date().getMonth() - 4))
+);
+
 // Function to format date as dd-mm-yyyy
 const formatDate = (dateString) => {
   const date = new Date(dateString); // Convert string to Date object
@@ -107,7 +125,17 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
                 className="hidden-date-input"
                 ref={fromDateRef}
                 type="date"
-                onChange={(e) => setFromDate(e.target.value)} // Set date string on change
+                min={fourMonthsAgo}
+                max={today}
+                value={fromDate}
+                onChange={(e) => {
+                  setFromDate(e.target.value);
+
+                  // Reset TO date if it's earlier than new FROM date
+                  if (toDate && e.target.value > toDate) {
+                    setToDate('');
+                  }
+                }}
               />
             </button>
           </Form.Group>
@@ -136,7 +164,10 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
                 className="hidden-date-input"
                 ref={toDateRef}
                 type="date"
-                onChange={(e) => setToDate(e.target.value)} // Set date string on change
+                min={fromDate || fourMonthsAgo} // If FROM not chosen, allow last 4 months
+                max={today}
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
               />
             </button>
           </Form.Group>

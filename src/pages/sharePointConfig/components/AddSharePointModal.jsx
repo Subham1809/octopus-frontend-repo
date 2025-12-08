@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import React, { useState } from 'react';
 import { Modal, Button, Form } from 'react-bootstrap';
 
+import Toast from '../../../components/toast/Toast.jsx';
 import {
   CORRELATION_HEADER,
   generateCorrelationId,
@@ -10,17 +11,24 @@ import {
 } from '../../../telemetry';
 
 const AddSharePointModal = ({ show, onClose, onSubmit }) => {
-  const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [loading, setLoading] = useState(false);
-
+  const [toast, setToast] = useState({
+    show: false,
+    message: '',
+    type: 'success',
+    duration: 3000,
+  });
+  const showToast = (message, type = 'success') => {
+    setToast({ show: true, message, type });
+    // setTimeout(() => setToast({ show: false, message: '', type: '' }), 3000);
+  };
   const handleSubmit = async () => {
-    if (!name.trim() || !url.trim()) {
+    if (!url.trim()) {
       return;
     }
 
     const payload = {
-      name: name.trim(),
       url: url.trim(),
     };
 
@@ -60,6 +68,7 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
       }
 
       const createdBU = await response.json();
+      showToast('Add SharePoint library request successful', 'success');
 
       // Log successful response
       logUIEvent(
@@ -72,7 +81,6 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
       }
 
       // Reset fields and close modal
-      setName('');
       setUrl('');
       onClose();
     } catch (error) {
@@ -81,14 +89,13 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
         `${correlationId} | ${email} | frontend | Add SharePoint library request failed | /api/business-units | POST | Error: ${error.message}`
       );
       console.error(error);
-      alert('Failed to add SharePoint Library');
+      showToast('Failed to add SharePoint Library', 'error');
     } finally {
       setLoading(false);
     }
   };
 
   const handleClose = () => {
-    setName('');
     setUrl('');
     if (typeof onClose === 'function') {
       onClose();
@@ -96,55 +103,55 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
   };
 
   return (
-    <Modal centered backdrop="static" show={show} onHide={handleClose}>
-      <Modal.Header closeButton>
-        <Modal.Title>Add SharePoint Library</Modal.Title>
-      </Modal.Header>
+    <>
+      <Modal centered backdrop="static" show={show} onHide={handleClose}>
+        <Modal.Header closeButton>
+          <Modal.Title>Add SharePoint Library</Modal.Title>
+        </Modal.Header>
 
-      <Modal.Body>
-        <Form>
-          <Form.Group className="mb-3">
-            <Form.Label>Site Name (Business Unit)</Form.Label>
-            <Form.Control
-              className="kuok-input"
-              placeholder="Enter library name"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </Form.Group>
+        <Modal.Body>
+          <Form>
+            <Form.Group className="mb-3">
+              <Form.Label>SharePoint URL</Form.Label>
+              <Form.Control
+                placeholder="https://your-site.sharepoint.com/"
+                type="text"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+              />
+            </Form.Group>
+          </Form>
+        </Modal.Body>
 
-          <Form.Group className="mb-3">
-            <Form.Label>SharePoint URL</Form.Label>
-            <Form.Control
-              placeholder="https://your-site.sharepoint.com/..."
-              type="text"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-            />
-          </Form.Group>
-        </Form>
-      </Modal.Body>
+        <Modal.Footer>
+          <Button
+            className="custom-cancel-btn"
+            disabled={loading}
+            variant="outline-danger"
+            onClick={handleClose}
+          >
+            Cancel
+          </Button>
 
-      <Modal.Footer>
-        <Button
-          className="custom-cancel-btn"
-          disabled={loading}
-          variant="outline-danger"
-          onClick={handleClose}
-        >
-          Cancel
-        </Button>
-
-        <Button
-          className="btn-primary-cta"
-          disabled={!name.trim() || !url.trim() || loading}
-          onClick={handleSubmit}
-        >
-          {loading ? 'Submitting...' : 'Submit'}
-        </Button>
-      </Modal.Footer>
-    </Modal>
+          <Button
+            className="btn-primary-cta"
+            disabled={!url.trim() || loading}
+            onClick={handleSubmit}
+          >
+            {loading ? 'Submitting...' : 'Submit'}
+          </Button>
+        </Modal.Footer>
+      </Modal>
+      {toast.show && (
+        <Toast
+          duration={toast.duration}
+          message={toast.message}
+          show={toast.show}
+          type={toast.type}
+          onClose={() => setToast({ ...toast, show: false })}
+        />
+      )}
+    </>
   );
 };
 

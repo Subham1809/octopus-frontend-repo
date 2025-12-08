@@ -8,7 +8,11 @@ function rnm_isFollowUp(list, botMsgObj) {
   }
 
   return list.some(
-    (m) => m.type === 'bot' && m.correlationId === botMsgObj.correlationId
+    (m) =>
+      m.type === 'bot' &&
+      (m.correlationId === botMsgObj.correlationId ||
+        m.activityId === botMsgObj.activityId ||
+        m.finalActivityId === botMsgObj.finalActivityId)
   );
 }
 
@@ -36,21 +40,100 @@ function rnm_sanitizeFollowUp(botMsgObj) {
   return botMsgObj;
 }
 
+function rnm_isDuplicateChunk(next, botMsgObj) {
+  const noNewText =
+    !botMsgObj.text || botMsgObj.text.trim() === (next.text || '').trim();
+
+  const noNewSources = !botMsgObj.sources || botMsgObj.sources.length === 0;
+
+  const noNewFollowups =
+    !botMsgObj.followups || botMsgObj.followups.length === 0;
+
+  const noNewImages =
+    !botMsgObj.images ||
+    botMsgObj.images.length === 0 ||
+    JSON.stringify(botMsgObj.images) === JSON.stringify(next.images || []);
+
+  return noNewText && noNewImages && noNewSources && noNewFollowups;
+}
+
+function rnm_mergeImages(next, botMsgObj) {
+  if (!Array.isArray(botMsgObj.images) || botMsgObj.images.length === 0) {
+    return next;
+  }
+
+  const combined = [...(next.images || []), ...botMsgObj.images];
+
+  if (JSON.stringify(combined) !== JSON.stringify(next.images)) {
+    next.images = combined;
+  }
+
+  return next;
+}
+
+/* ---------------- 3) Merge with existing bot bubble ----------- */
 /* ---------------- 3) Merge with existing bot bubble ----------- */
 function rnm_mergeBubble(existing, botMsgObj) {
-  return {
-    ...existing,
-    id: existing.id,
-    activityId: existing.activityId,
-    channelMessageId: existing.channelMessageId || existing.id,
-    correlationId: botMsgObj.correlationId || existing.correlationId,
-    text: botMsgObj.text || existing.text,
-    images: [...(existing.images || []), ...(botMsgObj.images || [])],
-    sources: [...(existing.sources || []), ...(botMsgObj.sources || [])],
-    followups: [...(existing.followups || []), ...(botMsgObj.followups || [])],
-    loading: false,
-    animateTyping: false,
-  };
+  // eslint-disable-next-line no-console
+  console.log(
+    '%c[rnm_mergeBubble] MERGING CHUNK:',
+    'color: #0ff; font-weight: bold;',
+    { existing, incoming: botMsgObj }
+  );
+
+  // 🔹 Keep the same object reference
+  const next = existing;
+
+  // ---- PREVENT DUPLICATE MERGES (important) ----
+  if (rnm_isDuplicateChunk(next, botMsgObj)) {
+    // eslint-disable-next-line no-console
+    console.log(
+      '%c[rnm_mergeBubble] SKIPPED DUPLICATE CHUNK',
+      'color: yellow; font-weight: bold;',
+      { existing: next, incoming: botMsgObj }
+    );
+    return next;
+  }
+
+  // Only set a **stable** finalActivityId ONCE (used by getBubbleId → feedback)
+  if (!next.finalActivityId) {
+    next.finalActivityId =
+      botMsgObj.message_id || // from channelData.message_id mapped onto botMsgObj
+      botMsgObj.finalActivityId ||
+      botMsgObj.activityId ||
+      next.activityId ||
+      next.id;
+  }
+
+  // correlationId: only set if we don't already have one
+  if (!next.correlationId && botMsgObj.correlationId) {
+    next.correlationId = botMsgObj.correlationId;
+  }
+
+  // Text: only override if backend sent something non-empty
+  if (botMsgObj.text && botMsgObj.text.trim()) {
+    next.text = botMsgObj.text;
+  }
+
+  // Images: append new ones
+  rnm_mergeImages(next, botMsgObj);
+
+  // Followups: append
+  if (Array.isArray(botMsgObj.followups) && botMsgObj.followups.length > 0) {
+    next.followups = [...(next.followups || []), ...botMsgObj.followups];
+  }
+
+  next.loading = false;
+  next.animateTyping = false;
+
+  // eslint-disable-next-line no-console
+  console.log(
+    '%c[rnm_mergeBubble] OUTPUT (IN-PLACE MERGE):',
+    'color: #0ff; font-weight: bold;',
+    next
+  );
+
+  return next;
 }
 
 /* ---------------- 4) Create new bot bubble -------------------- */
@@ -60,56 +143,256 @@ function rnm_newBotBubble(botMsgObj, mergeKey) {
     id: botMsgObj.id,
     activityId: botMsgObj.id,
     channelMessageId: botMsgObj.id,
+    finalActivityId: botMsgObj.finalActivityId || botMsgObj.id,
     correlationId: mergeKey,
     loading: false,
     animateTyping: Boolean(botMsgObj.animateTyping),
   };
 }
 
-/* ===============================================================
-   MAIN RESOLVER — streaming merge logic
-   =============================================================== */
+// -------------------------
+//   Helper 1: user message
+// -------------------------
+function resolveIfUserMessage(list, userMsgObj, botMsgObj) {
+  if (!userMsgObj) {
+    return null;
+  }
+  return [...list, userMsgObj, ...(botMsgObj ? [botMsgObj] : [])];
+}
+
+// -------------------------
+//   Helper 2: follow-up merge
+// -------------------------
+
+function rf_handleFinalChunk(existing, botMsgObj, idx, list) {
+  const finalId =
+    botMsgObj.finalActivityId || botMsgObj.activityId || botMsgObj.id;
+
+  const sameFinalId = existing.finalActivityId === finalId || !finalId;
+  const sameText =
+    botMsgObj.text &&
+    existing.text &&
+    botMsgObj.text.trim() === existing.text.trim();
+
+  const noExtraText = !botMsgObj.text || sameText;
+  const noExtraSources = !botMsgObj.sources || botMsgObj.sources.length === 0;
+  const noExtraFollowups =
+    !botMsgObj.followups || botMsgObj.followups.length === 0;
+
+  if (sameFinalId && noExtraText && noExtraSources && noExtraFollowups) {
+    // eslint-disable-next-line no-console
+    console.log(
+      '%c[resolveFollowUp] NO CHANGE → returning original list',
+      'color: #0f0; font-weight: bold;',
+      { finalId }
+    );
+    return list;
+  }
+
+  const updated = {
+    ...existing,
+    id: existing.id,
+    activityId: existing.activityId,
+    channelMessageId: existing.channelMessageId,
+    finalActivityId: finalId || existing.finalActivityId,
+  };
+  // eslint-disable-next-line no-console
+  console.log(
+    '%c[resolveFollowUp] UPDATED (final chunk no images):',
+    'color: #0f0; font-weight: bold;',
+    updated
+  );
+
+  return [...list.slice(0, idx), updated, ...list.slice(idx + 1)];
+}
+
+function rf_stripDuplicateText(existing, botMsgObj) {
+  const sameText =
+    botMsgObj.text &&
+    existing.text &&
+    botMsgObj.text.trim() === existing.text.trim();
+
+  if (!sameText) {
+    return botMsgObj;
+  }
+
+  return {
+    ...botMsgObj,
+    text: '',
+    sources: [],
+    followups: [],
+  };
+}
+
+function rnm_isExactSameFollowUp(existing, botMsgObj) {
+  const sameText =
+    (botMsgObj.text || '').trim() === (existing.text || '').trim();
+
+  const sameImages =
+    JSON.stringify(botMsgObj.images || []) ===
+    JSON.stringify(existing.images || []);
+
+  const sameSources =
+    JSON.stringify(botMsgObj.sources || []) ===
+    JSON.stringify(existing.sources || []);
+
+  const sameFollowups =
+    JSON.stringify(botMsgObj.followups || []) ===
+    JSON.stringify(existing.followups || []);
+
+  return sameText && sameImages && sameSources && sameFollowups;
+}
+
+function resolveFollowUp(list, botMsgObj, idx) {
+  // eslint-disable-next-line no-console
+  console.log('%c[resolveFollowUp] INPUT:', 'color: #c0c; font-weight: bold;', {
+    idx,
+    botMsgObj,
+    existing: list[idx],
+  });
+
+  const existing = list[idx];
+  // ---- HARD SKIP: identical follow-up ----
+  if (idx !== -1 && rnm_isExactSameFollowUp(existing, botMsgObj)) {
+    // eslint-disable-next-line no-console
+    console.log(
+      '%c[resolveFollowUp] SKIP: duplicate chunk',
+      'color: yellow; font-weight: bold;',
+      { botMsgObj, existing }
+    );
+    return list;
+  }
+
+  const hasImages =
+    Array.isArray(botMsgObj.images) && botMsgObj.images.length > 0;
+
+  // ---------------------------------------------
+  //  1. Final text chunk (no images)
+  // ---------------------------------------------
+  if (!hasImages && idx !== -1) {
+    return rf_handleFinalChunk(existing, botMsgObj, idx, list);
+  }
+
+  // ---------------------------------------------
+  //  2. Image follow-up (duplicate text removal)
+  // ---------------------------------------------
+  if (idx !== -1) {
+    botMsgObj = rf_stripDuplicateText(existing, botMsgObj);
+  }
+
+  const cleaned = rnm_sanitizeFollowUp(botMsgObj);
+  cleaned.animateTyping = false;
+  // eslint-disable-next-line no-console
+  console.log(
+    '%c[resolveFollowUp] IMAGE FOLLOW-UP → cleaned:',
+    'color: #fa0; font-weight: bold;',
+    cleaned
+  );
+
+  return cleaned;
+}
+
+// -------------------------
+//   Helper 3: normal merge
+// -------------------------
+function resolveStandardMerge(list, botMsgObj, idx, mergeKey) {
+  if (idx !== -1) {
+    rnm_mergeBubble(list[idx], botMsgObj);
+    return [...list];
+  }
+
+  return [...list, rnm_newBotBubble(botMsgObj, mergeKey)];
+}
+
+// ===================================================
+//   MAIN function (now very small → low complexity)
+// ===================================================
 export function resolveNextMessages(base, userMsgObj, botMsgObj, ..._extra) {
+  // eslint-disable-next-line no-console
+  console.log(
+    '%c[resolveNextMessages] START',
+    'color: #f80; font-weight: bold;',
+    { base, userMsgObj, botMsgObj }
+  );
   const list = Array.isArray(base) ? base : [];
 
-  if (userMsgObj) {
-    return [...list, userMsgObj, ...(botMsgObj ? [botMsgObj] : [])];
+  // 1 — null botMsgObj guard
+  if (!botMsgObj) {
+    return [...list, ...(userMsgObj ? [userMsgObj] : [])];
+  }
+  // 3 — user-msg branch
+  const userBranch = resolveIfUserMessage(list, userMsgObj, botMsgObj);
+  if (userBranch) {
+    return userBranch;
   }
 
-  if (rnm_isFollowUp(list, botMsgObj)) {
-    const hasImages =
-      Array.isArray(botMsgObj.images) && botMsgObj.images.length > 0;
+  // 4 — compute merge key
+  const mergeKey =
+    botMsgObj.message_id ||
+    botMsgObj.replyToId ||
+    botMsgObj.correlationId ||
+    botMsgObj.trueActivityId ||
+    botMsgObj.finalActivityId ||
+    botMsgObj.activityId ||
+    botMsgObj.id;
 
-    botMsgObj.animateTyping = false;
-    delete botMsgObj.animateTyping;
+  // eslint-disable-next-line no-console
+  console.log(
+    '%c[resolveNextMessages] mergeKey:',
+    'color: #07f; font-weight: bold;',
+    mergeKey
+  );
 
-    const cleaned = rnm_sanitizeFollowUp(botMsgObj);
-    cleaned.animateTyping = false;
-
-    if (!hasImages) {
-      return list;
+  const idx = list.findIndex((m) => {
+    if (m.type !== 'bot') {
+      return false;
     }
 
-    botMsgObj = cleaned;
+    const candidates = [
+      m.correlationId,
+      m.activityId,
+      m.finalActivityId,
+      m.channelMessageId,
+      m.id,
+    ].filter(Boolean);
+
+    return candidates.includes(mergeKey);
+  });
+
+  // eslint-disable-next-line no-console
+  console.log(
+    '%c[resolveNextMessages] existing idx:',
+    'color: #07f; font-weight: bold;',
+    idx
+  );
+
+  // 5 — follow-up branch
+  if (rnm_isFollowUp(list, botMsgObj)) {
+    const followUpResult = resolveFollowUp(list, botMsgObj, idx);
+
+    // Case 1: returned a new list
+    if (Array.isArray(followUpResult)) {
+      return followUpResult;
+    }
+
+    // Case 2: cleaned follow-up chunk (images)
+    if (idx !== -1) {
+      // merge sanitized chunk, NOT the original botMsgObj
+      rnm_mergeBubble(list[idx], followUpResult);
+      return [...list];
+    }
+
+    // fallback (rare)
+    botMsgObj = followUpResult;
   }
 
+  // 6 — null safety
   if (!botMsgObj) {
     return list;
   }
 
-  const mergeKey =
-    botMsgObj.correlationId || botMsgObj.activityId || botMsgObj.id;
-
-  const idx = list.findIndex(
-    (m) => m.type === 'bot' && m.correlationId === mergeKey
-  );
-
-  if (idx !== -1) {
-    const merged = rnm_mergeBubble(list[idx], botMsgObj);
-    return [...list.slice(0, idx), merged, ...list.slice(idx + 1)];
-  }
-
-  return [...list, rnm_newBotBubble(botMsgObj, mergeKey)];
+  // 7 — normal merge
+  return resolveStandardMerge(list, botMsgObj, idx, mergeKey);
 }
 
 /* ---------------------- time + text utils ---------------------- */

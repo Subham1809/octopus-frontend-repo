@@ -176,12 +176,14 @@ function FeedbackBar({ messageId, state, onFeedback, show }) {
     <div className="feedback-icons">
       {isLiked ? (
         <AiFillLike
+          key={`like-${messageId}-${state[messageId]}`} // ← forces re-mount
           className="feedback-icon like filled animate-pop"
           size={20}
           onClick={() => onFeedback(messageId, 'like')}
         />
       ) : (
         <AiOutlineLike
+          key={`like-outline-${messageId}`}
           className="feedback-icon like"
           size={20}
           onClick={() => onFeedback(messageId, 'like')}
@@ -190,12 +192,14 @@ function FeedbackBar({ messageId, state, onFeedback, show }) {
 
       {isDisliked ? (
         <AiFillDislike
+          key={`dislike-${messageId}-${state[messageId]}`}
           className="feedback-icon dislike filled animate-pop"
           size={20}
           onClick={() => onFeedback(messageId, 'dislike')}
         />
       ) : (
         <AiOutlineDislike
+          key={`dislike-outline-${messageId}`}
           className="feedback-icon dislike"
           size={20}
           onClick={() => onFeedback(messageId, 'dislike')}
@@ -357,10 +361,12 @@ function buildPdfUrl(s) {
     return url;
   }
 
-  // Remove any existing `#...` fragments so our page fragment becomes the final one
-  const clean = url.split('#')[0];
+  // Strip any existing hash fragment
+  const [base] = url.split('#');
 
-  return `${clean}#page=${page}`;
+  // Add page as BOTH query param and hash – improves reliability with SharePoint viewer
+  const sep = base.includes('?') ? '&' : '?';
+  return `${base}${sep}page=${page}#page=${page}`;
 }
 
 // Utility — sanitize old session IDs

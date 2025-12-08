@@ -541,7 +541,8 @@ export const buildPayload = (
   sessionId,
   userEmail,
   mappedFilters,
-  user
+  user,
+  contextMessages = []
 ) => {
   let finalBusinessUnitId = mappedFilters.businessUnitId;
 
@@ -572,6 +573,7 @@ export const buildPayload = (
       businessUnitId: finalBusinessUnitId,
     },
   };
+  payload.conversation_history = contextMessages;
 
   if (input?.file && (input.file.size ?? 0) > 0) {
     payload.file = {
@@ -643,3 +645,51 @@ export const resolveBusinessUnitSiteId = (businessUnitId, units = []) => {
 
   return businessUnitId;
 };
+
+function formatPairs(pairs) {
+  return pairs.flatMap((p) => [
+    { user_type: 'User', message: p.user },
+    { user_type: 'BOT', message: p.bot },
+  ]);
+}
+
+function collectPairs(messages) {
+  const result = [];
+  let pendingUser = null;
+  let pendingBot = null;
+  const maxPairs = 5;
+
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const msg = messages[i];
+
+    if (!msg || !msg.text) {
+      continue;
+    }
+
+    if (msg.type === 'user' && !pendingUser) {
+      pendingUser = msg.text;
+    } else if (msg.type === 'bot' && !pendingBot) {
+      pendingBot = msg.text;
+    }
+
+    const pairCompleted = Boolean(pendingUser && pendingBot);
+
+    if (pairCompleted) {
+      result.push({ user: pendingUser, bot: pendingBot });
+
+      if (result.length === maxPairs) {
+        break;
+      }
+
+      pendingUser = null;
+      pendingBot = null;
+    }
+  }
+
+  return result.reverse();
+}
+
+export function extractLast5Pairs(messages = []) {
+  const pairs = collectPairs(messages);
+  return formatPairs(pairs);
+}
