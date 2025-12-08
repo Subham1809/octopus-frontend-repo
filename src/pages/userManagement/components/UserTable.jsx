@@ -149,7 +149,7 @@ const UserTable = ({
                 <img
                   alt={user.name}
                   className="userManagement_UserTable_Avatar"
-                  src={avatarPlaceholder}
+                  src={user.avatar || avatarPlaceholder}
                 />
                 <span className="ms-2">{user.name}</span>
               </td>
