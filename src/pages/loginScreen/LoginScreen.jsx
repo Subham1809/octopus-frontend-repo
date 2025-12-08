@@ -67,30 +67,6 @@ export const compressImageBlob = (blob, maxSize = 128, quality = 0.7) => {
   });
 };
 
-const updateUserAvatar = async (accessToken, backendToken) => {
-  try {
-    const blob = await fetchProfilePhoto(accessToken);
-    if (!blob) {
-      return;
-    }
-
-    // Compress 128px JPEG
-    const compressed = await compressImageBlob(blob, 128, 0.7);
-
-    // Send to backend (non-blocking)
-    await fetch(`${process.env.REACT_APP_API_BASE_URL}/api/user/avatar`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${backendToken}`,
-      },
-      body: JSON.stringify({ avatar: compressed }),
-    });
-  } catch (error) {
-    console.error('Avatar update failed:', error);
-  }
-};
-
 const LoginScreen = () => {
   const { instance, inProgress } = useMsal();
   const navigate = useNavigate();
@@ -115,10 +91,23 @@ const LoginScreen = () => {
         ...loginRequest,
         account: user,
       });
+
       const accessToken = response.accessToken;
       const idToken = response.idToken;
       const decoded = jwtDecode(idToken);
 
+      //  Fetch and compress avatar BEFORE login request
+      let compressedAvatar = null;
+      try {
+        const blob = await fetchProfilePhoto(accessToken);
+        if (blob) {
+          compressedAvatar = await compressImageBlob(blob, 128, 0.7);
+        }
+      } catch (error) {
+        console.warn('Avatar fetch/compress skipped:', error);
+      }
+
+      //  Single login request with avatar already included
       const loginRes = await fetch(
         `${process.env.REACT_APP_API_BASE_URL}/api/auth/login`,
         {
@@ -128,7 +117,7 @@ const LoginScreen = () => {
             Authorization: `Bearer ${idToken}`,
           },
           body: JSON.stringify({
-            avatar: null,
+            avatar: compressedAvatar, // <== now sending real value
           }),
         }
       );
@@ -136,7 +125,7 @@ const LoginScreen = () => {
       if (loginRes.status === 401 || loginRes.status === 403) {
         setShowPopup(true);
         setIsBlockedUser(true);
-        return; // stop further login flow
+        return;
       }
 
       if (!loginRes.ok) {
@@ -161,12 +150,7 @@ const LoginScreen = () => {
         permissions: Array.isArray(data.user.permissions)
           ? data.user.permissions
           : [],
-        avatar: data.user.avatar || null,
-      });
-
-      // Fire-and-forget avatar fetch + upload after login
-      updateUserAvatar(accessToken, data.token).catch((error) => {
-        console.error('Avatar sync failed:', error);
+        avatar: data.user.avatar || compressedAvatar || null,
       });
 
       navigate('/chatwindow', { replace: true });
@@ -185,27 +169,38 @@ const LoginScreen = () => {
   };
 
   // Detect when user comes back from redirect and call the login flow
-  // Runs ONLY when MSAL finishes redirect back to the app
   useEffect(() => {
-    const accounts = instance.getAllAccounts();
-
-    // User returned from redirect → finish login
-    if (inProgress === 'none' && accounts.length > 0 && !isBlockedUser) {
-      completeLoginFlow(accounts[0]);
-    }
-  }, [inProgress, isBlockedUser]);
-
-  //  If no account → trigger login only ONCE
-  useEffect(() => {
-    if (inProgress !== 'none') {
+    if (isBlockedUser) {
       return;
     }
-
     const accounts = instance.getAllAccounts();
-    if (accounts.length === 0 && !isBlockedUser) {
+    if (inProgress === 'none' && accounts.length > 0) {
+      setLoading(true);
+      completeLoginFlow(accounts[0]);
+    }
+  }, [inProgress, instance, isBlockedUser]); //   keep as-is
+
+  // ADD THIS NEW EFFECT (this guarantees login always fires)
+  useEffect(() => {
+    if (isBlockedUser) {
+      return;
+    }
+    const accounts = instance.getAllAccounts();
+    if (accounts.length > 0) {
+      completeLoginFlow(accounts[0]);
+    }
+  }, [isBlockedUser]); //   runs once when redirected back
+
+  // AUTO-REDIRECT if no account is logged in
+  useEffect(() => {
+    if (isBlockedUser) {
+      return;
+    }
+    const accounts = instance.getAllAccounts();
+    if (accounts.length === 0 && inProgress === 'none') {
       instance.loginRedirect(loginRequest);
     }
-  }, [inProgress, isBlockedUser]);
+  }, [inProgress, instance, isBlockedUser]);
 
   return (
     <div className="login-container">
