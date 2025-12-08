@@ -16,6 +16,7 @@ import {
   buildPayload,
   areFiltersEqual,
   resolveBusinessUnitSiteId,
+  extractLast5Pairs,
 } from './ChatArea.helpers.js';
 import ChatBox from './ChatBox.jsx';
 import FilterSection from './FilterSection.jsx';
@@ -124,13 +125,46 @@ export default function ChatArea({
       ) {
         setIsBotStreaming(true);
       }
+
+      // === FINAL CHUNK DETECTION ===
+      const corr = activity?.channelData?.value?.coRelationID;
+      const streamMessageId = activity?.channelData?.message_id;
+      const botChunkId = activity?.id;
+
+      // Condition: This is the last response chunk
+      const isFinalChunk =
+        streamMessageId && botChunkId && botChunkId.startsWith(streamMessageId);
+
+      if (corr && isFinalChunk) {
+        const sentAt = window.__chatLatencyMap?.[corr];
+        const receivedAt = Date.now();
+
+        if (sentAt) {
+          const durationMs = receivedAt - sentAt;
+
+          logUIEvent(
+            `${corr} | ${userEmail} | frontend | Query_response_time | ${durationMs}ms`
+          );
+
+          delete window.__chatLatencyMap[corr];
+        }
+
+        setIsBotStreaming(false);
+        setIsBotLocked(false);
+      }
     },
     [addMessageToSession]
   );
 
   /* ---------------- Initialize DirectLine ---------------- */
   useEffect(() => {
+    // Avoid double subscription during React StrictMode re-renders
+    if (subscriptionRef.current) {
+      return () => {}; // consistent cleanup
+    }
+
     let active = true;
+
     const initConnection = async () => {
       try {
         const { directLine, subscription } = await createDirectLine(
@@ -138,21 +172,27 @@ export default function ChatArea({
           dlSessionId,
           setDirectLineToken
         );
+
         if (active) {
           directLineRef.current = directLine;
           subscriptionRef.current = subscription;
         }
-      } catch {
-        // ignore
+      } catch (error) {
+        console.error('DirectLine init error', error);
       }
     };
+
     initConnection();
 
     return () => {
       active = false;
+
       if (subscriptionRef.current?.unsubscribe) {
         subscriptionRef.current.unsubscribe();
       }
+
+      // cleanup state
+      subscriptionRef.current = null;
       directLineRef.current = null;
     };
   }, [handleBotActivity, dlSessionId]);
@@ -172,6 +212,11 @@ export default function ChatArea({
       setIsBotStreaming(false);
     }
   }, [liveMessages]);
+
+  // Reset input box whenever session changes (normal or temporary)
+  useEffect(() => {
+    setResetInputKey((prev) => prev + 1);
+  }, [currentSessionId]);
 
   /* ---------------- TEMP DOC API CALL ---------------- */
   const sendTempDocRequest = async (safeText, input, sessionId) => {
@@ -322,16 +367,24 @@ export default function ChatArea({
         );
       }
 
+      // NEW: build last 5 context pairs BEFORE sending to backend
+      const historyPairs = extractLast5Pairs(liveMessages);
+
       const payload = buildPayload(
         safeText,
         input,
         sessionId,
         userEmail,
         mappedFilters,
-        user
+        user,
+        historyPairs // SEND TO PAYLOAD
       );
 
       const correlationId2 = generateCorrelationId();
+
+      // 👇 NEW: store timestamp
+      window.__chatLatencyMap = window.__chatLatencyMap || {};
+      window.__chatLatencyMap[correlationId2] = Date.now();
 
       try {
         const payloadString = JSON.stringify(payload);

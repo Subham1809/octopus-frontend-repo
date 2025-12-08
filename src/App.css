@@ -23,7 +23,7 @@ body,
 
 .app-wrapper {
   width: 100%;
-  min-height: 100vh; /* fill the whole screen always */
+  height: auto;
   background-color: #f4f4f4;
   font-family: sans-serif;
   display: flex;

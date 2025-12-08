@@ -320,10 +320,16 @@ function resetIfDeletedWasActive({
     return;
   }
 
-  setActiveFilters({ ...EMPTY_FILTERS });
-
+  // 1. Reset current session and clear messages
   setCurrentSessionId(null, []);
+
+  // 2. Start a new chat (this creates a fresh session)
   startNewChat();
+
+  // 3. Hard-reset filters AFTER new chat starts
+  setTimeout(() => {
+    setActiveFilters({ ...EMPTY_FILTERS });
+  }, 0);
 }
 
 export function getUserDeleteConfig() {

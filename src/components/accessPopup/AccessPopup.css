@@ -7,7 +7,7 @@
 /* Align icon to the left */
 .modal-icon {
   display: flex;
-  justify-content: flex-start; /* 👈 moves to the left */
+  justify-content: flex-start; /*  moves to the left */
   align-items: center;
 }
 
@@ -55,7 +55,7 @@
 
 /* Force override button styles */
 .accessPopUp_CloseButton {
-  background-color: #d6002a !important; /* 👈 ensures red button */
+  background-color: #d6002a !important; /*  ensures red button */
   border: none !important;
   color: #fff !important;
   padding: 6px 16px;

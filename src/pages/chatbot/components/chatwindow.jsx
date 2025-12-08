@@ -77,7 +77,7 @@ export default function ChatWindow({ targetEmail }) {
     }
   }, []);
 
-  // 🔵 React when admin clicks "View User"
+  //  React when admin clicks "View User"
   useEffect(() => {
     if (!targetEmail) {
       return;
@@ -305,7 +305,6 @@ export default function ChatWindow({ targetEmail }) {
           });
         }
       } catch (error) {
-        // eslint-disable-next-line no-console
         console.warn('FILTER hydration skipped:', error);
       }
 

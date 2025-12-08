@@ -12,9 +12,12 @@ export default function TypingText({
   animate = false,
 }) {
   const [displayedText, setDisplayedText] = useState('');
-  const prevTextRef = useRef(''); // <-- stores previous stable text
+  const prevTextRef = useRef(''); // stores previous stable text
   const intervalRef = useRef(null);
   const completeOnce = useRef(false);
+  const renderCountRef = useRef(0);
+
+  renderCountRef.current += 1;
 
   /* ---------------- Helpers ---------------- */
   const clearTimer = () => {
@@ -74,6 +77,7 @@ export default function TypingText({
     if (loadedFromHistory) {
       return;
     }
+
     if (!text || !text.trim()) {
       return;
     }
@@ -81,24 +85,57 @@ export default function TypingText({
     const prev = prevTextRef.current;
     const curr = text;
 
-    // Case A: First chunk → animate fully if allowed
+    // 🔒 HARD GUARD:
+    // Once we've completed typing once, never animate again.
+    // Just keep UI in sync and bail out.
+    if (completeOnce.current) {
+      // const sameText = curr.trim() === prev.trim();
+
+      // if (sameText) {
+      //   logTT('LIVE_EFFECT → already complete, no-op (same text)', {});
+      // } else {
+      //   logTT('LIVE_EFFECT → already complete, sync only via instantShow', {});
+      //   instantShow(curr);
+      // }
+
+      return;
+    }
+
+    // 1) Exact same text → DO NOTHING (likely image follow-up)
+    // Prevents animation restart when only images update
+    if (curr.trim() === prev.trim()) {
+      // logTT('BRANCH_SAME_TEXT → NOOP (ignoring image-only follow-up)', {
+      //   prev,
+      //   curr,
+      // });
+      return; // <-- critical
+    }
+
+    // 2) First chunk → animate from start
     if (animate && prev === '') {
+      // logTT('BRANCH_FIRST_CHUNK → startTyping(0, curr)', {});
       startTyping(0, curr);
       return;
     }
 
-    // Case B: Follow-up chunk: text expanded
+    // 3) Expanded chunk (more chars) → animate only the delta
     if (curr.length > prev.length) {
+      // logTT('BRANCH_EXPANDED_CHUNK → startTyping(prev.length, curr)', {});
       startTyping(prev.length, curr);
       return;
     }
 
-    // Case C: Follow-up chunk: no new text → sync instantly
+    // 4) Any other change (shorter / different) → show instantly
+    // logTT('BRANCH_OTHER_CHANGE → instantShow(curr)', {});
     instantShow(curr);
   }, [text, animate, speed, loadedFromHistory]);
 
   /* ---------------- CLEANUP ---------------- */
-  useEffect(() => clearTimer, []);
+  useEffect(() => {
+    return () => {
+      clearTimer();
+    };
+  }, []);
 
   return (
     <div className="typing-animated-wrapper">

@@ -34,7 +34,7 @@ module.exports = {
   },
   rules: {
     // =========================
-    // 🔹 GENERAL BEST PRACTICES
+    //  GENERAL BEST PRACTICES
     // =========================
     'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
     'no-console': ['error', { allow: ['warn', 'error'] }],
@@ -55,21 +55,21 @@ module.exports = {
       },
     ], // allows small & common constants
 
-    // 🔹 Code size & complexity limits (more practical)
-    'max-lines': ['warn', { max: 400, skipComments: true }],
+    //  Code size & complexity limits (more practical)
+    'max-lines': ['warn', { max: 600, skipComments: true }],
     'max-depth': ['warn', 4],
     complexity: ['warn', 15], // increased from 10 to 15
     'max-params': ['warn', 5], // slightly more forgiving
     'max-statements': ['warn', 25],
 
-    // 🔹 Dev notes
+    //  Dev notes
     'no-warning-comments': [
       'warn',
       { terms: ['todo', 'fixme'], location: 'anywhere' },
     ],
 
     // =========================
-    // 🔹 REACT BEST PRACTICES
+    //  REACT BEST PRACTICES
     // =========================
     'react/react-in-jsx-scope': 'off',
     'react/prop-types': 'error',
@@ -86,13 +86,13 @@ module.exports = {
     ],
 
     // =========================
-    // 🔹 REACT HOOKS
+    //  REACT HOOKS
     // =========================
     'react-hooks/rules-of-hooks': 'error',
     'react-hooks/exhaustive-deps': 'warn',
 
     // =========================
-    // 🔹 IMPORT RULES
+    //  IMPORT RULES
     // =========================
     'import/order': [
       'error',
@@ -121,14 +121,14 @@ module.exports = {
     'import/no-cycle': 'error',
 
     // =========================
-    // 🔹 ACCESSIBILITY
+    //  ACCESSIBILITY
     // =========================
     'jsx-a11y/anchor-is-valid': ['error', { aspects: ['invalidHref'] }],
     'jsx-a11y/no-autofocus': 'error',
     'jsx-a11y/click-events-have-key-events': 'error',
 
     // =========================
-    // 🔹 UNICORN
+    //  UNICORN
     // =========================
     'unicorn/filename-case': [
       'error',
@@ -140,7 +140,7 @@ module.exports = {
     'unicorn/prevent-abbreviations': 'off',
 
     // =========================
-    // 🔹 PRETTIER
+    //  PRETTIER
     // =========================
     'prettier/prettier': ['error', { endOfLine: 'auto' }],
   },

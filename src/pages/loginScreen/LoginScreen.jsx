@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import KuokLogo from '../../assets/KuokLogo.png';
-import robotImage from '../../assets/LoginPage.png';
+// import robotImage from '../../assets/LoginPage.png';
 import { loginRequest } from '../../AuthConfig.js';
 import AccessPopup from '../../components/accessPopup/AccessPopup.jsx';
 import Toast from '../../components/toast/Toast.jsx';
@@ -19,30 +19,51 @@ const fetchProfilePhoto = async (token) => {
         headers: { Authorization: `Bearer ${token}` },
       }
     );
+
     if (!res.ok) {
       return null;
     }
-    const blob = await res.blob();
-    // eslint-disable-next-line no-console
-    console.log('📸 Profile Photo Blob Info:', {
-      type: blob.type,
-      size: blob.size,
-    });
 
-    return blob;
+    return await res.blob();
   } catch (error) {
     console.error('Error fetching profile photo:', error);
     return null;
   }
 };
 
-const blobToBase64 = (blob) => {
+export const compressImageBlob = (blob, maxSize = 128, quality = 0.7) => {
   return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.addEventListener('loadend', () => resolve(reader.result));
-    reader.addEventListener('error', reject);
+    const img = new Image();
 
-    reader.readAsDataURL(blob); // gives full data:image/...;base64,xxxx
+    img.addEventListener('load', () => {
+      const canvas = document.createElement('canvas');
+      let { width, height } = img;
+
+      if (width > height) {
+        if (width > maxSize) {
+          height = (height * maxSize) / width;
+          width = maxSize;
+        }
+      } else {
+        if (height > maxSize) {
+          width = (width * maxSize) / height;
+          height = maxSize;
+        }
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const compressedBase64 = canvas.toDataURL('image/jpeg', quality);
+      resolve(compressedBase64);
+    });
+
+    img.addEventListener('error', reject);
+
+    img.src = URL.createObjectURL(blob);
   });
 };
 
@@ -59,6 +80,8 @@ const LoginScreen = () => {
     duration: 3000,
   });
 
+  const [isBlockedUser, setIsBlockedUser] = useState(false);
+
   // This function now contains all your old login logic (used to be in useEffect)
   const completeLoginFlow = async (user) => {
     setLoading(true);
@@ -68,35 +91,23 @@ const LoginScreen = () => {
         ...loginRequest,
         account: user,
       });
+
       const accessToken = response.accessToken;
       const idToken = response.idToken;
       const decoded = jwtDecode(idToken);
 
-      let avatarBase64 = null; // NEW VARIABLE
-
-      const photoBlob = await fetchProfilePhoto(accessToken);
-
-      if (photoBlob) {
-        // eslint-disable-next-line no-console
-        console.log('📸 Graph API returned photo blob:', photoBlob);
-
-        // Convert to base64
-        try {
-          avatarBase64 = await blobToBase64(photoBlob);
-          // eslint-disable-next-line no-console
-          console.log(
-            '📸 Converted Base64 Avatar (first 100 chars):',
-            avatarBase64?.slice(0, 100)
-          );
-
-          // Keep old upload logic
-          // uploadToBlobStorage(photoBlob, user.username);
-        } catch (error) {
-          // eslint-disable-next-line no-console
-          console.error(' Blob to Base64 conversion failed:', error);
+      //  Fetch and compress avatar BEFORE login request
+      let compressedAvatar = null;
+      try {
+        const blob = await fetchProfilePhoto(accessToken);
+        if (blob) {
+          compressedAvatar = await compressImageBlob(blob, 128, 0.7);
         }
+      } catch (error) {
+        console.warn('Avatar fetch/compress skipped:', error);
       }
 
+      //  Single login request with avatar already included
       const loginRes = await fetch(
         `${process.env.REACT_APP_API_BASE_URL}/api/auth/login`,
         {
@@ -106,13 +117,14 @@ const LoginScreen = () => {
             Authorization: `Bearer ${idToken}`,
           },
           body: JSON.stringify({
-            avatar: avatarBase64 || null, // NEW FIELD
+            avatar: compressedAvatar, // <== now sending real value
           }),
         }
       );
 
       if (loginRes.status === 401 || loginRes.status === 403) {
         setShowPopup(true);
+        setIsBlockedUser(true);
         return;
       }
 
@@ -138,7 +150,7 @@ const LoginScreen = () => {
         permissions: Array.isArray(data.user.permissions)
           ? data.user.permissions
           : [],
-        avatar: data.user.avatar || null,
+        avatar: data.user.avatar || compressedAvatar || null,
       });
 
       navigate('/chatwindow', { replace: true });
@@ -156,37 +168,39 @@ const LoginScreen = () => {
     }
   };
 
-  // Only trigger login when button clicked
-  const handleLoginClick = async () => {
-    try {
-      await instance.loginRedirect(loginRequest);
-    } catch (error) {
-      console.error('Azure AD login failed:', error);
-      setShowPopup(true);
-      setToast({
-        show: true,
-        message: 'Azure AD login failed. Please try again.',
-        type: 'error',
-        duration: 3000,
-      });
-    }
-  };
-
   // Detect when user comes back from redirect and call the login flow
   useEffect(() => {
+    if (isBlockedUser) {
+      return;
+    }
     const accounts = instance.getAllAccounts();
     if (inProgress === 'none' && accounts.length > 0) {
+      setLoading(true);
       completeLoginFlow(accounts[0]);
     }
-  }, [inProgress, instance]); //   keep as-is
+  }, [inProgress, instance, isBlockedUser]); //   keep as-is
 
-  // 👇 ADD THIS NEW EFFECT (this guarantees login always fires)
+  // ADD THIS NEW EFFECT (this guarantees login always fires)
   useEffect(() => {
+    if (isBlockedUser) {
+      return;
+    }
     const accounts = instance.getAllAccounts();
     if (accounts.length > 0) {
       completeLoginFlow(accounts[0]);
     }
-  }, []); //   runs once when redirected back
+  }, [isBlockedUser]); //   runs once when redirected back
+
+  // AUTO-REDIRECT if no account is logged in
+  useEffect(() => {
+    if (isBlockedUser) {
+      return;
+    }
+    const accounts = instance.getAllAccounts();
+    if (accounts.length === 0 && inProgress === 'none') {
+      instance.loginRedirect(loginRequest);
+    }
+  }, [inProgress, instance, isBlockedUser]);
 
   return (
     <div className="login-container">
@@ -203,35 +217,18 @@ const LoginScreen = () => {
         <img alt="Kuok Group Logo" className="loginscreenlogo" src={KuokLogo} />
       </div>
 
-      <div className="login-content">
-        <div className="login-left">
-          <h1 className="main-title">
-            KAIVA Intelligent <br /> Support Portal
-          </h1>
-          <p className="description">
-            Welcome to the enhanced KAIVA Chatbot Portal — your intelligent
-            workspace for faster answers and effortless document search.
-          </p>
-          <button
-            className="login-button"
-            disabled={loading}
-            onClick={handleLoginClick}
-          >
-            <span className="icon">🔒</span> Login with Azure AD
-          </button>
-        </div>
-
-        <div className="login-right">
-          <img alt="Robot" className="robot-image" src={robotImage} />
-        </div>
-      </div>
-
       <AccessPopup
-        buttonText="Close"
+        buttonText="Logout"
         message="You don’t have permission to use this feature at the moment. Please contact your administrator."
         show={showPopup}
         title="Access Restricted"
-        onClose={() => setShowPopup(false)}
+        onClose={async () => {
+          setShowPopup(false);
+
+          await instance.logoutRedirect({
+            postLogoutRedirectUri: window.location.origin,
+          });
+        }}
       />
 
       {toast.show && (
