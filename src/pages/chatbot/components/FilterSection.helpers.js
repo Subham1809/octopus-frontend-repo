@@ -114,8 +114,8 @@ const ensureDocNode = (vesselNode, fleetName, vesselName, doc) => {
 
 /* ---------------- normalize filters ---------------- */
 export const normalizeSessionFilters = (raw = {}) => ({
-  businessUnit: raw.businessUnit || raw?.BU?.name || raw?.BU?.label || '',
-  businessUnitId: raw.businessUnitId || raw?.BU?.id || '',
+  businessUnit: raw?.BU?.name || raw?.BU?.label || raw.businessUnit || '',
+  businessUnitId: raw?.BU?.id || raw.businessUnitId || '',
   fleet: raw.fleet || raw.Fleet || '',
   fleetPath: raw.fleetPath || raw.Fleet || '',
   vessel: raw.vessel || raw.Vessel || '',
@@ -203,22 +203,35 @@ export const syncBU = ({
     return;
   }
 
-  const nextBU = businessUnits.find(
-    (b) =>
-      b.label === activeFilters.businessUnit ||
-      b.id === activeFilters.businessUnitId
-  );
+  const historySiteId = activeFilters.businessUnitId;
 
-  if (nextBU && (!selectedBU || selectedBU.id !== nextBU.id)) {
+  // STEP 1: Match using siteId (correct matching key)
+  const nextBU = businessUnits.find((b) => {
+    const nameMatch =
+      b.label === activeFilters.businessUnit ||
+      b.sharepointConfig?.name === activeFilters.businessUnit;
+
+    const siteMatch = b.sharepointConfig?.siteId === historySiteId;
+
+    return nameMatch || siteMatch;
+  });
+
+  if (!nextBU) {
+    return;
+  }
+
+  // STEP 2: Select BU if not already selected
+  if (!selectedBU || selectedBU.id !== nextBU.id) {
     setSelectedBU(nextBU);
 
     if (typeof resetLowerLevels === 'function') {
       resetLowerLevels();
     }
 
-    if (typeof fetchFleetData === 'function') {
-      const apiBuId = nextBU?.sharepointConfig?.id || nextBU?.id;
-      fetchFleetData(apiBuId);
+    // STEP 3: Fleet API MUST use SharePoint library ID
+    const libraryId = nextBU.sharepointConfig?.id; // ⭐ correct one!
+    if (libraryId && typeof fetchFleetData === 'function') {
+      fetchFleetData(libraryId);
     }
   }
 };

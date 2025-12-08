@@ -55,7 +55,7 @@ AccessPopup.propTypes = {
 AccessPopup.defaultProps = {
   title: 'Access Restricted',
   message:
-    'You don’t have permission to access this feature at the moment. Please contact your administrator.',
+    'You don’t have permission to use the KAIVA Chatbot at the moment. Please contact your administrator to request access.',
   buttonText: 'Logout',
 };
 

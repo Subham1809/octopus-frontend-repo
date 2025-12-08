@@ -228,7 +228,10 @@ function BotMessage({ msg, feedback, onFeedback }) {
   }, [msg.loadedFromHistory]);
 
   //   PATCH — feedback must use latest ID always
-  const feedbackTargetId = useMemo(() => getBubbleId(msg), [msg]);
+  const feedbackTargetId = useMemo(() => {
+    const raw = getBubbleId(msg);
+    return sanitizeMessageId(raw);
+  }, [msg]);
 
   return (
     <div className="message-row bot">
@@ -275,11 +278,26 @@ function BotMessage({ msg, feedback, onFeedback }) {
                                 const base =
                                   s.file_name || s.name || s.title || s.url;
 
-                                const page =
-                                  Array.isArray(s.page_number) &&
-                                  s.page_number.length > 0
-                                    ? ` (Page ${s.page_number[0]})`
-                                    : '';
+                                const page = (() => {
+                                  const pages = s.page_number;
+
+                                  if (
+                                    !Array.isArray(pages) ||
+                                    pages.length === 0
+                                  ) {
+                                    return '';
+                                  }
+
+                                  const sorted = [...pages].sort(
+                                    (a, b) => a - b
+                                  );
+
+                                  if (sorted.length === 1) {
+                                    return ` (Page ${sorted[0]})`;
+                                  }
+
+                                  return ` (Page ${sorted[0]}–${sorted.at(-1)})`;
+                                })();
 
                                 return base + page;
                               })()}
@@ -559,9 +577,10 @@ export default function ChatBox({
   return (
     <>
       <div className="chat-box" ref={containerRef}>
-        {liveMessages.map((msg, index) => {
+        {liveMessages.map((msg) => {
           //   PATCH — use correct ID as React key
-          const key = getBubbleId(msg) || `${msg.type}-${index}`;
+          const key = `${getBubbleId(msg)}-${feedback[getBubbleId(msg)] || 'none'}`;
+
           if (msg.type === 'user') {
             return <UserMessage key={key} msg={msg} />;
           }

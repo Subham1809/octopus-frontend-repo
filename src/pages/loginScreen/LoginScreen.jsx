@@ -219,7 +219,7 @@ const LoginScreen = () => {
 
       <AccessPopup
         buttonText="Logout"
-        message="You don’t have permission to use this feature at the moment. Please contact your administrator."
+        message="You don’t have permission to use the KAIVA Chatbot at the moment. Please contact your administrator to request access."
         show={showPopup}
         title="Access Restricted"
         onClose={async () => {
