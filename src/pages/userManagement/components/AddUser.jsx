@@ -33,6 +33,8 @@ const AddUser = ({ show, onClose, onSubmit }) => {
   const [emailSuggestions, setEmailSuggestions] = useState([]);
   const [showEmailDropdown, setShowEmailDropdown] = useState(false);
   const emailDebounceTimeout = React.useRef(null);
+  const [isEmailSelectedFromDropdown, setIsEmailSelectedFromDropdown] =
+    useState(false);
 
   const isSuperAdmin = formData.role === 'super_admin';
 
@@ -105,6 +107,7 @@ const AddUser = ({ show, onClose, onSubmit }) => {
 
   // Email-specific logic
   const handleEmailChange = (value) => {
+    setIsEmailSelectedFromDropdown(false);
     if (emailDebounceTimeout.current) {
       clearTimeout(emailDebounceTimeout.current);
     }
@@ -266,6 +269,11 @@ const AddUser = ({ show, onClose, onSubmit }) => {
       return;
     }
 
+    if (!isEmailSelectedFromDropdown) {
+      showToast('Please select an email from the suggestions.', 'error');
+      return;
+    }
+
     let correlationId = generateCorrelationId();
     const userEmail = user?.username;
 
@@ -308,7 +316,7 @@ const AddUser = ({ show, onClose, onSubmit }) => {
 
       if (!res.ok) {
         const err = await res.text();
-        throw new Error(`Failed to save user: ${err}`);
+        throw new Error(err);
       }
 
       const data = await res.json();
@@ -346,7 +354,7 @@ const AddUser = ({ show, onClose, onSubmit }) => {
         `${correlationId} | ${userEmail} | frontend | Add user (with permissions) request failed | /api/users | POST | Error: ${error.message}`
       );
       console.error('Error adding user with permissions:', error);
-      showToast('Error creating user. Please try again.', 'error');
+      showToast(JSON.parse(error.message).error, 'error');
     } finally {
       setIsSaving(false);
     }
@@ -486,6 +494,7 @@ const AddUser = ({ show, onClose, onSubmit }) => {
                             type="button"
                             onClick={() => {
                               setFormData((prev) => ({ ...prev, email }));
+                              setIsEmailSelectedFromDropdown(true);
                               setEmailSuggestions([]);
                               setShowEmailDropdown(false);
                             }}
