@@ -76,7 +76,7 @@ const UserTable = ({
     try {
       // Log the request to delete user
       logUIEvent(
-        `${correlationId} | ${email} | frontend | User deletion API request initiated | /api/users/${userToDelete.id} | DELETE`
+        `${correlationId} | ${email} | FE | User deletion API request initiated | /api/users/${userToDelete.id} | DELETE`
       );
 
       const response = await fetch(
@@ -99,13 +99,13 @@ const UserTable = ({
 
       // Log the response after successful deletion
       logUIEvent(
-        `${correlationId} | ${email} | frontend | User deletion API request successful | /api/users/${userToDelete.id} | DELETE | Success`
+        `${correlationId} | ${email} | FE | User deletion API request successful | /api/users/${userToDelete.id} | DELETE | Success`
       );
     } catch (error) {
       showToast('Failed to delete user.', 'error');
       // Log the error
       logUIError(
-        `${correlationId} | ${email} | frontend | User deletion API request failed | /api/users/${userToDelete.id} | DELETE | Error: ${error.message}`
+        `${correlationId} | ${email} | FE | User deletion API request failed | /api/users/${userToDelete.id} | DELETE | Error: ${error.message}`
       );
     } finally {
       setLoading(false);

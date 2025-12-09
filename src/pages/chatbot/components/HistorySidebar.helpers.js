@@ -24,7 +24,7 @@ export async function fetchSessionMessages(sessionId) {
 
   try {
     logUIEvent(
-      `${correlationId} | ${email} | frontend | fetching session messages | /api/chat/view-chat-by-session/${sessionId}`
+      `${correlationId} | ${email} | FE | fetching session messages | /api/chat/view-chat-by-session/${sessionId}`
     );
 
     if (!backendToken || !baseUrl) {
@@ -53,13 +53,13 @@ export async function fetchSessionMessages(sessionId) {
     const data = await res.json();
 
     logUIEvent(
-      `${correlationId} | ${email} | frontend | success fetching session messages`
+      `${correlationId} | ${email} | FE | success fetching session messages`
     );
 
     return data?.data?.chats || null;
   } catch (error) {
     logUIError(
-      `${correlationId} | ${email} | frontend | error fetching session messages | ${error.message}`
+      `${correlationId} | ${email} | FE | error fetching session messages | ${error.message}`
     );
     return null;
   }
@@ -83,9 +83,7 @@ export function validateUserConfig(userData, baseUrl) {
 export async function fetchUserSessions(username, backendToken, baseUrl) {
   let correlationId = generateCorrelationId();
 
-  logUIEvent(
-    `${correlationId} | ${username} | frontend | fetching chat sessions`
-  );
+  logUIEvent(`${correlationId} | ${username} | FE | fetching chat sessions`);
 
   const res = await fetch(
     `${baseUrl}/api/chat/${encodeURIComponent(username)}/view-chat`,
@@ -102,13 +100,13 @@ export async function fetchUserSessions(username, backendToken, baseUrl) {
 
   if (!res.ok) {
     logUIError(
-      `${correlationId} | ${username} | frontend | error fetching chat sessions | status ${res.status}`
+      `${correlationId} | ${username} | FE | error fetching chat sessions | status ${res.status}`
     );
     throw new Error(NO_HISTORY_ERROR);
   }
 
   logUIEvent(
-    `${correlationId} | ${username} | frontend | success fetching chat sessions`
+    `${correlationId} | ${username} | FE | success fetching chat sessions`
   );
 
   return res.json();
@@ -277,7 +275,7 @@ export async function deleteSessionRequest(
 ) {
   let correlationId = generateCorrelationId();
 
-  logUIEvent(`${correlationId} | ${email} | frontend | deleting chat session`);
+  logUIEvent(`${correlationId} | ${email} | FE | deleting chat session`);
 
   const res = await fetch(
     `${baseUrl}/api/chat/session/${encodeURIComponent(sessionToDelete.id)}`,
@@ -295,13 +293,11 @@ export async function deleteSessionRequest(
 
   if (!res.ok && res.status !== 204) {
     const text = await res.text();
-    logUIError(
-      `${correlationId} | ${email} | frontend | delete error | ${text}`
-    );
+    logUIError(`${correlationId} | ${email} | FE | delete error | ${text}`);
     throw new Error(text || 'Delete failed');
   }
 
-  logUIEvent(`${correlationId} | ${email} | frontend | delete success`);
+  logUIEvent(`${correlationId} | ${email} | FE | delete success`);
 }
 
 function removeSessionFromUI(sessionToDelete, setLocal, setParent) {
@@ -397,7 +393,7 @@ export async function confirmDelete(params) {
     showToast('Chat deleted successfully.', 'success');
   } catch (error) {
     logUIError(
-      `${generateCorrelationId()} | frontend | delete session exception | ${error.message}`
+      `${generateCorrelationId()} | FE | delete session exception | ${error.message}`
     );
     showToast('Unable to delete chat session.', 'error');
   } finally {

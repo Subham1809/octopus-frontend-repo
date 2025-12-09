@@ -33,6 +33,7 @@ export default function ChatWindow({ targetEmail }) {
   const [isTemporary, setIsTemporary] = useState(false);
 
   const toggleSidebar = useCallback(() => setSidebarOpen((p) => !p), []);
+  const switchingFromTemp = React.useRef(false);
 
   /* -----------------------------------------------------------------------------------------
      PATCH 1: FULL FILTER RESET on "New Chat" with localStorage cleanup
@@ -367,7 +368,10 @@ export default function ChatWindow({ targetEmail }) {
   );
 
   const exitTemporaryModeHandler = useCallback(() => {
+    // Always mark temp mode as off
     setIsTemporary(false);
+
+    // Always remove temp session data
     setTemporarySession(null);
 
     setSessionLiveMessages((p) => {
@@ -378,6 +382,12 @@ export default function ChatWindow({ targetEmail }) {
 
     setActiveFilters(EMPTY_FILTERS);
 
+    // ⭐ If switching to a real session → skip ONLY the UI reset
+    if (switchingFromTemp.current) {
+      return; // Skip clearing currentSessionId + chatStarted
+    }
+
+    // ⭐ Normal behaviour: truly exiting temp mode
     if (currentSessionId === TEMP_SESSION_ID) {
       setCurrentSessionId(null);
       setChatStarted(false);
@@ -402,6 +412,7 @@ export default function ChatWindow({ targetEmail }) {
         startNewChat={startNewChat}
         targetEmail={targetEmail}
         toggleSidebar={toggleSidebar}
+        switchingFromTemp={switchingFromTemp}
       />
 
       <ChatArea

@@ -22,7 +22,7 @@ const SharePointConfiguration = () => {
     try {
       // Log the request
       logUIEvent(
-        `${correlationId} | ${email} | frontend | Fetch SharePoint libraries request initiated | /api/business-units | GET`
+        `${correlationId} | ${email} | FE | Fetch SharePoint libraries request initiated | /api/business-units | GET`
       );
 
       const user = JSON.parse(localStorage.getItem('user'));
@@ -61,12 +61,12 @@ const SharePointConfiguration = () => {
 
       // Log the successful response
       logUIEvent(
-        `${correlationId} | ${email} | frontend | Fetch SharePoint libraries request successful | /api/business-units | GET | Response: ${JSON.stringify(mapped)}`
+        `${correlationId} | ${email} | FE | Fetch SharePoint libraries request successful | /api/business-units | GET | Response: ${JSON.stringify(mapped)}`
       );
     } catch (error) {
       // Log the error response
       logUIError(
-        `${correlationId} | ${email} | frontend | Fetch SharePoint libraries request failed | /api/business-units | GET | Error: ${error.message}`
+        `${correlationId} | ${email} | FE | Fetch SharePoint libraries request failed | /api/business-units | GET | Error: ${error.message}`
       );
       console.error('Error fetching SharePoints:', error);
     }

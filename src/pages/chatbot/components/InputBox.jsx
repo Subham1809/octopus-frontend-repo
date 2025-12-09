@@ -169,7 +169,7 @@ export default function InputBox({
     const correlationId = generateCorrelationId();
 
     logUIEvent(
-      `${correlationId} | ${email} | frontend | file selected | ${INPUTBOX_EVENT}`
+      `${correlationId} | ${email} | FE | file selected | ${INPUTBOX_EVENT}`
     );
 
     if (typeof deleteTempDocBeforeUpload === 'function') {
@@ -177,7 +177,7 @@ export default function InputBox({
         await deleteTempDocBeforeUpload();
       } catch (error) {
         logUIError(
-          `${correlationId} | ${email} | frontend | deleteTempDocBeforeUpload error | ${INPUTBOX_EVENT} | ${error.message}`
+          `${correlationId} | ${email} | FE | deleteTempDocBeforeUpload error | ${INPUTBOX_EVENT} | ${error.message}`
         );
       }
     }
@@ -191,7 +191,7 @@ export default function InputBox({
       const allowed = safeAllowedTypes.map((t) => `.${t}`).join(', ');
       showToast(`Invalid file type. Allowed: ${allowed}`, TOAST_TYPES.ERROR);
       logUIError(
-        `${correlationId} | ${email} | frontend | invalid file type | ${INPUTBOX_EVENT} | .${ext}`
+        `${correlationId} | ${email} | FE | invalid file type | ${INPUTBOX_EVENT} | .${ext}`
       );
       setFileInputKey(Date.now());
       return;
@@ -202,7 +202,7 @@ export default function InputBox({
     setFileBase64(cleanedBase64);
 
     logUIEvent(
-      `${correlationId} | ${email} | frontend | file upload | ${INPUTBOX_EVENT}`
+      `${correlationId} | ${email} | FE | file upload | ${INPUTBOX_EVENT}`
     );
   };
 
@@ -216,7 +216,7 @@ export default function InputBox({
     const correlationId = generateCorrelationId();
 
     logUIEvent(
-      `${correlationId} | ${email} | frontend | remove file | ${INPUTBOX_EVENT}`
+      `${correlationId} | ${email} | FE | remove file | ${INPUTBOX_EVENT}`
     );
 
     setSelectedFile(null);
@@ -298,10 +298,10 @@ export default function InputBox({
 
     selectedFile
       ? logUIEvent(
-          `${correlationId} | ${email} | frontend | send file | ${INPUTBOX_EVENT}`
+          `${correlationId} | ${email} | FE | send file | ${INPUTBOX_EVENT}`
         )
       : logUIEvent(
-          `${correlationId} | ${email} | frontend | send message | ${INPUTBOX_EVENT}`
+          `${correlationId} | ${email} | FE | send message | ${INPUTBOX_EVENT}`
         );
 
     onSend?.({

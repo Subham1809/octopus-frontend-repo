@@ -285,7 +285,7 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
 
       // Log API request
       logUIEvent(
-        `${correlationId} | ${email} | frontend | Fetch folder structure initiated | /api/business-units/folders/${sharepointID} | GET`
+        `${correlationId} | ${email} | FE | Fetch folder structure initiated | /api/business-units/folders/${sharepointID} | GET`
       );
 
       const res = await fetch(
@@ -316,14 +316,14 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
 
       // Log success
       logUIEvent(
-        `${correlationId} | ${email} | frontend | Fetch folder structure successful | /api/business-units/folders/${sharepointID} | GET`
+        `${correlationId} | ${email} | FE | Fetch folder structure successful | /api/business-units/folders/${sharepointID} | GET`
       );
 
       setFolderData(data?.folders ?? []);
     } catch (error) {
       // Log failure
       logUIError(
-        `${correlationId} | ${email} | frontend | Fetch folder structure failed | /api/business-units/folders/${sharepointID} | GET | Error: ${error.message}`
+        `${correlationId} | ${email} | FE | Fetch folder structure failed | /api/business-units/folders/${sharepointID} | GET | Error: ${error.message}`
       );
       console.error('Error fetching folder structure:', error);
       showToast('Error fetching folder data.', 'error');
@@ -528,7 +528,7 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
     try {
       // Log the API request before calling it
       logUIEvent(
-        `${correlationId} | ${email} | frontend | User update API request initiated | /api/users/${user.id} | PATCH | Payload: ${JSON.stringify(payload)}`
+        `${correlationId} | ${email} | FE | User update API request initiated | /api/users/${user.id} | PATCH | Payload: ${JSON.stringify(payload)}`
       );
 
       const baseUrl = process.env.REACT_APP_API_BASE_URL;
@@ -556,7 +556,7 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
       }
 
       logUIEvent(
-        `${correlationId} | ${email} | frontend | User update API request successful | /api/users/${user.id} | PATCH | Status: ${res.status}`
+        `${correlationId} | ${email} | FE | User update API request successful | /api/users/${user.id} | PATCH | Status: ${res.status}`
       );
 
       showToast('User updated successfully.', 'success');
@@ -565,7 +565,7 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
     } catch (error) {
       // Log the error response
       logUIError(
-        `${correlationId} | ${email} | frontend | User update API request failed | /api/users/${user.id} | PATCH | Error: ${error.message}`
+        `${correlationId} | ${email} | FE | User update API request failed | /api/users/${user.id} | PATCH | Error: ${error.message}`
       );
       console.error('Error updating user:', error);
       showToast('Failed to update user.', 'error');

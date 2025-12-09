@@ -30,7 +30,7 @@ export const createDirectLine = async (
 
   try {
     logUIEvent(
-      `${correlationId} | ${email} | frontend | directline token fetch | ${DL_TOKEN_PATH}`
+      `${correlationId} | ${email} | FE | directline token fetch | ${DL_TOKEN_PATH}`
     );
 
     const res = await axios.post(
@@ -53,7 +53,7 @@ export const createDirectLine = async (
     }
 
     logUIEvent(
-      `${correlationId} | ${email} | frontend | directline token fetch success | ${DL_TOKEN_PATH}`
+      `${correlationId} | ${email} | FE | directline token fetch success | ${DL_TOKEN_PATH}`
     );
 
     setToken(token);
@@ -72,7 +72,7 @@ export const createDirectLine = async (
     return { directLine, subscription };
   } catch (error) {
     logUIError(
-      `${correlationId} | ${email} | frontend | directline token fetch error | ${DL_TOKEN_PATH} | Error: ${error.message}`
+      `${correlationId} | ${email} | FE | directline token fetch error | ${DL_TOKEN_PATH} | Error: ${error.message}`
     );
 
     if (retryCount < 3) {
