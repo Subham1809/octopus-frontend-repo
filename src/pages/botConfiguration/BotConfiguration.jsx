@@ -47,7 +47,7 @@ const BotConfiguration = () => {
 
     try {
       logUIEvent(
-        `${correlationId} | ${email} | frontend | Fetch bot summary request initiated | /api/bot-config/summary | GET`
+        `${correlationId} | ${email} | FE | Fetch bot summary request initiated | /api/bot-config/summary | GET`
       );
 
       const res = await fetch(
@@ -73,11 +73,11 @@ const BotConfiguration = () => {
       setSummary(data);
 
       logUIEvent(
-        `${correlationId} | ${email} | frontend | Fetch bot summary request successful | /api/bot-config/summary | GET | Response: ${JSON.stringify(data)}`
+        `${correlationId} | ${email} | FE | Fetch bot summary request successful | /api/bot-config/summary | GET | Response: ${JSON.stringify(data)}`
       );
     } catch (error) {
       logUIError(
-        `${correlationId} | ${email} | frontend | Fetch bot summary request failed | /api/bot-config/summary | GET | Error: ${error.message}`
+        `${correlationId} | ${email} | FE | Fetch bot summary request failed | /api/bot-config/summary | GET | Error: ${error.message}`
       );
       console.error('Error fetching bot summary:', error);
     }
@@ -91,7 +91,7 @@ const BotConfiguration = () => {
     try {
       //  Log API request
       logUIEvent(
-        `${correlationId} | ${email} | frontend | Fetch bot config request initiated | /api/bot-config | GET`
+        `${correlationId} | ${email} | FE | Fetch bot config request initiated | /api/bot-config | GET`
       );
 
       const res = await fetch(
@@ -118,14 +118,14 @@ const BotConfiguration = () => {
 
       //  Log successful response
       logUIEvent(
-        `${correlationId} | ${email} | frontend | Fetch bot config successful | /api/bot-config | GET | Response: ${JSON.stringify(
+        `${correlationId} | ${email} | FE | Fetch bot config successful | /api/bot-config | GET | Response: ${JSON.stringify(
           data
         )}`
       );
     } catch (error) {
       //  Log error
       logUIError(
-        `${correlationId} | ${email} | frontend | Fetch bot config failed | /api/bot-config | GET | Error: ${error.message}`
+        `${correlationId} | ${email} | FE | Fetch bot config failed | /api/bot-config | GET | Error: ${error.message}`
       );
       console.error('Error fetching bot configuration:', error);
     }
@@ -148,7 +148,7 @@ const BotConfiguration = () => {
 
       //  Log request start
       logUIEvent(
-        `${correlationId} | ${email} | frontend | Update bot config request initiated | /api/bot-config/${config.id} | PATCH | Payload: ${JSON.stringify(
+        `${correlationId} | ${email} | FE | Update bot config request initiated | /api/bot-config/${config.id} | PATCH | Payload: ${JSON.stringify(
           updatedFields
         )}`
       );
@@ -176,14 +176,14 @@ const BotConfiguration = () => {
       showToast('Update bot config successful', 'success');
       //  Log success
       logUIEvent(
-        `${correlationId} | ${email} | frontend | Update bot config successful | /api/bot-config/${config.id} | PATCH | Response: ${JSON.stringify(
+        `${correlationId} | ${email} | FE | Update bot config successful | /api/bot-config/${config.id} | PATCH | Response: ${JSON.stringify(
           res.status
         )}`
       );
     } catch (error) {
       //  Log error
       logUIError(
-        `${correlationId} | ${email} | frontend | Update bot config failed | /api/bot-config/${config.id} | PATCH | Error: ${error.message}`
+        `${correlationId} | ${email} | FE | Update bot config failed | /api/bot-config/${config.id} | PATCH | Error: ${error.message}`
       );
       console.error('Error updating bot configuration:', error);
       showToast('Update bot config failed', 'error');

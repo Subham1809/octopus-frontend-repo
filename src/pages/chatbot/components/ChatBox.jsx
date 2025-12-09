@@ -469,7 +469,7 @@ export default function ChatBox({
         const email = userData?.username || userData?.email;
 
         logUIEvent(
-          `${correlationId} | ${email} | frontend | submit feedback | ${FEEDBACK_API_PATH}`
+          `${correlationId} | ${email} | FE | submit feedback | ${FEEDBACK_API_PATH}`
         );
 
         try {
@@ -490,7 +490,7 @@ export default function ChatBox({
           correlationId = res.headers.get(CORRELATION_HEADER) || correlationId;
 
           logUIEvent(
-            `${correlationId} | ${email} | frontend | submit feedback success | ${FEEDBACK_API_PATH}`
+            `${correlationId} | ${email} | FE | submit feedback success | ${FEEDBACK_API_PATH}`
           );
 
           if (res.ok) {
@@ -501,7 +501,7 @@ export default function ChatBox({
           }
         } catch (error) {
           logUIError(
-            `${correlationId} | ${email} | frontend | submit feedback error | ${FEEDBACK_API_PATH} | Error: ${error.message}`
+            `${correlationId} | ${email} | FE | submit feedback error | ${FEEDBACK_API_PATH} | Error: ${error.message}`
           );
         }
         return;
@@ -533,7 +533,7 @@ export default function ChatBox({
       const email = userData?.username || userData?.email;
 
       logUIEvent(
-        `${correlationId} | ${email} | frontend | submit feedback | ${FEEDBACK_API_PATH}`
+        `${correlationId} | ${email} | FE | submit feedback | ${FEEDBACK_API_PATH}`
       );
 
       try {
@@ -554,7 +554,7 @@ export default function ChatBox({
         correlationId = res.headers.get(CORRELATION_HEADER) || correlationId;
 
         logUIEvent(
-          `${correlationId} | ${email} | frontend | submit feedback success | ${FEEDBACK_API_PATH}`
+          `${correlationId} | ${email} | FE | submit feedback success | ${FEEDBACK_API_PATH}`
         );
 
         if (res.ok) {
@@ -565,7 +565,7 @@ export default function ChatBox({
         }
       } catch (error) {
         logUIError(
-          `${correlationId} | ${email} | frontend | submit feedback error | ${FEEDBACK_API_PATH} | Error: ${error.message}`
+          `${correlationId} | ${email} | FE | submit feedback error | ${FEEDBACK_API_PATH} | Error: ${error.message}`
         );
       }
 

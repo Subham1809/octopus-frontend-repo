@@ -60,7 +60,7 @@ const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
     try {
       // Log the request
       logUIEvent(
-        `${correlationId} | ${email} | frontend | Delete SharePoint library request initiated | /api/business-units/${deleteTarget.id} | DELETE`
+        `${correlationId} | ${email} | FE | Delete SharePoint library request initiated | /api/business-units/${deleteTarget.id} | DELETE`
       );
 
       const user = JSON.parse(localStorage.getItem('user'));
@@ -89,7 +89,7 @@ const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
 
       // Log the successful response
       logUIEvent(
-        `${correlationId} | ${email} | frontend | Delete SharePoint library request successful | /api/business-units/${deleteTarget.id} | DELETE`
+        `${correlationId} | ${email} | FE | Delete SharePoint library request successful | /api/business-units/${deleteTarget.id} | DELETE`
       );
 
       setShowDeletePopup(false);
@@ -97,7 +97,7 @@ const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
     } catch (error) {
       // Log the error response
       logUIError(
-        `${correlationId} | ${email} | frontend | Delete SharePoint library request failed | /api/business-units/${deleteTarget.id} | DELETE | Error: ${error.message}`
+        `${correlationId} | ${email} | FE | Delete SharePoint library request failed | /api/business-units/${deleteTarget.id} | DELETE | Error: ${error.message}`
       );
       console.error(error);
       showToast('Failed to delete', 'error');
@@ -116,7 +116,7 @@ const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
     try {
       // Log the request
       logUIEvent(
-        `${correlationId} | ${email} | frontend | Edit SharePoint library request initiated | /api/business-units/${id} | PATCH | Payload: ${JSON.stringify(payload)}`
+        `${correlationId} | ${email} | FE | Edit SharePoint library request initiated | /api/business-units/${id} | PATCH | Payload: ${JSON.stringify(payload)}`
       );
 
       const user = JSON.parse(localStorage.getItem('user'));
@@ -149,12 +149,12 @@ const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
 
       // Log the successful response
       logUIEvent(
-        `${correlationId} | ${email} | frontend | Edit SharePoint library request successful | /api/business-units/${id} | PATCH | Response: ${JSON.stringify(payload)}`
+        `${correlationId} | ${email} | FE | Edit SharePoint library request successful | /api/business-units/${id} | PATCH | Response: ${JSON.stringify(payload)}`
       );
     } catch (error) {
       // Log the error response
       logUIError(
-        `${correlationId} | ${email} | frontend | Edit SharePoint library request failed | /api/business-units/${id} | PATCH | Error: ${error.message}`
+        `${correlationId} | ${email} | FE | Edit SharePoint library request failed | /api/business-units/${id} | PATCH | Error: ${error.message}`
       );
       console.error(error);
       showToast('Failed to update', 'error');

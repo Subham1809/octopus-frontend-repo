@@ -13,6 +13,8 @@ import {
   normalizeSessionFilters,
   parsePermissionPaths,
   syncFiltersState,
+  // userHasPermissionForBU,
+  shouldSkipFleetAPI,
 } from './FilterSection.helpers.js';
 import {
   logUIEvent,
@@ -214,35 +216,41 @@ export default function FilterSection({
   };
 
   const fetchFleetData = (buId) => {
-    const { role, backendToken: token } = safeLocalUser();
     const localUser = safeLocalUser();
-
-    if (localUser.role === 'user') {
-      return;
-    }
+    const {
+      role,
+      backendToken: token,
+      permissions = [],
+      username,
+      email,
+    } = localUser;
 
     const baseUrl = process.env.REACT_APP_API_BASE_URL;
     const loweredRole = (role || '').toLowerCase();
+    const allowedRoles = [
+      'super_admin',
+      'superadmin',
+      'business',
+      'business_admin',
+      'user',
+    ];
 
-    const allowed =
-      loweredRole === 'super_admin' ||
-      loweredRole === 'superadmin' ||
-      loweredRole === 'business' ||
-      loweredRole === 'business_admin';
+    if (!allowedRoles.includes(loweredRole) || !baseUrl || !token) {
+      return;
+    }
 
-    if (!allowed || !baseUrl || !token) {
+    // ⭐ CLEAN: offloaded complexity to helper
+    if (shouldSkipFleetAPI(loweredRole, permissions, buId, selectedBU)) {
       return;
     }
 
     setLoadingFleet(true);
 
     const url = `${baseUrl}${FLEET_API_PATH}${encodeURIComponent(buId)}`;
-
     let correlationId = generateCorrelationId();
-    const email = safeLocalUser()?.username || safeLocalUser()?.email;
 
     logUIEvent(
-      `${correlationId} | ${email} | frontend | fetch fleet | ${FLEET_API_PATH}${buId}`
+      `${correlationId} | ${username || email} | FE | fetch fleet | ${FLEET_API_PATH}${buId}`
     );
 
     fetch(url, {
@@ -258,14 +266,10 @@ export default function FilterSection({
         if (!res.ok) {
           const text = await res.text();
           logUIError(
-            `${correlationId} | ${email} | frontend | fetch fleet error | ${FLEET_API_PATH}${buId} | ${text}`
+            `${correlationId} | ${username || email} | fetch fleet error | ${text}`
           );
           throw new Error(text);
         }
-
-        logUIEvent(
-          `${correlationId} | ${email} | frontend | fetch fleet success | ${FLEET_API_PATH}${buId}`
-        );
 
         return res.json();
       })
@@ -273,12 +277,13 @@ export default function FilterSection({
         const folders =
           json?.folders || json?.data?.folders || json?.foldersList || [];
         setFleets(mapFleets(Array.isArray(folders) ? folders : []));
-        setLoadingFleet(false);
       })
       .catch((error) => {
         logUIError(
-          `${correlationId} | ${email} | frontend | fetch fleet exception | ${FLEET_API_PATH}${buId} | Error: ${error.message}`
+          `${correlationId} | ${username || email} | fetch fleet exception | ${error.message}`
         );
+      })
+      .finally(() => {
         setLoadingFleet(false);
       });
   };
@@ -288,22 +293,25 @@ export default function FilterSection({
       return;
     }
 
-    const localUser = safeLocalUser();
-    const role = (localUser.role || '').toLowerCase();
+    const { role } = safeLocalUser();
+    const loweredRole = (role || '').toLowerCase();
 
-    if (role === 'user') {
+    // ⭐ USER ROLE → Do nothing here.
+    // selectBU already handled reset + permission tree + API logic.
+    if (loweredRole === 'user') {
       return;
     }
 
+    // ⭐ ADMIN/BUSINESS ONLY RESET LOWER LEVELS
     if (!isHydratingRef.current) {
       resetLowerLevels();
     }
 
     const apiBuId =
-      role === 'super_admin' ||
-      role === 'superadmin' ||
-      role === 'business' ||
-      role === 'business_admin'
+      loweredRole === 'super_admin' ||
+      loweredRole === 'superadmin' ||
+      loweredRole === 'business' ||
+      loweredRole === 'business_admin'
         ? selectedBU?.sharepointConfig?.id
         : selectedBU?.id;
 
@@ -436,41 +444,11 @@ export default function FilterSection({
   }, [isTemporary]);
 
   useEffect(() => {
-    // eslint-disable-next-line no-console
-    console.log('%c[HYDRATE] RUN', 'background:#222;color:#0f0;padding:3px', {
-      activeFilters,
-      selectedBU,
-      fleets,
-      loadingFleet,
-      businessUnitsCount: businessUnits.length,
-    });
-    // eslint-disable-next-line no-console
-    console.log(
-      '%c[HYDRATE] activeFilters',
-      'color:#4af;font-weight:bold',
-      activeFilters
-    );
-
-    if (selectedBU) {
-      // eslint-disable-next-line no-console
-      console.log(
-        '%c[HYDRATE] Selected BU FOUND',
-        'color:#0f0;font-weight:bold',
-        selectedBU
-      );
-    } else {
-      // eslint-disable-next-line no-console
-      console.log(
-        '%c[HYDRATE] ❗ Selected BU is NULL (Hydration has NOT selected BU)',
-        'color:#f33;font-weight:bold'
-      );
-    }
-
     if (!activeFilters || isTemporary) {
       return;
     }
 
-    // ⛔ Prevent hydration when filters are empty (reset case)
+    //  Prevent hydration when filters are empty (reset case)
     if (!hasAnyFilter(activeFilters)) {
       return;
     }
@@ -616,26 +594,42 @@ export default function FilterSection({
 
     const localUser = safeLocalUser();
 
+    // ---------------- USER ROLE LOGIC ----------------
     if (localUser.role === 'user') {
-      const permissionList = Array.isArray(localUser.permissions)
-        ? localUser.permissions.filter((p) => {
-            return (
-              p.userBuId === opt.id ||
-              p.userBuId === opt.sharepointID ||
-              p.userBuId === opt.sharepointConfig?.id
-            );
-          })
+      const permissions = Array.isArray(localUser.permissions)
+        ? localUser.permissions
         : [];
 
-      const fleetTree = parsePermissionPaths(permissionList);
+      // Find permissions for this BU
+      const permissionList = permissions.filter((p) => {
+        return (
+          p.userBuId === opt.id ||
+          p.userBuId === opt.sharepointID ||
+          p.userBuId === opt.sharepointConfig?.id
+        );
+      });
 
-      setFleets(fleetTree);
-      setVessels([]);
-      setDocTypes([]);
+      // CASE 1: Permission exists → use permission tree only, NO API CALL
+      if (permissionList.length > 0) {
+        const fleetTree = parsePermissionPaths(permissionList);
 
-      return;
+        setFleets(fleetTree);
+        setVessels([]);
+        setDocTypes([]);
+
+        return; // ← stop here
+      }
+
+      // CASE 2: No permission → call API with sharepointConfig.id
+      const libraryId = opt.sharepointConfig?.id;
+      if (libraryId) {
+        fetchFleetData(libraryId);
+      }
+
+      return; // stop here
     }
 
+    // ---------------- ADMIN / BUSINESS USER LOGIC (unchanged) ----------------
     if (typeof onFiltersChange === 'function') {
       onFiltersChange({
         businessUnit: opt.label,

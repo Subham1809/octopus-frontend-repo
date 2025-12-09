@@ -208,7 +208,7 @@ const AddUser = ({ show, onClose, onSubmit }) => {
 
       // Log the request
       logUIEvent(
-        `${correlationId} | ${email} | frontend | Fetch folder structure request initiated | /api/business-units/folders/${sharepointID} | GET`
+        `${correlationId} | ${email} | FE | Fetch folder structure request initiated | /api/business-units/folders/${sharepointID} | GET`
       );
 
       const res = await fetch(
@@ -239,14 +239,14 @@ const AddUser = ({ show, onClose, onSubmit }) => {
 
       // Log the successful response
       logUIEvent(
-        `${correlationId} | ${email} | frontend | Fetch folder structure request successful | /api/business-units/folders/${sharepointID} | GET | Response: ${JSON.stringify(data)}`
+        `${correlationId} | ${email} | FE | Fetch folder structure request successful | /api/business-units/folders/${sharepointID} | GET | Response: ${JSON.stringify(data)}`
       );
 
       setFolderData(data?.folders ?? []);
     } catch (error) {
       // Log the error response
       logUIError(
-        `${correlationId} | ${email} | frontend | Fetch folder structure request failed | /api/business-units/folders/${sharepointID} | GET | Error: ${error.message}`
+        `${correlationId} | ${email} | FE | Fetch folder structure request failed | /api/business-units/folders/${sharepointID} | GET | Error: ${error.message}`
       );
       console.error('Error fetching folder structure:', error);
       showToast('Error fetching folder data.', 'error');
@@ -297,7 +297,7 @@ const AddUser = ({ show, onClose, onSubmit }) => {
       };
 
       logUIEvent(
-        `${correlationId} | ${userEmail} | frontend | Add user (with permissions) request initiated | /api/users | POST | Payload: ${JSON.stringify(
+        `${correlationId} | ${userEmail} | FE | Add user (with permissions) request initiated | /api/users | POST | Payload: ${JSON.stringify(
           payload
         )}`
       );
@@ -322,7 +322,7 @@ const AddUser = ({ show, onClose, onSubmit }) => {
       const data = await res.json();
 
       logUIEvent(
-        `${correlationId} | ${userEmail} | frontend | Add user (with permissions) request successful | /api/users | POST | Response: ${JSON.stringify(
+        `${correlationId} | ${userEmail} | FE | Add user (with permissions) request successful | /api/users | POST | Response: ${JSON.stringify(
           data
         )}`
       );
@@ -351,7 +351,7 @@ const AddUser = ({ show, onClose, onSubmit }) => {
       onClose();
     } catch (error) {
       logUIError(
-        `${correlationId} | ${userEmail} | frontend | Add user (with permissions) request failed | /api/users | POST | Error: ${error.message}`
+        `${correlationId} | ${userEmail} | FE | Add user (with permissions) request failed | /api/users | POST | Error: ${error.message}`
       );
       console.error('Error adding user with permissions:', error);
       showToast(JSON.parse(error.message).error, 'error');

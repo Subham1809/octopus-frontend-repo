@@ -203,15 +203,13 @@ export const syncBU = ({
     return;
   }
 
-  const historySiteId = activeFilters.businessUnitId;
-
-  // STEP 1: Match using siteId (correct matching key)
   const nextBU = businessUnits.find((b) => {
     const nameMatch =
       b.label === activeFilters.businessUnit ||
       b.sharepointConfig?.name === activeFilters.businessUnit;
 
-    const siteMatch = b.sharepointConfig?.siteId === historySiteId;
+    const siteMatch =
+      b.sharepointConfig?.siteId === activeFilters.businessUnitId;
 
     return nameMatch || siteMatch;
   });
@@ -220,7 +218,8 @@ export const syncBU = ({
     return;
   }
 
-  // STEP 2: Select BU if not already selected
+  const loweredRole = (safeLocalUser()?.role || '').toLowerCase();
+
   if (!selectedBU || selectedBU.id !== nextBU.id) {
     setSelectedBU(nextBU);
 
@@ -228,9 +227,13 @@ export const syncBU = ({
       resetLowerLevels();
     }
 
-    // STEP 3: Fleet API MUST use SharePoint library ID
-    const libraryId = nextBU.sharepointConfig?.id; // ⭐ correct one!
-    if (libraryId && typeof fetchFleetData === 'function') {
+    // ⭐ USER ROLE MUST NOT CALL API
+    if (loweredRole === 'user') {
+      return;
+    }
+
+    const libraryId = nextBU.sharepointConfig?.id;
+    if (libraryId) {
       fetchFleetData(libraryId);
     }
   }
@@ -370,4 +373,20 @@ export const syncFiltersState = (params) => {
     selectedDocType,
     setSelectedDocType,
   });
+};
+
+export const userHasPermissionForBU = (permissions, buId, selectedBU) => {
+  return permissions.some(
+    (p) =>
+      p.userBuId === buId ||
+      p.userBuId === selectedBU?.sharepointID ||
+      p.userBuId === selectedBU?.sharepointConfig?.id
+  );
+};
+
+export const shouldSkipFleetAPI = (role, permissions, buId, selectedBU) => {
+  if (role !== 'user') {
+    return false;
+  }
+  return userHasPermissionForBU(permissions, buId, selectedBU);
 };

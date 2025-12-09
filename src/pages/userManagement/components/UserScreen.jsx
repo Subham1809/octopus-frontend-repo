@@ -48,7 +48,7 @@ const UserScreen = ({ setChatUserEmail }) => {
     try {
       // Log the request API call
       logUIEvent(
-        `${correlationId} | ${email} | frontend | fetching users | /api/users` // Adding the log type "fetching users"
+        `${correlationId} | ${email} | FE | fetching users | /api/users` // Adding the log type "fetching users"
       );
 
       // Make the API request
@@ -81,12 +81,12 @@ const UserScreen = ({ setChatUserEmail }) => {
 
       // Log the response with the API endpoint and data
       logUIEvent(
-        `${correlationId} | ${email} | frontend | user API response | /api/users | ${JSON.stringify(data)}` // Adding log type "user API response"
+        `${correlationId} | ${email} | FE | user API response | /api/users | ${JSON.stringify(data)}` // Adding log type "user API response"
       );
     } catch (error) {
       // Log the error that occurred
       logUIError(
-        `${correlationId} | ${email} | frontend | user API error | /api/users | Error: ${error.message}` // Adding log type "user API error"
+        `${correlationId} | ${email} | FE | user API error | /api/users | Error: ${error.message}` // Adding log type "user API error"
       );
 
       console.error('Error fetching users:', error);
@@ -149,6 +149,9 @@ const UserScreen = ({ setChatUserEmail }) => {
     });
   }, [currentPage, paginatedUsers]);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, filters]);
   // Calculate select-all status based on the current page selection
   const selectAllStatus = paginatedUsers.every(
     (u) => selectedUsers.includes(u.email) // Use email instead of id
@@ -200,7 +203,7 @@ const UserScreen = ({ setChatUserEmail }) => {
     setLoading(true);
 
     logUIEvent(
-      `${correlationId} | ${email} | frontend | exporting chat history | /api/chat/export`
+      `${correlationId} | ${email} | FE | exporting chat history | /api/chat/export`
     );
 
     try {
@@ -231,7 +234,7 @@ const UserScreen = ({ setChatUserEmail }) => {
       showToast('export chat history successful', 'success');
 
       logUIEvent(
-        `${correlationId} | ${email} | frontend | export chat history API success | /api/chat/export | ${JSON.stringify(
+        `${correlationId} | ${email} | FE | export chat history API success | /api/chat/export | ${JSON.stringify(
           data
         )}`
       );
@@ -268,7 +271,7 @@ const UserScreen = ({ setChatUserEmail }) => {
       showToast('Chat history exported and download started.', 'success');
     } catch (error) {
       logUIError(
-        `${correlationId} | ${email} | frontend | export chat history API error | /api/chat/export | Error: ${error.message}`
+        `${correlationId} | ${email} | FE | export chat history API error | /api/chat/export | Error: ${error.message}`
       );
 
       console.error('Error exporting chat history:', error);

@@ -43,7 +43,7 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
 
       // Log API request
       logUIEvent(
-        `${correlationId} | ${email} | frontend | Add SharePoint library request initiated | /api/business-units | POST | Payload: ${JSON.stringify(payload)}`
+        `${correlationId} | ${email} | FE | Add SharePoint library request initiated | /api/business-units | POST | Payload: ${JSON.stringify(payload)}`
       );
 
       const response = await fetch(
@@ -72,7 +72,7 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
 
       // Log successful response
       logUIEvent(
-        `${correlationId} | ${email} | frontend | Add SharePoint library request successful | /api/business-units | POST | Response: ${JSON.stringify(createdBU)}`
+        `${correlationId} | ${email} | FE | Add SharePoint library request successful | /api/business-units | POST | Response: ${JSON.stringify(createdBU)}`
       );
 
       // Notify parent component
@@ -86,7 +86,7 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
     } catch (error) {
       // Log API error
       logUIError(
-        `${correlationId} | ${email} | frontend | Add SharePoint library request failed | /api/business-units | POST | Error: ${error.message}`
+        `${correlationId} | ${email} | FE | Add SharePoint library request failed | /api/business-units | POST | Error: ${error.message}`
       );
       console.error(error);
       showToast('Failed to add SharePoint Library', 'error');

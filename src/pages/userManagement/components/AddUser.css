@@ -85,13 +85,13 @@
 /* Hover/active states */
 .add-btn:hover,
 .add-btn:focus {
-  background: #d6002a;
-  color: #fff;
+  background: #d6002a !important;
+  color: #fff !important;
 }
 
 .add-btn:hover span,
 .add-btn:hover svg {
-  color: #fff;
+  color: #fff !important;
 }
 
 /* ---------- Assigned paths ---------- */

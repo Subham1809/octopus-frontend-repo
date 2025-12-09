@@ -1,6 +1,12 @@
 import axios from 'axios';
 import PropTypes from 'prop-types';
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useMemo,
+} from 'react';
 import { v4 as uuid } from 'uuid';
 
 import {
@@ -43,11 +49,14 @@ export default function ChatArea({
   setActiveFilters,
   liveMessages = [],
   setChatStarted,
+  chatStarted,
   onTypingComplete,
   disableInput,
   isPreviewMode,
+  isTemporary,
+  setIsTemporary,
 }) {
-  const [isTemporary, setIsTemporary] = useState(false);
+  // const [isTemporary, setIsTemporary] = useState(false);
   const [isBotStreaming, setIsBotStreaming] = useState(false);
   const [isBotLocked, setIsBotLocked] = useState(false);
 
@@ -80,7 +89,7 @@ export default function ChatArea({
 
     try {
       logUIEvent(
-        `${correlationId} | ${email} | frontend | delete temp doc | /api/deleteTempDoc`
+        `${correlationId} | ${email} | FE | delete temp doc | /api/deleteTempDoc`
       );
 
       const payload = {
@@ -99,11 +108,11 @@ export default function ChatArea({
       correlationId = res.headers[CORRELATION_HEADER] || correlationId;
 
       logUIEvent(
-        `${correlationId} | ${email} | frontend | delete temp doc success | /api/deleteTempDoc`
+        `${correlationId} | ${email} | FE | delete temp doc success | /api/deleteTempDoc`
       );
     } catch (error) {
       logUIError(
-        `${correlationId} | ${email} | frontend | delete temp doc error | /api/deleteTempDoc | Error: ${error.message}`
+        `${correlationId} | ${email} | FE | delete temp doc error | /api/deleteTempDoc | Error: ${error.message}`
       );
     }
   };
@@ -127,27 +136,29 @@ export default function ChatArea({
       }
 
       // === FINAL CHUNK DETECTION ===
-      const corr = activity?.channelData?.value?.coRelationID;
-      const streamMessageId = activity?.channelData?.message_id;
+      // 1) Chunk ID + message_id-based final chunk detection (this part can stay)
       const botChunkId = activity?.id;
+      const streamMessageId = activity?.channelData?.message_id;
+      const rootId = streamMessageId?.split('|')[0];
 
-      // Condition: This is the last response chunk
       const isFinalChunk =
-        streamMessageId && botChunkId && botChunkId.startsWith(streamMessageId);
+        rootId && botChunkId?.startsWith(rootId) && /\|\d{7}$/.test(botChunkId);
 
-      if (corr && isFinalChunk) {
-        const sentAt = window.__chatLatencyMap?.[corr];
+      // 2) Frontend-only latency state (we control this)
+      const latencyState = window.__chatLatency || {};
+      const corr = latencyState.corr;
+      const sentAt = latencyState.sentAt;
+
+      if (isFinalChunk && corr && sentAt) {
         const receivedAt = Date.now();
+        const durationMs = receivedAt - sentAt;
 
-        if (sentAt) {
-          const durationMs = receivedAt - sentAt;
+        logUIEvent(
+          `${corr} | ${userEmail} | FE | Query_response_time | ${durationMs}ms`
+        );
 
-          logUIEvent(
-            `${corr} | ${userEmail} | frontend | Query_response_time | ${durationMs}ms`
-          );
-
-          delete window.__chatLatencyMap[corr];
-        }
+        // clear in-flight latency
+        window.__chatLatency = null;
 
         setIsBotStreaming(false);
         setIsBotLocked(false);
@@ -226,7 +237,7 @@ export default function ChatArea({
 
     try {
       logUIEvent(
-        `${correlationId} | ${email} | frontend | temp doc upload | /api/tempDoc`
+        `${correlationId} | ${email} | FE | temp doc upload | /api/tempDoc`
       );
 
       const history = [
@@ -263,7 +274,7 @@ export default function ChatArea({
       correlationId = res.headers[CORRELATION_HEADER] || correlationId;
 
       logUIEvent(
-        `${correlationId} | ${email} | frontend | temp doc upload success | /api/tempDoc`
+        `${correlationId} | ${email} | FE | temp doc upload success | /api/tempDoc`
       );
 
       const botText = res?.data?.answer || 'No response received.';
@@ -289,7 +300,7 @@ export default function ChatArea({
       ].slice(-5);
     } catch (error) {
       logUIError(
-        `${correlationId} | ${email} | frontend | temp doc upload error | /api/tempDoc | Error: ${error.message}`
+        `${correlationId} | ${email} | FE | temp doc upload error | /api/tempDoc | Error: ${error.message}`
       );
 
       let fallbackText = 'Bot is unable to process your request.';
@@ -382,18 +393,20 @@ export default function ChatArea({
 
       const correlationId2 = generateCorrelationId();
 
-      // 👇 NEW: store timestamp
-      window.__chatLatencyMap = window.__chatLatencyMap || {};
-      window.__chatLatencyMap[correlationId2] = Date.now();
+      // Single in-flight latency tracker
+      window.__chatLatency = {
+        corr: correlationId2,
+        sentAt: Date.now(),
+      };
 
       try {
         const payloadString = JSON.stringify(payload);
         logUIEvent(
-          `${correlationId2} | ${userEmail} | frontend | payload snapshot | inputbox | ${payloadString}`
+          `${correlationId2} | ${userEmail} | FE | payload snapshot | inputbox | ${payloadString}`
         );
       } catch (error) {
         logUIError(
-          `${correlationId2} | ${userEmail} | frontend | payload stringify error | inputbox | ${error.message}`
+          `${correlationId2} | ${userEmail} | FE | payload stringify error | inputbox | ${error.message}`
         );
       }
 
@@ -455,6 +468,10 @@ export default function ChatArea({
     }
   }, [onTypingComplete]);
 
+  const shouldShowChatBox = useMemo(() => {
+    return !isTemporary && (Boolean(currentSessionId) || Boolean(chatStarted));
+  }, [isTemporary, currentSessionId, chatStarted]);
+
   /* ---------------- Render ---------------- */
   return (
     <div className="chat-area">
@@ -508,7 +525,7 @@ export default function ChatArea({
       <div className="chat-body">
         {isTemporary ? (
           <>
-            {!liveMessages || liveMessages.length === 0 ? (
+            {(!liveMessages || liveMessages.length === 0) && !chatStarted ? ( // 👈 updated
               <>
                 <WelcomeScreen isTemporary />
                 <div className="input-wrapper">
@@ -555,7 +572,7 @@ export default function ChatArea({
           </>
         ) : (
           <>
-            {currentSessionId ? (
+            {shouldShowChatBox ? (
               <>
                 <ChatBox
                   currentSessionId={currentSessionId}
@@ -622,7 +639,10 @@ ChatArea.propTypes = {
   setActiveFilters: PropTypes.func,
   liveMessages: PropTypes.array,
   setChatStarted: PropTypes.func.isRequired,
+  chatStarted: PropTypes.bool,
   onTypingComplete: PropTypes.func,
   disableInput: PropTypes.bool,
   isPreviewMode: PropTypes.bool,
+  isTemporary: PropTypes.bool,
+  setIsTemporary: PropTypes.func,
 };

@@ -31,6 +31,7 @@ function SessionItem({
   clickLockRef,
   isPreviewMode,
   openDeleteModal,
+  setIsTemporary,
 }) {
   return (
     <li
@@ -44,10 +45,17 @@ function SessionItem({
           className="historySidebar_ChatListContainer-button"
           title={session.title}
           onClick={() => {
+            // ⭐ ALWAYS leave temporary mode when clicking a saved session
+            if (setIsTemporary) {
+              setIsTemporary(false);
+            }
+
+            // Restore normal mode instantly
             if (exitTemporaryMode) {
               exitTemporaryMode();
             }
 
+            // Now safely switch to selected session
             handleSessionClick({
               session,
               clickLockRef,
@@ -85,6 +93,7 @@ SessionItem.propTypes = {
   clickLockRef: PropTypes.object.isRequired,
   isPreviewMode: PropTypes.bool,
   openDeleteModal: PropTypes.func.isRequired,
+  setIsTemporary: PropTypes.func,
 };
 
 /* ============================================
@@ -184,6 +193,8 @@ function HS_SessionList({
   clickLockRef,
   isPreviewMode,
   openDeleteModal,
+  switchingFromTemp,
+  setIsTemporary,
 }) {
   if (filteredSessions.length === 0) {
     return (
@@ -200,12 +211,14 @@ function HS_SessionList({
           clickLockRef={clickLockRef}
           currentSessionId={currentSessionId}
           exitTemporaryMode={exitTemporaryMode}
+          switchingFromTemp={switchingFromTemp}
           isPreviewMode={isPreviewMode}
           key={session.id}
           openDeleteModal={openDeleteModal}
           session={session}
           setActiveFilters={setActiveFilters}
           setCurrentSessionId={setCurrentSessionId}
+          setIsTemporary={setIsTemporary}
         />
       ))}
     </ul>
@@ -221,6 +234,8 @@ HS_SessionList.propTypes = {
   clickLockRef: PropTypes.object.isRequired,
   isPreviewMode: PropTypes.bool.isRequired,
   openDeleteModal: PropTypes.func.isRequired,
+  switchingFromTemp: PropTypes.object,
+  setIsTemporary: PropTypes.func,
 };
 
 /* ============================================
@@ -240,6 +255,7 @@ export default function HistorySidebar(props) {
     exitTemporaryMode = () => {},
     isPreviewMode = false,
     previewEmail = null,
+    setIsTemporary = () => {},
   } = props;
 
   const [localChatSessions, setLocal] = useState([]);
@@ -406,6 +422,7 @@ export default function HistorySidebar(props) {
               openDeleteModal={openDeleteModal}
               setActiveFilters={handleExternalFilterSet}
               setCurrentSessionId={setCurrentSessionId}
+              setIsTemporary={setIsTemporary}
             />
           )}
         </>
@@ -459,4 +476,6 @@ HistorySidebar.propTypes = {
   exitTemporaryMode: PropTypes.func,
   isPreviewMode: PropTypes.bool,
   previewEmail: PropTypes.string,
+  switchingFromTemp: PropTypes.object,
+  setIsTemporary: PropTypes.func,
 };
