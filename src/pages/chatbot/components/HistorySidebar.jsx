@@ -285,15 +285,12 @@ export default function HistorySidebar(props) {
 
         const userData = JSON.parse(localStorage.getItem('user') || '{}');
         const baseUrl = process.env.REACT_APP_API_BASE_URL;
-        const { username, backendToken } = validateUserConfig(
-          userData,
-          baseUrl
-        );
+        const { userId, backendToken } = validateUserConfig(userData, baseUrl);
 
-        const finalUsername = isPreviewMode ? previewEmail : username;
+        const finalUserId = isPreviewMode ? previewEmail : userId;
 
         const data = await fetchUserSessions(
-          finalUsername,
+          finalUserId,
           backendToken,
           baseUrl
         );

@@ -141,6 +141,7 @@ const LoginScreen = () => {
       const data = await loginRes.json();
 
       setUser({
+        id: data.user.id,
         username: user.username,
         name: data.user.name || decoded.name,
         token: idToken,
