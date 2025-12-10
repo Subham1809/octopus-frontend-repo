@@ -70,23 +70,23 @@ export async function fetchSessionMessages(sessionId) {
 ============================================ */
 
 export function validateUserConfig(userData, baseUrl) {
-  const username = userData?.username;
+  const userId = userData?.id; // <-- use id
   const backendToken = userData?.backendToken;
 
-  if (!backendToken || !username || !baseUrl) {
+  if (!backendToken || !userId || !baseUrl) {
     throw new Error(NO_HISTORY_ERROR);
   }
 
-  return { username, backendToken };
+  return { userId, backendToken };
 }
 
-export async function fetchUserSessions(username, backendToken, baseUrl) {
+export async function fetchUserSessions(userId, backendToken, baseUrl) {
   let correlationId = generateCorrelationId();
 
-  logUIEvent(`${correlationId} | ${username} | FE | fetching chat sessions`);
+  logUIEvent(`${correlationId} | ${userId} | FE | fetching chat sessions`);
 
   const res = await fetch(
-    `${baseUrl}/api/chat/${encodeURIComponent(username)}/view-chat`,
+    `${baseUrl}/api/chat/${encodeURIComponent(userId)}/view-chat`,
     {
       headers: {
         Authorization: `Bearer ${backendToken}`,
@@ -100,13 +100,13 @@ export async function fetchUserSessions(username, backendToken, baseUrl) {
 
   if (!res.ok) {
     logUIError(
-      `${correlationId} | ${username} | FE | error fetching chat sessions | status ${res.status}`
+      `${correlationId} | ${userId} | FE | error fetching chat sessions | status ${res.status}`
     );
     throw new Error(NO_HISTORY_ERROR);
   }
 
   logUIEvent(
-    `${correlationId} | ${username} | FE | success fetching chat sessions`
+    `${correlationId} | ${userId} | FE | success fetching chat sessions`
   );
 
   return res.json();
@@ -331,7 +331,7 @@ function resetIfDeletedWasActive({
 export function getUserDeleteConfig() {
   const userData = JSON.parse(localStorage.getItem('user') || '{}');
   return {
-    email: userData?.username,
+    userId: userData?.id,
     backendToken: userData?.backendToken,
     baseUrl: process.env.REACT_APP_API_BASE_URL,
   };

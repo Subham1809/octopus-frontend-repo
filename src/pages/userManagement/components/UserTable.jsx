@@ -140,9 +140,8 @@ const UserTable = ({
             <tr className={idx % 2 === 0 ? 'alt-row' : ''} key={user.id}>
               <td>
                 <Form.Check
-                  checked={selectedUsers.includes(user.email)}
-                  type="checkbox"
-                  onChange={() => toggleUserSelect(user.email)}
+                  checked={selectedUsers.includes(user.id)}
+                  onChange={() => toggleUserSelect(user.id)}
                 />
               </td>
               <td className="d-flex align-items-center">
@@ -205,7 +204,7 @@ const UserTable = ({
                     aria-label="View user"
                     className={disableActions ? DISABLED_CLASS : ''}
                     disabled={disableActions}
-                    onClick={() => onViewUser(user.email)}
+                    onClick={() => onViewUser(user.id)}
                   >
                     <ViewIcon />
                   </button>
