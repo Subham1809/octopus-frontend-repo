@@ -63,6 +63,7 @@ export default function FilterSection({
   onFiltersChange,
   activeFilters = {},
   isPreviewMode = false,
+  previewUser = null,
 }) {
   const wrapperRef = useRef(null);
   const justClearedRef = useRef(false);
@@ -835,15 +836,39 @@ export default function FilterSection({
           )}
 
           <div className="filter-toggle">
-            <label className="checkbox-label">
-              <span className="checkbox-text">Temporary File</span>
-              <input
-                checked={isTemporary}
-                disabled={isPreviewMode}
-                type="checkbox"
-                onChange={handleTemporary}
-              />
-            </label>
+            {isPreviewMode ? (
+              <div className="preview-user-info">
+                <div className="preview-user-text">
+                  <span className="preview-user-name">
+                    {previewUser?.name ||
+                      previewUser?.displayName ||
+                      previewUser?.email}
+                  </span>
+                </div>
+
+                <div
+                  className="preview-user-avatar"
+                  style={{
+                    backgroundImage: `url(${previewUser?.avatar})`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '50%',
+                  }}
+                />
+              </div>
+            ) : (
+              <label className="checkbox-label">
+                <span className="checkbox-text">Temporary File</span>
+                <input
+                  checked={isTemporary}
+                  disabled={isPreviewMode}
+                  type="checkbox"
+                  onChange={handleTemporary}
+                />
+              </label>
+            )}
           </div>
         </div>
       </div>
@@ -859,4 +884,5 @@ FilterSection.propTypes = {
   activeFilters: PropTypes.object,
   onFiltersChange: PropTypes.func,
   isPreviewMode: PropTypes.bool,
+  previewUser: PropTypes.object,
 };

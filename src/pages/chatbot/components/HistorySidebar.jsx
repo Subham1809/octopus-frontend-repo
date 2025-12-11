@@ -140,11 +140,13 @@ function HS_NewChatBlock({
             return;
           }
 
+          // ⭐ FORCE FILTER RESET FIRST (guaranteed execution)
+          setActiveFilters({ ...EMPTY_FILTERS });
+
+          // Now run exitTemporaryMode
           if (exitTemporaryMode) {
             exitTemporaryMode();
           }
-
-          setActiveFilters({ ...EMPTY_FILTERS });
 
           startNewChat();
         }}
@@ -256,6 +258,7 @@ export default function HistorySidebar(props) {
     isPreviewMode = false,
     previewEmail = null,
     setIsTemporary = () => {},
+    resetChatUI,
   } = props;
 
   const [localChatSessions, setLocal] = useState([]);
@@ -271,6 +274,22 @@ export default function HistorySidebar(props) {
     type: 'success',
     message: '',
   });
+
+  useEffect(() => {
+    let timer;
+
+    if (toast.show) {
+      timer = setTimeout(() => {
+        setToast((prev) => ({ ...prev, show: false }));
+      }, 3000); // auto close after 3 seconds
+    }
+
+    return () => {
+      if (timer) {
+        clearTimeout(timer);
+      }
+    };
+  }, [toast.show]);
 
   const showToast = (message, type = 'success') => {
     setToast({ show: true, message, type });
@@ -331,7 +350,7 @@ export default function HistorySidebar(props) {
         return prev;
       }
 
-      return chatSessions.filter((s) => s && s.id);
+      return chatSessions.filter((s) => s?.id);
     });
 
     if (chatSessions.length > 0) {
@@ -354,8 +373,8 @@ export default function HistorySidebar(props) {
     setIsDeleteModalOpen(true);
   };
 
-  const handleConfirmDelete = () =>
-    confirmDelete({
+  const handleConfirmDelete = async () => {
+    await confirmDelete({
       sessionToDelete,
       currentSessionId,
       setLocal,
@@ -367,6 +386,11 @@ export default function HistorySidebar(props) {
       setSessionToDelete,
       showToast,
     });
+
+    if (sessionToDelete?.id === currentSessionId) {
+      resetChatUI(); // ⭐ HARD RESET UI (Welcome Screen)
+    }
+  };
 
   const handleCancelDelete = () => {
     setIsDeleteModalOpen(false);
@@ -475,4 +499,5 @@ HistorySidebar.propTypes = {
   previewEmail: PropTypes.string,
   switchingFromTemp: PropTypes.object,
   setIsTemporary: PropTypes.func,
+  resetChatUI: PropTypes.func,
 };

@@ -4,15 +4,20 @@ import React from 'react';
 import ChatWindow from './components/chatwindow.jsx';
 import '../../App.css';
 
-const Chatbot = ({ chatUserEmail }) => {
+const Chatbot = ({ previewUser, setPreviewUser }) => {
   return (
     <div className="chat-wrapper">
-      <ChatWindow targetEmail={chatUserEmail} />
+      {' '}
+      <ChatWindow
+        previewUserEmail={previewUser?.email || null}
+        previewUser={previewUser}
+        setPreviewUser={setPreviewUser}
+      />{' '}
     </div>
   );
 };
-
 Chatbot.propTypes = {
-  chatUserEmail: PropTypes.string,
+  previewUser: PropTypes.object,
+  setPreviewUser: PropTypes.func,
 };
 export default Chatbot;

@@ -143,7 +143,7 @@ const buildUiPaths = (user) => {
   return { existing: existingPaths, assigned: assignedPaths };
 };
 
-const EditUser = ({ show, onClose, user, onUsersListChange }) => {
+const EditUser = ({ show, onClose, user, onUsersListChange, userRole }) => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -561,7 +561,7 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
 
       showToast('User updated successfully.', 'success');
       onClose();
-      onUsersListChange && onUsersListChange();
+      onUsersListChange?.();
     } catch (error) {
       // Log the error response
       logUIError(
@@ -702,7 +702,9 @@ const EditUser = ({ show, onClose, user, onUsersListChange }) => {
                   onChange={handleChange}
                 >
                   <option value="">Select</option>
-                  <option value="super_admin">Super Admin</option>
+                  {userRole === 'super_admin' && (
+                    <option value="super_admin">Super Admin</option>
+                  )}
                   <option value="business_admin">Business Admin</option>
                   <option value="user">User</option>
                 </Form.Select>
@@ -898,10 +900,10 @@ EditUser.propTypes = {
   onClose: PropTypes.func.isRequired,
   onUsersListChange: PropTypes.func,
   user: PropTypes.object,
+  userRole: PropTypes.string,
 };
 
 EditUser.defaultProps = {
-  onSubmit: () => {},
   user: null,
 };
 

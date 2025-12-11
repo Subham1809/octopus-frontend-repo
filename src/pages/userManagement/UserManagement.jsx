@@ -6,23 +6,37 @@ import UserScreen from './components/UserScreen.jsx';
 import Chatbot from '../chatbot/chatbot.jsx';
 import './UserManagement.css';
 
-const UserManagement = ({ chatUserEmail, setChatUserEmail }) => {
+const UserManagement = ({
+  chatUserEmail,
+  setChatUserEmail,
+  previewUser,
+  setPreviewUser,
+}) => {
   const [showEmbeddedChat, setShowEmbeddedChat] = useState(false);
 
+  // Detect OLD MODE (chatUserEmail)
   useEffect(() => {
     if (chatUserEmail) {
       setShowEmbeddedChat(true);
     }
   }, [chatUserEmail]);
 
+  // Detect NEW PREVIEW MODE (previewUser)
+  useEffect(() => {
+    if (previewUser) {
+      setShowEmbeddedChat(true);
+    }
+  }, [previewUser]);
+
   const handleBackToUsers = () => {
     setShowEmbeddedChat(false);
     setChatUserEmail(null);
+    setPreviewUser(null);
   };
 
   return (
     <div className="chat-wrapper um-embedded-chat">
-      {showEmbeddedChat && chatUserEmail ? (
+      {showEmbeddedChat && (previewUser || chatUserEmail) ? (
         <div className="um-chat-wrapper">
           <div className="um-chat-header">
             <button
@@ -36,11 +50,20 @@ const UserManagement = ({ chatUserEmail, setChatUserEmail }) => {
           </div>
 
           <div className="um-chat-content">
-            <Chatbot chatUserEmail={chatUserEmail} />
+            {/* NEW MODE → pass previewUser */}
+            {previewUser && <Chatbot previewUser={previewUser} />}
+
+            {/* OLD MODE → pass chatUserEmail */}
+            {!previewUser && chatUserEmail && (
+              <Chatbot chatUserEmail={chatUserEmail} />
+            )}
           </div>
         </div>
       ) : (
-        <UserScreen setChatUserEmail={setChatUserEmail} />
+        <UserScreen
+          setChatUserEmail={setChatUserEmail} // old mode still supported
+          setPreviewUser={setPreviewUser} // new mode supported
+        />
       )}
     </div>
   );
@@ -49,6 +72,8 @@ const UserManagement = ({ chatUserEmail, setChatUserEmail }) => {
 UserManagement.propTypes = {
   chatUserEmail: PropTypes.string,
   setChatUserEmail: PropTypes.func.isRequired,
+  previewUser: PropTypes.object,
+  setPreviewUser: PropTypes.func.isRequired,
 };
 
 export default UserManagement;

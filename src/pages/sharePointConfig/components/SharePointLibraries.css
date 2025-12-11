@@ -59,12 +59,6 @@
   border-color: #d7d7d9 !important;
 }
 
-/* Hide icon when typing or focus */
-/* .spl-search.has-text .spl-search-icon-inside,
-.spl-search:focus-within .spl-search-icon-inside {
-  opacity: 0;
-} */
-
 /* Add button */
 .spl-add-btn {
   background: #d6002a !important;

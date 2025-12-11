@@ -73,8 +73,8 @@ const Overview = ({ summary, loading }) => {
       <hr className="overview-divider" />
 
       <div className="overview-stats">
-        {stats.map((item, index) => (
-          <div className="stat-box" key={index}>
+        {stats.map((item) => (
+          <div className="stat-box" key={item.title}>
             <div className="stat-left">
               <h3>{item.value}</h3>
               <p>{item.title}</p>

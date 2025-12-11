@@ -98,7 +98,7 @@ function rnm_mergeBubble(existing, botMsgObj) {
   }
 
   // Text: only override if backend sent something non-empty
-  if (botMsgObj.text && botMsgObj.text.trim()) {
+  if (botMsgObj.text?.trim()) {
     next.text = botMsgObj.text;
   }
 

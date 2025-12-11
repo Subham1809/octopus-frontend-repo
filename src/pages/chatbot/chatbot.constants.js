@@ -11,17 +11,8 @@ export const CORRELATION_HEADER = 'x-correlation-id';
    CHAT WINDOW CONSTANTS
 ------------------------------------------------------------ */
 
-// ChatWindow.constants.js
-
 export const TEMP_SESSION_ID = 'TEMP';
 export const TEMP_SESSION_TITLE = 'Temporary Chat';
-
-// export const EMPTY_FILTERS = Object.freeze({
-//   businessUnit: '',
-//   fleet: '',
-//   vessel: '',
-//   documentType: '',
-// });
 
 // Used for untitled sessions (history)
 export const UNTITLED_SESSION_TITLE = 'Untitled chat';

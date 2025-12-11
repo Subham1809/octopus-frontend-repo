@@ -21,7 +21,6 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
   });
   const showToast = (message, type = 'success') => {
     setToast({ show: true, message, type });
-    // setTimeout(() => setToast({ show: false, message: '', type: '' }), 3000);
   };
   const handleSubmit = async () => {
     if (!url.trim()) {

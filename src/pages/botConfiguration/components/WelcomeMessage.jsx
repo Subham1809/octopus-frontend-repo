@@ -10,7 +10,7 @@ const WelcomeMessage = ({ config, loading, saving, onSave, userRole }) => {
 
   // Initialize from parent prop
   useEffect(() => {
-    if (config && config.welcomeMessage) {
+    if (config?.welcomeMessage) {
       setSavedMessage(config.welcomeMessage);
       setTempMessage(config.welcomeMessage);
     }

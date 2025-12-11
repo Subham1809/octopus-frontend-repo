@@ -14,6 +14,7 @@ import './Navbar.css';
 export default function Navbar() {
   const [activeKey, setActiveKey] = useState('chatbot');
   const [chatUserEmail, setChatUserEmail] = useState(null);
+  const [previewUser, setPreviewUser] = useState(null);
   const [userRole, setUserRole] = useState('user');
 
   useEffect(() => {
@@ -22,12 +23,6 @@ export default function Navbar() {
       setUserRole(user.role.toLowerCase());
     }
   }, []);
-
-  // useEffect(() => {
-  //   if (chatUserEmail) {
-  //     setActiveKey('chatbot');
-  //   }
-  // }, [chatUserEmail]);
 
   const isAdmin = userRole === 'business_admin' || userRole === 'super_admin';
 
@@ -47,7 +42,13 @@ export default function Navbar() {
                 activeKey={activeKey}
                 className="navbarTabs"
                 id="navbar-tabs"
-                onSelect={(k) => setActiveKey(k)}
+                onSelect={(k) => {
+                  setActiveKey(k);
+                  if (k !== 'userManagement') {
+                    setPreviewUser(null);
+                    setChatUserEmail(null);
+                  }
+                }}
               >
                 <Tab eventKey="chatbot" title="Chatbot" />
                 <Tab eventKey="userManagement" title="User Management" />
@@ -73,7 +74,11 @@ export default function Navbar() {
           <>
             {activeKey === 'chatbot' && (
               // Chatbot tab → normal chatbot (no forced user preview)
-              <Chatbot chatUserEmail={null} />
+              <Chatbot
+                chatUserEmail={null}
+                previewUser={previewUser}
+                setPreviewUser={setPreviewUser}
+              />
             )}
 
             {activeKey === 'userManagement' && (
@@ -81,6 +86,8 @@ export default function Navbar() {
               <UserManagement
                 chatUserEmail={chatUserEmail}
                 setChatUserEmail={setChatUserEmail}
+                previewUser={previewUser}
+                setPreviewUser={setPreviewUser}
               />
             )}
 
@@ -91,7 +98,11 @@ export default function Navbar() {
             )}
           </>
         ) : (
-          <Chatbot chatUserEmail={null} />
+          <Chatbot
+            chatUserEmail={null}
+            previewUser={previewUser}
+            setPreviewUser={setPreviewUser}
+          />
         )}
       </div>
     </>

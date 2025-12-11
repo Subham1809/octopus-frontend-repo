@@ -1,6 +1,6 @@
 import PropTypes from 'prop-types';
 import React, { useEffect, useState } from 'react';
-import './Toast.css'; // custom styles
+import './Toast.css';
 
 const Toast = ({
   message,
@@ -12,16 +12,26 @@ const Toast = ({
   const [visible, setVisible] = useState(show);
 
   useEffect(() => {
+    let timer;
+
     if (show) {
       setVisible(true);
-      const timer = setTimeout(() => {
+
+      timer = setTimeout(() => {
         setVisible(false);
-        setTimeout(() => onClose(), 300); // wait for fade-out
+        onClose(); // notify parent
       }, duration);
-      return () => clearTimeout(timer); //  valid cleanup
+    } else {
+      // If parent hides toast → immediately hide
+      setVisible(false);
     }
 
-    return () => {}; //  no-op cleanup instead of undefined
+    // ALWAYS return a cleanup function → ESLint happy
+    return () => {
+      if (timer) {
+        clearTimeout(timer);
+      }
+    };
   }, [show, duration, onClose]);
 
   if (!visible) {

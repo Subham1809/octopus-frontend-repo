@@ -11,8 +11,18 @@ const Trends = ({ summary }) => {
   };
 
   const data = [
-    { name: 'Like', value: safeSummary.positiveQueries, color: '#212121' },
-    { name: 'Dislike', value: safeSummary.negativeQueries, color: '#D6002A' },
+    {
+      id: 1,
+      name: 'Like',
+      value: safeSummary.positiveQueries,
+      color: '#212121',
+    },
+    {
+      id: 2,
+      name: 'Dislike',
+      value: safeSummary.negativeQueries,
+      color: '#D6002A',
+    },
   ];
 
   return (
@@ -32,16 +42,16 @@ const Trends = ({ summary }) => {
             outerRadius={85}
             paddingAngle={2}
           >
-            {data.map((entry, index) => (
-              <Cell fill={entry.color} key={`cell-${index}`} />
+            {data.map((entry) => (
+              <Cell fill={entry.color} key={`cell-${entry.id}`} />
             ))}
           </Pie>
         </PieChart>
 
         {/* Legend */}
         <div className="trends-legend">
-          {data.map((item, index) => (
-            <div className="legend-item" key={index}>
+          {data.map((item) => (
+            <div className="legend-item" key={item.id}>
               <span
                 className={`legend-dot ${
                   item.name === 'Like' ? 'legend-like' : 'legend-dislike'

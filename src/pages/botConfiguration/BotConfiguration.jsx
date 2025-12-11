@@ -30,7 +30,6 @@ const BotConfiguration = () => {
   });
   const showToast = (message, type = 'success') => {
     setToast({ show: true, message, type });
-    // setTimeout(() => setToast({ show: false, message: '', type: '' }), 3000);
   };
 
   useEffect(() => {
@@ -133,7 +132,7 @@ const BotConfiguration = () => {
 
   // ----------------- PATCH CONFIG -----------------
   const handleUpdateConfig = async (updatedFields) => {
-    if (!config || !config.id) {
+    if (!config?.id) {
       return;
     }
 

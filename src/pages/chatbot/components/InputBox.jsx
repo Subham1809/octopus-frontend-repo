@@ -88,7 +88,6 @@ export default function InputBox({
     useState(false);
 
   const [isUploadLocked, setIsUploadLocked] = useState(false);
-  // const isDisabled = Boolean(disableInput) || Boolean(isBotResponding);
 
   /* -------------------------------------------
      NEW: Remount file input every time we reset
@@ -172,6 +171,7 @@ export default function InputBox({
       `${correlationId} | ${email} | FE | file selected | ${INPUTBOX_EVENT}`
     );
 
+    showToast('File uploaded successfully', TOAST_TYPES.SUCCESS);
     if (typeof deleteTempDocBeforeUpload === 'function') {
       try {
         await deleteTempDocBeforeUpload();
@@ -303,6 +303,16 @@ export default function InputBox({
       : logUIEvent(
           `${correlationId} | ${email} | FE | send message | ${INPUTBOX_EVENT}`
         );
+
+    if (isTemporary) {
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Temp send message | ${INPUTBOX_EVENT}`
+      );
+    } else {
+      logUIEvent(
+        `${correlationId} | ${email} | frontend | Non-Temp send message | ${INPUTBOX_EVENT}`
+      );
+    }
 
     onSend?.({
       text: message.trim(),

@@ -131,7 +131,7 @@ export function hb_extractFaqs(raw) {
 }
 
 export function hb_hasPayload(botText, imgs, citations, faqs) {
-  const hasText = Boolean(botText && botText.trim());
+  const hasText = Boolean(botText?.trim());
   const hasImgs = imgs.length > 0;
   const hasCitations = citations.length > 0;
   const hasFaqs = faqs.length > 0;
@@ -646,50 +646,93 @@ export const resolveBusinessUnitSiteId = (businessUnitId, units = []) => {
   return businessUnitId;
 };
 
-function formatPairs(pairs) {
-  return pairs.flatMap((p) => [
-    { user_type: 'User', message: p.user },
-    { user_type: 'BOT', message: p.bot },
-  ]);
-}
+export function extractLast5Pairs(liveMessages = [], activeFilters, user) {
+  const history = [];
 
-function collectPairs(messages) {
-  const result = [];
-  let pendingUser = null;
-  let pendingBot = null;
-  const maxPairs = 5;
+  for (let i = 0; i < liveMessages.length; i++) {
+    const msg = liveMessages[i];
 
-  for (let i = messages.length - 1; i >= 0; i--) {
-    const msg = messages[i];
-
-    if (!msg || !msg.text) {
+    if (msg.type !== 'user') {
       continue;
     }
 
-    if (msg.type === 'user' && !pendingUser) {
-      pendingUser = msg.text;
-    } else if (msg.type === 'bot' && !pendingBot) {
-      pendingBot = msg.text;
+    // 1) User entry
+    const userEntry = {
+      user_type: 'User',
+      message: msg.text || '',
+    };
+
+    // 2) Bot reply (next message)
+    const botMsg = liveMessages[i + 1];
+    const botReply =
+      botMsg?.type === 'bot'
+        ? {
+            user_type: 'BOT',
+            message: botMsg.text || '',
+          }
+        : null;
+
+    // 3) Filters for THIS pair:
+    // Prefer filters saved on that bot/user message,
+    // fallback to current activeFilters only if none exist.
+    const msgFilters =
+      (botMsg && botMsg.filters) || msg.filters || activeFilters || null;
+
+    const filterEntry = buildFilterSnapshot(msgFilters, user);
+
+    history.push(userEntry);
+    if (botReply) {
+      history.push(botReply);
     }
-
-    const pairCompleted = Boolean(pendingUser && pendingBot);
-
-    if (pairCompleted) {
-      result.push({ user: pendingUser, bot: pendingBot });
-
-      if (result.length === maxPairs) {
-        break;
-      }
-
-      pendingUser = null;
-      pendingBot = null;
+    if (filterEntry) {
+      history.push(filterEntry);
     }
   }
 
-  return result.reverse();
+  // last 5 triplets (User, BOT, Filter) → 15 items
+  return history.slice(-15);
 }
 
-export function extractLast5Pairs(messages = []) {
-  const pairs = collectPairs(messages);
-  return formatPairs(pairs);
+export function buildFilterSnapshot(filters, user) {
+  if (!filters) {
+    return null;
+  }
+
+  const buId =
+    filters.businessUnitId || filters.BU || filters.businessUnit || null;
+
+  let finalBusinessUnitId = buId;
+
+  if (buId && user?.userBusinessUnits) {
+    const match = user.userBusinessUnits.find((u) => {
+      return (
+        u.id === buId ||
+        u.sharepointID === buId ||
+        u.sharepointConfig?.id === buId ||
+        u.siteId === buId ||
+        u.sharepointConfig?.siteId === buId
+      );
+    });
+
+    if (match) {
+      finalBusinessUnitId =
+        match.siteId ||
+        match.sharepointConfig?.siteId ||
+        match.sharepointConfig?.id ||
+        buId;
+    }
+  }
+
+  return {
+    filter: {
+      BU: finalBusinessUnitId || null,
+      Fleet: filters.fleet || filters.Fleet || null,
+      Vessel: filters.vessel || filters.Vessel || null,
+      DocumentFolderType:
+        filters.docType ||
+        filters.documentType ||
+        filters.DocumentFolderType ||
+        null,
+    },
+  };
 }
