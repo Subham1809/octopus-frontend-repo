@@ -82,7 +82,6 @@
 
 .Filterdropdown {
   position: absolute;
-  /* top: 100%; */
   margin-top: 4rem;
   background: #fff;
   border: 1px solid #ccc;
@@ -150,7 +149,6 @@
   gap: 12px;
   width: 100%;
   text-align: left;
-  /* padding: 12px 116px; */
   background: none;
   border: none;
   cursor: pointer;
@@ -280,4 +278,20 @@ input:checked + .slider:before {
 .filtersDisabled input,
 .filtersDisabled button {
   pointer-events: none !important;
+}
+
+.preview-user-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.preview-user-name {
+  font-weight: 600;
+  font-size: 14px;
+  color: black; /* adjust depending on theme */
+}
+
+.preview-user-avatar {
+  border: 2px solid #fff;
 }

@@ -13,7 +13,7 @@ import {
   generateCorrelationId,
 } from '../../../telemetry/index.js';
 
-const UserScreen = ({ setChatUserEmail }) => {
+const UserScreen = ({ setChatUserEmail, setPreviewUser }) => {
   const [users, setUsers] = useState([]);
   const [selectedUsers, setSelectedUsers] = useState([]); // Now tracking emails instead of ids
   const [currentPage, setCurrentPage] = useState(1);
@@ -33,7 +33,6 @@ const UserScreen = ({ setChatUserEmail }) => {
   });
   const showToast = (message, type = 'success') => {
     setToast({ show: true, message, type });
-    // setTimeout(() => setToast({ show: false, message: '', type: '' }), 3000);
   };
   const rowsPerPage = 10;
 
@@ -303,7 +302,10 @@ const UserScreen = ({ setChatUserEmail }) => {
           toggleUserSelect={toggleUserSelect}
           users={paginatedUsers}
           onUsersListChange={fetchUsers}
-          onViewUser={(email) => setChatUserEmail(email)}
+          onViewUser={(userObj) => {
+            setChatUserEmail(userObj.email); // keep old developer’s flow working
+            setPreviewUser(userObj); // our new preview mode
+          }}
         />
 
         <UserPagination
@@ -327,6 +329,7 @@ const UserScreen = ({ setChatUserEmail }) => {
 
 UserScreen.propTypes = {
   setChatUserEmail: PropTypes.func.isRequired,
+  setPreviewUser: PropTypes.func.isRequired,
 };
 
 export default UserScreen;

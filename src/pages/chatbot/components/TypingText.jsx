@@ -10,12 +10,14 @@ export default function TypingText({
   loadedFromHistory = false,
   onTypingStart,
   animate = false,
+  forceThinking = false,
 }) {
   const [displayedText, setDisplayedText] = useState('');
   const prevTextRef = useRef(''); // stores previous stable text
   const intervalRef = useRef(null);
   const completeOnce = useRef(false);
   const renderCountRef = useRef(0);
+  const [thinkingText, setThinkingText] = useState('');
 
   renderCountRef.current += 1;
 
@@ -78,55 +80,39 @@ export default function TypingText({
       return;
     }
 
-    if (!text || !text.trim()) {
+    if (!text?.trim()) {
       return;
     }
 
     const prev = prevTextRef.current;
     const curr = text;
 
-    // 🔒 HARD GUARD:
+    // HARD GUARD:
     // Once we've completed typing once, never animate again.
     // Just keep UI in sync and bail out.
     if (completeOnce.current) {
-      // const sameText = curr.trim() === prev.trim();
-
-      // if (sameText) {
-      //   logTT('LIVE_EFFECT → already complete, no-op (same text)', {});
-      // } else {
-      //   logTT('LIVE_EFFECT → already complete, sync only via instantShow', {});
-      //   instantShow(curr);
-      // }
-
       return;
     }
 
     // 1) Exact same text → DO NOTHING (likely image follow-up)
     // Prevents animation restart when only images update
     if (curr.trim() === prev.trim()) {
-      // logTT('BRANCH_SAME_TEXT → NOOP (ignoring image-only follow-up)', {
-      //   prev,
-      //   curr,
-      // });
       return; // <-- critical
     }
 
     // 2) First chunk → animate from start
     if (animate && prev === '') {
-      // logTT('BRANCH_FIRST_CHUNK → startTyping(0, curr)', {});
       startTyping(0, curr);
       return;
     }
 
     // 3) Expanded chunk (more chars) → animate only the delta
     if (curr.length > prev.length) {
-      // logTT('BRANCH_EXPANDED_CHUNK → startTyping(prev.length, curr)', {});
       startTyping(prev.length, curr);
       return;
     }
 
     // 4) Any other change (shorter / different) → show instantly
-    // logTT('BRANCH_OTHER_CHANGE → instantShow(curr)', {});
     instantShow(curr);
   }, [text, animate, speed, loadedFromHistory]);
 
@@ -137,9 +123,57 @@ export default function TypingText({
     };
   }, []);
 
+  // Thinking animation (only when no text is being streamed yet)
+  useEffect(() => {
+    let timeouts = [];
+
+    const noText =
+      text === undefined ||
+      text === null ||
+      (typeof text === 'string' && text.trim() === '');
+
+    if (forceThinking || noText) {
+      setDisplayedText('');
+
+      // if force thinking = true, set initial immediately
+      if (forceThinking) {
+        setThinkingText('Retrieving');
+      }
+
+      timeouts = [
+        setTimeout(() => setThinkingText('Retrieving'), 200),
+        setTimeout(() => setThinkingText('Evaluating'), 5200),
+        setTimeout(() => setThinkingText('Generating'), 9200),
+      ];
+    } else {
+      setThinkingText(null);
+    }
+
+    return () => {
+      for (const t of timeouts) {
+        clearTimeout(t);
+      }
+    };
+  }, [text, forceThinking]);
+
   return (
     <div className="typing-animated-wrapper">
-      <div className="message-text">{displayedText}</div>
+      {/* <div className="message-text">{displayedText}</div> */}
+      <div className="message-text">
+        {thinkingText ? (
+          <div className="thinking-wrapper">
+            <div className="galaxy-bg" />
+            <div className="thinking-content">
+              <div className="loader-spinner" />
+              <span key={thinkingText} className="thinking-text">
+                {thinkingText}
+              </span>
+            </div>
+          </div>
+        ) : (
+          displayedText
+        )}
+      </div>
     </div>
   );
 }
@@ -151,4 +185,5 @@ TypingText.propTypes = {
   loadedFromHistory: PropTypes.bool,
   onTypingStart: PropTypes.func,
   animate: PropTypes.bool,
+  forceThinking: PropTypes.bool,
 };

@@ -97,8 +97,7 @@ function renderAttachment(file) {
 
   // Detect if it's an image (base64 or Blob/File)
   const isImg =
-    (file.mimeType && file.mimeType.startsWith('image/')) ||
-    (file.type && file.type.startsWith('image/'));
+    file.mimeType?.startsWith('image/') || file.type?.startsWith('image/');
 
   // Base64 images
   if (file.base64) {
@@ -131,13 +130,16 @@ function renderAttachment(file) {
 }
 
 // ---------------- UserMessage ----------------
-function UserMessage({ msg }) {
+function UserMessage({ msg, previewUser }) {
   // Load user avatar from localStorage
   const storedUser = getUser();
-  const dynamicAvatar =
-    storedUser?.avatar && storedUser.avatar.trim() !== ''
-      ? storedUser.avatar
-      : UserImage; // fallback to static
+  let dynamicAvatar = UserImage;
+
+  if (previewUser?.avatar) {
+    dynamicAvatar = previewUser.avatar;
+  } else if (storedUser?.avatar && storedUser.avatar.trim() !== '') {
+    dynamicAvatar = storedUser.avatar;
+  }
 
   return (
     <div className="message-row user">
@@ -161,6 +163,7 @@ function UserMessage({ msg }) {
 
 UserMessage.propTypes = {
   msg: PropTypes.object.isRequired,
+  previewUser: PropTypes.object,
 };
 
 // ---------------- FeedbackBar ----------------
@@ -239,11 +242,7 @@ function BotMessage({ msg, feedback, onFeedback }) {
       <div>
         <div className="message-bubble bot-bubble">
           {showTyping ? (
-            <div className="typing-dots">
-              <span />
-              <span />
-              <span />
-            </div>
+            <TypingText forceThinking />
           ) : (
             <>
               <p className="bot-heading">I&apos;d be happy to assist you.</p>
@@ -398,6 +397,7 @@ export default function ChatBox({
   isBotTyping,
   isTemporarySession,
   onTypingDone,
+  previewUser,
 }) {
   const [feedback, setFeedback] = useState({});
   const [showModal, setShowModal] = useState(false);
@@ -582,7 +582,9 @@ export default function ChatBox({
           const key = `${getBubbleId(msg)}-${feedback[getBubbleId(msg)] || 'none'}`;
 
           if (msg.type === 'user') {
-            return <UserMessage key={key} msg={msg} />;
+            return (
+              <UserMessage key={key} msg={msg} previewUser={previewUser} />
+            );
           }
 
           return (
@@ -608,11 +610,7 @@ export default function ChatBox({
             />
             <div>
               <div className="message-bubble bot-bubble">
-                <div className="typing-dots">
-                  <span />
-                  <span />
-                  <span />
-                </div>
+                <TypingText forceThinking />
               </div>
             </div>
           </div>
@@ -633,4 +631,5 @@ ChatBox.propTypes = {
   isBotTyping: PropTypes.bool,
   isTemporarySession: PropTypes.bool,
   onTypingDone: PropTypes.func,
+  previewUser: PropTypes.object,
 };

@@ -4,7 +4,6 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import KuokLogo from '../../assets/KuokLogo.png';
-// import robotImage from '../../assets/LoginPage.png';
 import { loginRequest } from '../../AuthConfig.js';
 import AccessPopup from '../../components/accessPopup/AccessPopup.jsx';
 import Toast from '../../components/toast/Toast.jsx';
@@ -214,9 +213,15 @@ const LoginScreen = () => {
         </div>
       )}
 
-      <div className="top-logo">
-        <img alt="Kuok Group Logo" className="loginscreenlogo" src={KuokLogo} />
-      </div>
+      {showPopup && (
+        <div className="top-logo">
+          <img
+            alt="Kuok Group Logo"
+            className="loginscreenlogo"
+            src={KuokLogo}
+          />
+        </div>
+      )}
 
       <AccessPopup
         buttonText="Logout"

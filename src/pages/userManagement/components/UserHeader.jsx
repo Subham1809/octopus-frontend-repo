@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Button, Form } from 'react-bootstrap';
 import { AiOutlineClose } from 'react-icons/ai';
 import { FaDownload, FaPlus } from 'react-icons/fa';
@@ -10,6 +10,7 @@ import ExportChatHistoryModal from './ExportChatHistoryModal.jsx';
 import UserFilters from './UserFilters.jsx'; // your filter modal
 import { ReactComponent as FilterIcon } from '../../../assets/filterIcon.svg';
 import { ReactComponent as SearchIcon } from '../../../assets/searchIcon.svg';
+import { getUser } from '../../../utils/auth.js';
 
 const UserHeader = ({
   searchQuery,
@@ -28,7 +29,14 @@ const UserHeader = ({
 
   // User Filter Modal state
   const [showUserFilters, setShowUserFilters] = useState(false);
+  const [userRole, setUserRole] = useState('user');
 
+  useEffect(() => {
+    const user = getUser();
+    if (user?.role) {
+      setUserRole(user.role.toLowerCase());
+    }
+  }, []);
   // Handle Add User submit
   const handleSubmit = () => {
     setShowAddUserModal(false);
@@ -159,6 +167,7 @@ const UserHeader = ({
         show={showAddUserModal}
         onClose={() => setShowAddUserModal(false)}
         onSubmit={handleSubmit}
+        userRole={userRole}
       />
 
       {/* Export Chat History Modal */}

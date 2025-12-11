@@ -1,5 +1,5 @@
 import PropTypes from 'prop-types';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Form, Table, OverlayTrigger, Tooltip } from 'react-bootstrap';
 
 import DeleteUserComp from './DeleteUserComp.jsx';
@@ -14,6 +14,7 @@ import {
   logUIError,
   logUIEvent,
 } from '../../../telemetry/index.js';
+import { getUser } from '../../../utils/auth.js';
 
 const formatRole = (role) => {
   if (!role) {
@@ -47,11 +48,18 @@ const UserTable = ({
     duration: 3000,
   });
 
+  const [userRole, setUserRole] = useState('user');
+
+  useEffect(() => {
+    const user = getUser();
+    if (user?.role) {
+      setUserRole(user);
+    }
+  }, []);
   const DISABLED_CLASS = 'disabled-icon';
   // Show toast notifications
   const showToast = (message, type = 'success') => {
     setToast({ show: true, message, type });
-    // setTimeout(() => setToast({ show: false, message: '', type: '' }), 3000);
   };
 
   // Handle user deletion
@@ -95,7 +103,7 @@ const UserTable = ({
       }
 
       showToast(`User "${userToDelete.name}" deleted successfully.`, 'success');
-      onUsersListChange && onUsersListChange();
+      onUsersListChange?.();
 
       // Log the response after successful deletion
       logUIEvent(
@@ -140,8 +148,9 @@ const UserTable = ({
             <tr className={idx % 2 === 0 ? 'alt-row' : ''} key={user.id}>
               <td>
                 <Form.Check
-                  checked={selectedUsers.includes(user.id)}
-                  onChange={() => toggleUserSelect(user.id)}
+                  checked={selectedUsers.includes(user.email)}
+                  type="checkbox"
+                  onChange={() => toggleUserSelect(user.email)}
                 />
               </td>
               <td className="d-flex align-items-center">
@@ -167,19 +176,21 @@ const UserTable = ({
                 </div>
               </td>
               <td className="action-icons">
-                <OverlayTrigger
-                  overlay={<Tooltip>Delete</Tooltip>}
-                  placement="top"
-                >
-                  <button
-                    aria-label="Delete user"
-                    className={disableActions ? DISABLED_CLASS : ''}
-                    disabled={disableActions}
-                    onClick={() => handleDeleteClick(user)}
+                {userRole.username !== user.email && (
+                  <OverlayTrigger
+                    overlay={<Tooltip>Delete</Tooltip>}
+                    placement="top"
                   >
-                    <DeleteIcon />
-                  </button>
-                </OverlayTrigger>
+                    <button
+                      aria-label="Delete user"
+                      className={disableActions ? DISABLED_CLASS : ''}
+                      disabled={disableActions}
+                      onClick={() => handleDeleteClick(user)}
+                    >
+                      <DeleteIcon />
+                    </button>
+                  </OverlayTrigger>
+                )}
                 <OverlayTrigger
                   overlay={<Tooltip>Edit</Tooltip>}
                   placement="top"
@@ -204,7 +215,14 @@ const UserTable = ({
                     aria-label="View user"
                     className={disableActions ? DISABLED_CLASS : ''}
                     disabled={disableActions}
-                    onClick={() => onViewUser(user.id)}
+                    onClick={() =>
+                      onViewUser({
+                        id: user.id,
+                        name: user.name,
+                        email: user.email,
+                        avatar: user.avatar || avatarPlaceholder,
+                      })
+                    }
                   >
                     <ViewIcon />
                   </button>
@@ -229,6 +247,7 @@ const UserTable = ({
         user={userToEdit}
         onClose={() => setShowEditUserModal(false)}
         onUsersListChange={onUsersListChange}
+        userRole={userRole.role}
       />
 
       {toast.show && (

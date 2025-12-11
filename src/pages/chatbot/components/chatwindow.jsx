@@ -19,7 +19,7 @@ import {
 import HistorySidebar from './HistorySidebar.jsx';
 import './chatwindow.css';
 
-export default function ChatWindow({ targetEmail }) {
+export default function ChatWindow({ previewUser }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [chatSessions, setChatSessions] = useState([]);
   const [temporarySession, setTemporarySession] = useState(null);
@@ -27,6 +27,7 @@ export default function ChatWindow({ targetEmail }) {
   const [chatStarted, setChatStarted] = useState(false);
   const [sessionLiveMessages, setSessionLiveMessages] = useState({});
   const [sessionFilters, setSessionFilters] = useState({});
+  const [chatResetKey, setChatResetKey] = useState(0);
 
   const [activeFilters, setActiveFilters] = useState(EMPTY_FILTERS);
   const [sessionLoading, setSessionLoading] = useState(false);
@@ -39,20 +40,38 @@ export default function ChatWindow({ targetEmail }) {
      PATCH 1: FULL FILTER RESET on "New Chat" with localStorage cleanup
   -------------------------------------------------------------------------------------------- */
   const startNewChat = useCallback(() => {
+    // Clear current session context
     setCurrentSessionId(null);
     setChatStarted(false);
     setTemporarySession(null);
+    setIsTemporary(false);
 
+    // Reset filters globally
     setActiveFilters(EMPTY_FILTERS);
-    // localStorage.removeItem('activeFilters');
 
+    // Remove temp session messages
     setSessionLiveMessages((p) => {
       const n = { ...p };
       delete n[TEMP_SESSION_ID];
       return n;
     });
 
+    // Optionally clear persisted session id
     localStorage.removeItem('currentSessionId');
+
+    // 🔑 Force ChatArea + FilterSection + InputBox to remount fresh
+    setChatResetKey((prev) => prev + 1);
+  }, []);
+
+  const resetChatUI = useCallback(() => {
+    setActiveFilters(EMPTY_FILTERS);
+    setCurrentSessionId(null);
+    setChatStarted(false);
+    setTemporarySession(null);
+    setIsTemporary(false);
+
+    // Trigger ChatArea remount
+    setChatResetKey((prev) => prev + 1);
   }, []);
 
   /* ---------------- persist and restore session id ---------------- */
@@ -80,7 +99,7 @@ export default function ChatWindow({ targetEmail }) {
 
   //  React when admin clicks "View User"
   useEffect(() => {
-    if (!targetEmail) {
+    if (!previewUser) {
       return;
     }
 
@@ -88,7 +107,7 @@ export default function ChatWindow({ targetEmail }) {
     setChatStarted(false);
 
     setActiveFilters(EMPTY_FILTERS);
-  }, [targetEmail]);
+  }, [previewUser]);
 
   const createSessionFromMessage = useCallback(
     (userMessage, userMsgObj, _b, isTemp = false) => {
@@ -189,12 +208,6 @@ export default function ChatWindow({ targetEmail }) {
           userMsgObj,
           botMsgObj,
           options
-        );
-        // eslint-disable-next-line no-console
-        console.log(
-          '%c[DL] RAW ACTIVITY:',
-          'color: #0af; font-weight: bold;',
-          botMsgObj
         );
 
         return { ...prev, [sessionId]: resolved };
@@ -403,19 +416,21 @@ export default function ChatWindow({ targetEmail }) {
         deleteSession={deleteSession}
         exitTemporaryMode={exitTemporaryModeHandler}
         isOpen={sidebarOpen}
-        isPreviewMode={Boolean(targetEmail)}
-        previewEmail={targetEmail}
+        isPreviewMode={!!previewUser}
+        previewEmail={previewUser?.id || null}
         setActiveFilters={setActiveFilters}
         setChatSessions={setChatSessions}
         setCurrentSessionId={loadBackendSession}
         setSessionLoading={setSessionLoading}
         startNewChat={startNewChat}
-        targetEmail={targetEmail}
+        previewUser={previewUser}
         toggleSidebar={toggleSidebar}
         switchingFromTemp={switchingFromTemp}
+        resetChatUI={resetChatUI}
       />
 
       <ChatArea
+        key={chatResetKey} // 🔑 force full remount on New Chat
         activeFilters={
           currentSessionId === TEMP_SESSION_ID
             ? activeFilters
@@ -426,9 +441,10 @@ export default function ChatWindow({ targetEmail }) {
         createSessionFromMessage={createSessionFromMessage}
         currentSession={currentSession}
         currentSessionId={currentSessionId}
-        disableInput={Boolean(targetEmail)}
+        disableInput={Boolean(previewUser)}
         handleTemporaryChatToggle={handleTemporaryChatToggle}
-        isPreviewMode={Boolean(targetEmail)}
+        isPreviewMode={Boolean(previewUser)}
+        previewUser={previewUser}
         isSessionLoading={sessionLoading}
         isTemporary={isTemporary}
         liveMessages={liveMessages}
@@ -443,5 +459,6 @@ export default function ChatWindow({ targetEmail }) {
 }
 
 ChatWindow.propTypes = {
-  targetEmail: PropTypes.string,
+  previewUser: PropTypes.object,
+  resetChatUI: PropTypes.func,
 };

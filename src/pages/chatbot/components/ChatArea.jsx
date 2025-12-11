@@ -23,6 +23,7 @@ import {
   areFiltersEqual,
   resolveBusinessUnitSiteId,
   extractLast5Pairs,
+  buildFilterSnapshot,
 } from './ChatArea.helpers.js';
 import ChatBox from './ChatBox.jsx';
 import FilterSection from './FilterSection.jsx';
@@ -36,7 +37,6 @@ import {
 } from '../../../../src/telemetry/index.js';
 import Toast from '../../../components/toast/Toast.jsx';
 
-/* re-export for existing imports from ChatArea.jsx */
 export { filterGuard } from '../chatbot.constants.js';
 
 export default function ChatArea({
@@ -53,10 +53,10 @@ export default function ChatArea({
   onTypingComplete,
   disableInput,
   isPreviewMode,
+  previewUser,
   isTemporary,
   setIsTemporary,
 }) {
-  // const [isTemporary, setIsTemporary] = useState(false);
   const [isBotStreaming, setIsBotStreaming] = useState(false);
   const [isBotLocked, setIsBotLocked] = useState(false);
 
@@ -72,7 +72,7 @@ export default function ChatArea({
 
   const messageWatermarks = useRef({});
   const user = JSON.parse(localStorage.getItem('user') || '{}');
-  const userEmail = user?.email || user?.username || '';
+  const userEmail = previewUser?.email || user?.email || user?.username || '';
 
   const tempSessionIdRef = useRef(null);
   const tempChatHistoryRef = useRef([]);
@@ -240,10 +240,22 @@ export default function ChatArea({
         `${correlationId} | ${email} | FE | temp doc upload | /api/tempDoc`
       );
 
-      const history = [
-        ...tempChatHistoryRef.current,
-        { user_type: 'User', message: safeText },
-      ];
+      const newUserEntry = { user_type: 'User', message: safeText };
+
+      const mappedFilters = { ...activeFilters };
+      if (mappedFilters.businessUnitId && user?.userBusinessUnits) {
+        mappedFilters.businessUnitId = resolveBusinessUnitSiteId(
+          mappedFilters.businessUnitId,
+          user.userBusinessUnits
+        );
+      }
+
+      const filterEntry = buildFilterSnapshot(mappedFilters);
+
+      const history = [...tempChatHistoryRef.current, newUserEntry];
+      if (filterEntry) {
+        history.push(filterEntry);
+      }
 
       let fileBase64 = null;
       let filetype = null;
@@ -297,7 +309,8 @@ export default function ChatArea({
       tempChatHistoryRef.current = [
         ...history,
         { user_type: 'BOT', message: botText },
-      ].slice(-5);
+        buildFilterSnapshot(activeFilters, user?.userBusinessUnits),
+      ].slice(-15); // last 5 triplets
     } catch (error) {
       logUIError(
         `${correlationId} | ${email} | FE | temp doc upload error | /api/tempDoc | Error: ${error.message}`
@@ -344,21 +357,54 @@ export default function ChatArea({
 
   const handleTemporaryMessage = async (safeText, input) => {
     const sessionId = 'TEMP';
-    const userMsg = buildUserMessage(safeText, input);
+    // TEMP FIX: Do NOT attach file to user message after upload
+    let userMsg = buildUserMessage(safeText, input);
 
-    createSessionFromMessage(safeText, userMsg, null, true);
+    // If it's a temp chat and file was already uploaded once, remove file from the UI message
+    if (tempSessionIdRef.current) {
+      userMsg = { ...userMsg, file: null };
+    }
+
+    const isFileOnlyUpload = !safeText?.trim() && input?.file;
+
+    if (!isFileOnlyUpload) {
+      createSessionFromMessage(safeText, userMsg, null, true);
+    }
     setChatStarted(true);
     setIsBotStreaming(true);
     setIsBotLocked(true);
+    {
+      const corr = generateCorrelationId();
+      logUIEvent(`${corr} | ${userEmail} | FE | Temp send message | inputbox`);
+    }
     await sendTempDocRequest(safeText, input, sessionId);
   };
 
   const handleNormalMessage = (safeText, input) => {
-    const userMsg = buildUserMessage(safeText, input);
+    /* ---------------------------------------------------
+     1) Normalize filters BEFORE building user message
+     → Replace BU ID with correct siteId,
+       and freeze this snapshot for this turn
+  --------------------------------------------------- */
+    const mappedFilters = { ...activeFilters };
 
+    mappedFilters.businessUnitId = resolveBusinessUnitSiteId(
+      mappedFilters.businessUnitId,
+      user?.userBusinessUnits || []
+    );
+
+    // Freeze filters into this user message (per-turn snapshot)
+    const userMsg = {
+      ...buildUserMessage(safeText, input),
+      filters: { ...mappedFilters },
+    };
+
+    /* ---------------------------------------------------
+     2) Append user message to session
+  --------------------------------------------------- */
     let sessionId = currentSessionId;
-    if (currentSessionId) {
-      addMessageToSession(currentSessionId, userMsg, null);
+    if (sessionId) {
+      addMessageToSession(sessionId, userMsg, null);
     } else {
       sessionId = createSessionFromMessage(safeText, userMsg, null, false);
     }
@@ -369,18 +415,21 @@ export default function ChatArea({
     setIsBotLocked(true);
 
     try {
-      const mappedFilters = { ...activeFilters };
-
-      if (mappedFilters.businessUnitId && user?.userBusinessUnits) {
-        mappedFilters.businessUnitId = resolveBusinessUnitSiteId(
-          mappedFilters.businessUnitId,
-          user.userBusinessUnits
-        );
+      /* ---------------------------------------------------
+       3) Update active filters in UI if changed
+    --------------------------------------------------- */
+      if (!areFiltersEqual(activeFilters, mappedFilters)) {
+        setActiveFilters(mappedFilters);
       }
 
-      // NEW: build last 5 context pairs BEFORE sending to backend
-      const historyPairs = extractLast5Pairs(liveMessages);
+      /* ---------------------------------------------------
+       4) Build last-5 history USING per-message filters
+    --------------------------------------------------- */
+      const historyPairs = extractLast5Pairs(liveMessages, mappedFilters, user);
 
+      /* ---------------------------------------------------
+       5) Build payload (BU already siteId here)
+    --------------------------------------------------- */
       const payload = buildPayload(
         safeText,
         input,
@@ -388,12 +437,12 @@ export default function ChatArea({
         userEmail,
         mappedFilters,
         user,
-        historyPairs // SEND TO PAYLOAD
+        historyPairs
       );
 
       const correlationId2 = generateCorrelationId();
 
-      // Single in-flight latency tracker
+      // Track latency
       window.__chatLatency = {
         corr: correlationId2,
         sentAt: Date.now(),
@@ -410,10 +459,17 @@ export default function ChatArea({
         );
       }
 
-      if (!areFiltersEqual(activeFilters, mappedFilters)) {
-        setActiveFilters(mappedFilters);
+      // Log non-temp send event
+      {
+        const corr = generateCorrelationId();
+        logUIEvent(
+          `${corr} | ${userEmail} | FE | Non-Temp send message | inputbox`
+        );
       }
 
+      /* ---------------------------------------------------
+       6) Send to DirectLine
+    --------------------------------------------------- */
       directLineRef.current
         .postActivity({
           from: { id: dlSessionId, name: 'user' },
@@ -429,8 +485,8 @@ export default function ChatArea({
           },
         })
         .subscribe({});
-    } catch {
-      // ignore
+    } catch (error) {
+      console.error('Error sending normal message:', error);
     }
   };
 
@@ -478,6 +534,7 @@ export default function ChatArea({
       <FilterSection
         activeFilters={activeFilters}
         isPreviewMode={isPreviewMode}
+        previewUser={previewUser}
         isTemporary={isTemporary}
         onFiltersChange={(next) => {
           const safeNext = next || {};
@@ -555,6 +612,7 @@ export default function ChatArea({
                   isBotTyping={isBotStreaming}
                   liveMessages={Array.isArray(liveMessages) ? liveMessages : []}
                   onTypingDone={handleTypingDone}
+                  previewUser={previewUser}
                 />
                 <div className="input-wrapper">
                   <InputBox
@@ -580,6 +638,7 @@ export default function ChatArea({
                   isTemporarySession={false}
                   liveMessages={Array.isArray(liveMessages) ? liveMessages : []}
                   onTypingDone={handleTypingDone}
+                  previewUser={previewUser}
                 />
                 <div className="input-wrapper">
                   <InputBox
@@ -642,6 +701,7 @@ ChatArea.propTypes = {
   chatStarted: PropTypes.bool,
   onTypingComplete: PropTypes.func,
   disableInput: PropTypes.bool,
+  previewUser: PropTypes.object,
   isPreviewMode: PropTypes.bool,
   isTemporary: PropTypes.bool,
   setIsTemporary: PropTypes.func,

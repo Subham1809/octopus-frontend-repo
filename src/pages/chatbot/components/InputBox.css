@@ -1,6 +1,5 @@
 /* Parent container */
 .chatWindow_inputBoxMainContainer {
-  /* position: sticky; */
   bottom: 0;
   left: 0;
   right: 0;
@@ -134,7 +133,6 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  /* color: #666; */
   color: red;
 }
 
@@ -165,7 +163,6 @@
   padding: 6px 44px; /* space for icons */
   background-color: white;
   width: 100%;
-  /* max-width: 800px; */
   margin: 0 auto;
   box-shadow: 0 0 3px rgba(0, 0, 0, 0.05);
   transition: border-radius 160ms ease;
@@ -272,7 +269,6 @@
 /* For larger screens (desktops) */
 @media screen and (min-width: 1440px) {
   .chatWindow_inputBoxMainContainer {
-    /* margin-top: 13rem !important; */
     padding-top: 0rem;
   }
 }

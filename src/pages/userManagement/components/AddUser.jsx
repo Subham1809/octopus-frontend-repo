@@ -15,7 +15,7 @@ import {
 
 const ERROR_MISSING_CREDS = 'Missing token or API base URL';
 
-const AddUser = ({ show, onClose, onSubmit }) => {
+const AddUser = ({ show, onClose, onSubmit, userRole }) => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -257,7 +257,7 @@ const AddUser = ({ show, onClose, onSubmit }) => {
 
   const handleSaveUser = async (e) => {
     // Mandatory: At least one path required
-    if (assignedPaths.length === 0) {
+    if (!isSuperAdmin && assignedPaths.length === 0) {
       showToast('Please add at least one path before submitting.', 'error');
       return;
     }
@@ -519,7 +519,9 @@ const AddUser = ({ show, onClose, onSubmit }) => {
                     onChange={handleChange}
                   >
                     <option value="">Select</option>
-                    <option value="super_admin">Super Admin</option>
+                    {userRole === 'super_admin' && (
+                      <option value="super_admin">Super Admin</option>
+                    )}
                     <option value="business_admin">Business Admin</option>
                     <option value="user">User</option>
                   </Form.Select>
@@ -527,140 +529,138 @@ const AddUser = ({ show, onClose, onSubmit }) => {
               </Col>
             </Row>
 
-            <>
-              <div className="assign-box">
-                <h6 className="section-title">Assign</h6>
-                <p className="total-count">BU/Fleet/Vessel/Document type</p>
-                <Row className="mb-3 g-3 filter-drop-sect">
-                  <Col md={3}>
-                    <Form.Group>
-                      <Form.Label className="field-label">
-                        Business Unit
-                      </Form.Label>
-                      <Form.Select
-                        className="kuok-select"
-                        id="businessUnit"
-                        value={formData.businessUnit}
-                        onChange={handleChange}
-                        disabled={isSuperAdmin}
-                      >
-                        <option value="">Select</option>
-                        {Object.keys(businessUnits).map((bu) => (
-                          <option key={bu} value={bu}>
-                            {bu}
-                          </option>
-                        ))}
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-
-                  <Col md={3}>
-                    <Form.Group>
-                      <Form.Label className="field-label">Fleet</Form.Label>
-                      <Form.Select
-                        className="kuok-select"
-                        disabled={
-                          isSuperAdmin ||
-                          !formData.businessUnit ||
-                          isLoadingFolders
-                        }
-                        id="fleet"
-                        value={formData.fleet}
-                        onChange={handleChange}
-                      >
-                        <option value="">Select</option>
-                        {availableFleets.map((fleet) => (
-                          <option key={fleet} value={fleet}>
-                            {fleet}
-                          </option>
-                        ))}
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-
-                  <Col md={3}>
-                    <Form.Group>
-                      <Form.Label className="field-label">Vessel</Form.Label>
-                      <Form.Select
-                        className="kuok-select"
-                        disabled={isSuperAdmin || !formData.fleet}
-                        id="vessel"
-                        value={formData.vessel}
-                        onChange={handleChange}
-                      >
-                        <option value="">Select</option>
-                        {availableVessels.map((v) => (
-                          <option key={v} value={v}>
-                            {v}
-                          </option>
-                        ))}
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-
-                  <Col md={3}>
-                    <Form.Group>
-                      <Form.Label className="field-label">
-                        Document Type
-                      </Form.Label>
-                      <Form.Select
-                        className="kuok-select"
-                        disabled={isSuperAdmin || !formData.vessel}
-                        id="docType"
-                        value={formData.docType}
-                        onChange={handleChange}
-                      >
-                        <option value="">Select</option>
-                        {availableDocTypes.map((d) => (
-                          <option key={d} value={d}>
-                            {d}
-                          </option>
-                        ))}
-                      </Form.Select>
-                    </Form.Group>
-                  </Col>
-
-                  <Col className="d-flex align-items-end" md={1}>
-                    <Button
-                      aria-label="Add assignment"
-                      className="add-btn w-100"
-                      disabled={isSuperAdmin || !formData.businessUnit}
-                      type="button"
-                      onClick={handleAddPath}
+            <div className="assign-box">
+              <h6 className="section-title">Assign</h6>
+              <p className="total-count">BU/Fleet/Vessel/Document type</p>
+              <Row className="mb-3 g-3 filter-drop-sect">
+                <Col md={3}>
+                  <Form.Group>
+                    <Form.Label className="field-label">
+                      Business Unit
+                    </Form.Label>
+                    <Form.Select
+                      className="kuok-select"
+                      id="businessUnit"
+                      value={formData.businessUnit}
+                      onChange={handleChange}
+                      disabled={isSuperAdmin}
                     >
-                      +
-                    </Button>
-                  </Col>
-                </Row>
+                      <option value="">Select</option>
+                      {Object.keys(businessUnits).map((bu) => (
+                        <option key={bu} value={bu}>
+                          {bu}
+                        </option>
+                      ))}
+                    </Form.Select>
+                  </Form.Group>
+                </Col>
 
-                {assignedPaths.length > 0 && (
-                  <div className="mb-2">
-                    <h6 className="section-title">Assigned Paths</h6>
-                    <p className="total-count">Total: {assignedPaths.length}</p>
+                <Col md={3}>
+                  <Form.Group>
+                    <Form.Label className="field-label">Fleet</Form.Label>
+                    <Form.Select
+                      className="kuok-select"
+                      disabled={
+                        isSuperAdmin ||
+                        !formData.businessUnit ||
+                        isLoadingFolders
+                      }
+                      id="fleet"
+                      value={formData.fleet}
+                      onChange={handleChange}
+                    >
+                      <option value="">Select</option>
+                      {availableFleets.map((fleet) => (
+                        <option key={fleet} value={fleet}>
+                          {fleet}
+                        </option>
+                      ))}
+                    </Form.Select>
+                  </Form.Group>
+                </Col>
 
-                    <div className="assigned-paths-scroll">
-                      <ul className="assigned-paths-list">
-                        {assignedPaths.map((path, index) => (
-                          <li className="assigned-path-item" key={path.id}>
-                            <span className="path-text">
-                              {index + 1}. {path.label}
-                            </span>
-                            <button
-                              aria-label="Remove assignment"
-                              className="path-remove"
-                              type="button"
-                              onClick={() => handleRemovePath(path.id)}
-                            >
-                              <MdDelete size={20} />
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                <Col md={3}>
+                  <Form.Group>
+                    <Form.Label className="field-label">Vessel</Form.Label>
+                    <Form.Select
+                      className="kuok-select"
+                      disabled={isSuperAdmin || !formData.fleet}
+                      id="vessel"
+                      value={formData.vessel}
+                      onChange={handleChange}
+                    >
+                      <option value="">Select</option>
+                      {availableVessels.map((v) => (
+                        <option key={v} value={v}>
+                          {v}
+                        </option>
+                      ))}
+                    </Form.Select>
+                  </Form.Group>
+                </Col>
+
+                <Col md={3}>
+                  <Form.Group>
+                    <Form.Label className="field-label">
+                      Document Type
+                    </Form.Label>
+                    <Form.Select
+                      className="kuok-select"
+                      disabled={isSuperAdmin || !formData.vessel}
+                      id="docType"
+                      value={formData.docType}
+                      onChange={handleChange}
+                    >
+                      <option value="">Select</option>
+                      {availableDocTypes.map((d) => (
+                        <option key={d} value={d}>
+                          {d}
+                        </option>
+                      ))}
+                    </Form.Select>
+                  </Form.Group>
+                </Col>
+
+                <Col className="d-flex align-items-end" md={1}>
+                  <Button
+                    aria-label="Add assignment"
+                    className="add-btn w-100"
+                    disabled={isSuperAdmin || !formData.businessUnit}
+                    type="button"
+                    onClick={handleAddPath}
+                  >
+                    +
+                  </Button>
+                </Col>
+              </Row>
+
+              {assignedPaths.length > 0 && (
+                <div className="mb-2">
+                  <h6 className="section-title">Assigned Paths</h6>
+                  <p className="total-count">Total: {assignedPaths.length}</p>
+
+                  <div className="assigned-paths-scroll">
+                    <ul className="assigned-paths-list">
+                      {assignedPaths.map((path, index) => (
+                        <li className="assigned-path-item" key={path.id}>
+                          <span className="path-text">
+                            {index + 1}. {path.label}
+                          </span>
+                          <button
+                            aria-label="Remove assignment"
+                            className="path-remove"
+                            type="button"
+                            onClick={() => handleRemovePath(path.id)}
+                          >
+                            <MdDelete size={20} />
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                )}
-              </div>
-            </>
+                </div>
+              )}
+            </div>
           </Modal.Body>
 
           <Modal.Footer className="kuok-modal-footer">
@@ -708,6 +708,7 @@ AddUser.propTypes = {
   show: PropTypes.bool.isRequired,
   onClose: PropTypes.func.isRequired,
   onSubmit: PropTypes.func,
+  userRole: PropTypes.string,
 };
 
 export default AddUser;
