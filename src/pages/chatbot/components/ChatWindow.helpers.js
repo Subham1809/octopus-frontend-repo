@@ -72,7 +72,6 @@ function rnm_mergeImages(next, botMsgObj) {
 }
 
 /* ---------------- 3) Merge with existing bot bubble ----------- */
-/* ---------------- 3) Merge with existing bot bubble ----------- */
 function rnm_mergeBubble(existing, botMsgObj) {
   //  Keep the same object reference
   const next = existing;
@@ -82,10 +81,19 @@ function rnm_mergeBubble(existing, botMsgObj) {
     return next;
   }
 
-  // Only set a **stable** finalActivityId ONCE (used by getBubbleId → feedback)
-  if (!next.finalActivityId) {
+  /**
+   * Always treat the *latest* DirectLine activity.id as the final one
+   * (text chunk first, image-only chunk later, etc.)
+   *
+   * This does NOT affect React keys any more (we'll fix keys in ChatBox),
+   * but it *does* give feedback the correct final ID like "...|0000010".
+   */
+  if (botMsgObj.id) {
+    next.finalActivityId = botMsgObj.id;
+  } else if (!next.finalActivityId) {
+    // fallback for very old data / history
     next.finalActivityId =
-      botMsgObj.message_id || // from channelData.message_id mapped onto botMsgObj
+      botMsgObj.message_id ||
       botMsgObj.finalActivityId ||
       botMsgObj.activityId ||
       next.activityId ||
@@ -401,16 +409,33 @@ function mapRecordToMessages(m) {
   }
 
   if (botText) {
+    const messageId = m?.MESSAGE_ID || crypto.randomUUID();
+
     out.push({
-      id: `${m?.MESSAGE_ID || crypto.randomUUID()}__bot`,
+      id: `${messageId}__bot`,
       type: 'bot',
+
+      // ABSOLUTELY REQUIRED for feedback hydration
+      finalActivityId: messageId,
+      activityId: messageId,
+      trueActivityId: messageId,
+      correlationId: messageId,
+
       text: botText,
       images,
       sources,
       followups,
       time,
       _when: when,
+
+      // feedback from backend
       thumbFeedback: m?.THUMB_FEEDBACK || null,
+
+      // marks this as history (buttons enabled)
+      loadedFromHistory: true,
+
+      loading: false,
+      animateTyping: false,
     });
   }
 

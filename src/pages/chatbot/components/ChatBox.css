@@ -204,6 +204,12 @@
   }
 }
 
+.feedback-icon.disabled {
+  opacity: 0.3;
+  pointer-events: none;
+  cursor: not-allowed;
+}
+
 /* ===================== Empty / Error States ===================== */
 .chat-empty,
 .chat-error {
