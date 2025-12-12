@@ -167,7 +167,7 @@ UserMessage.propTypes = {
 };
 
 // ---------------- FeedbackBar ----------------
-function FeedbackBar({ messageId, state, onFeedback, show }) {
+function FeedbackBar({ messageId, state, onFeedback, show, disabled }) {
   if (!show) {
     return null;
   }
@@ -179,33 +179,33 @@ function FeedbackBar({ messageId, state, onFeedback, show }) {
     <div className="feedback-icons">
       {isLiked ? (
         <AiFillLike
-          key={`like-${messageId}-${state[messageId]}`} // ← forces re-mount
-          className="feedback-icon like filled animate-pop"
+          key={`like-${messageId}-${state[messageId]}`}
+          className={`feedback-icon like filled animate-pop ${disabled ? 'disabled' : ''}`}
           size={20}
-          onClick={() => onFeedback(messageId, 'like')}
+          onClick={() => !disabled && onFeedback(messageId, 'like')}
         />
       ) : (
         <AiOutlineLike
           key={`like-outline-${messageId}`}
-          className="feedback-icon like"
+          className={`feedback-icon like ${disabled ? 'disabled' : ''}`}
           size={20}
-          onClick={() => onFeedback(messageId, 'like')}
+          onClick={() => !disabled && onFeedback(messageId, 'like')}
         />
       )}
 
       {isDisliked ? (
         <AiFillDislike
           key={`dislike-${messageId}-${state[messageId]}`}
-          className="feedback-icon dislike filled animate-pop"
+          className={`feedback-icon dislike filled animate-pop ${disabled ? 'disabled' : ''}`}
           size={20}
-          onClick={() => onFeedback(messageId, 'dislike')}
+          onClick={() => !disabled && onFeedback(messageId, 'dislike')}
         />
       ) : (
         <AiOutlineDislike
           key={`dislike-outline-${messageId}`}
-          className="feedback-icon dislike"
+          className={`feedback-icon dislike ${disabled ? 'disabled' : ''}`}
           size={20}
-          onClick={() => onFeedback(messageId, 'dislike')}
+          onClick={() => !disabled && onFeedback(messageId, 'dislike')}
         />
       )}
     </div>
@@ -217,10 +217,11 @@ FeedbackBar.propTypes = {
   state: PropTypes.object.isRequired,
   onFeedback: PropTypes.func.isRequired,
   show: PropTypes.bool.isRequired,
+  disabled: PropTypes.bool,
 };
 
 // ---------------- BotMessage ----------------
-function BotMessage({ msg, feedback, onFeedback }) {
+function BotMessage({ msg, feedback, onFeedback, isMessageComplete }) {
   const showTyping = msg.loading && msg.animateTyping;
   const [showExtras, setShowExtras] = useState(false);
 
@@ -232,9 +233,12 @@ function BotMessage({ msg, feedback, onFeedback }) {
 
   //   PATCH — feedback must use latest ID always
   const feedbackTargetId = useMemo(() => {
-    const raw = getBubbleId(msg);
+    const raw = getBubbleId(msg); // uses finalActivityId / trueActivityId / activityId / id
     return sanitizeMessageId(raw);
   }, [msg]);
+
+  // use correlationId as the stable "completion" key
+  const completionKey = msg.correlationId || feedbackTargetId;
 
   return (
     <div className="message-row bot">
@@ -340,6 +344,13 @@ function BotMessage({ msg, feedback, onFeedback }) {
                   <FeedbackBar
                     messageId={feedbackTargetId}
                     show={!msg.loading}
+                    disabled={
+                      msg.isAdminView
+                        ? true
+                        : msg.loadedFromHistory
+                          ? false
+                          : !isMessageComplete[completionKey]
+                    }
                     state={feedback}
                     onFeedback={onFeedback}
                   />
@@ -361,6 +372,7 @@ BotMessage.propTypes = {
   msg: PropTypes.object.isRequired,
   feedback: PropTypes.object.isRequired,
   onFeedback: PropTypes.func.isRequired,
+  isMessageComplete: PropTypes.object.isRequired,
 };
 
 function buildPdfUrl(s) {
@@ -404,6 +416,7 @@ export default function ChatBox({
   const [selectedMsgId, setSelectedMsgId] = useState(null);
   const containerRef = useRef(null);
   const [showThinking, setShowThinking] = useState(false);
+  const [isMessageComplete, setIsMessageComplete] = useState({});
 
   //   PATCH — hydrate feedback with getBubbleId
   useEffect(() => {
@@ -578,8 +591,12 @@ export default function ChatBox({
     <>
       <div className="chat-box" ref={containerRef}>
         {liveMessages.map((msg) => {
-          //   PATCH — use correct ID as React key
-          const key = `${getBubbleId(msg)}-${feedback[getBubbleId(msg)] || 'none'}`;
+          const key =
+            msg.correlationId ||
+            msg.trueActivityId ||
+            msg.activityId ||
+            msg.id ||
+            getBubbleId(msg);
 
           if (msg.type === 'user') {
             return (
@@ -589,13 +606,26 @@ export default function ChatBox({
 
           return (
             <BotMessage
-              feedback={feedback}
               key={key}
               msg={{
                 ...msg,
                 isTemporarySession,
-                onTypingDone, //   inject callback
+                onTypingDone: () => {
+                  const completionKey = msg.correlationId || getBubbleId(msg);
+                  if (completionKey) {
+                    setIsMessageComplete((prev) => ({
+                      ...prev,
+                      [completionKey]: true,
+                    }));
+                  }
+
+                  if (typeof onTypingDone === 'function') {
+                    onTypingDone();
+                  }
+                },
               }}
+              isMessageComplete={isMessageComplete}
+              feedback={feedback}
               onFeedback={handleFeedback}
             />
           );
