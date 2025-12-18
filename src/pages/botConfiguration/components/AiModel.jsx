@@ -11,7 +11,7 @@ const AiModel = ({ config, loading, saving, onSave, userRole }) => {
   const [tempModel, setTempModel] = useState(selectedModel);
 
   useEffect(() => {
-    if (config && config.AiModel) {
+    if (config?.AiModel) {
       setSelectedModel(config.AiModel);
       setTempModel(config.AiModel);
     }

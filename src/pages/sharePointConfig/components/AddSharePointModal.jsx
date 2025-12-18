@@ -11,6 +11,7 @@ import {
 } from '../../../telemetry';
 
 const AddSharePointModal = ({ show, onClose, onSubmit }) => {
+  const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState({
@@ -23,11 +24,12 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
     setToast({ show: true, message, type });
   };
   const handleSubmit = async () => {
-    if (!url.trim()) {
+    if (!name.trim() || !url.trim()) {
       return;
     }
 
     const payload = {
+      name: name.trim(),
       url: url.trim(),
     };
 
@@ -80,6 +82,7 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
       }
 
       // Reset fields and close modal
+      setName('');
       setUrl('');
       onClose();
     } catch (error) {
@@ -95,6 +98,7 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
   };
 
   const handleClose = () => {
+    setName('');
     setUrl('');
     if (typeof onClose === 'function') {
       onClose();
@@ -110,6 +114,16 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
 
         <Modal.Body>
           <Form>
+            <Form.Group className="mb-3">
+              <Form.Label>Site Name (Business Unit)</Form.Label>
+              <Form.Control
+                className="kuok-input"
+                placeholder="Enter library name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </Form.Group>
             <Form.Group className="mb-3">
               <Form.Label>SharePoint URL</Form.Label>
               <Form.Control
@@ -134,7 +148,7 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
 
           <Button
             className="btn-primary-cta"
-            disabled={!url.trim() || loading}
+            disabled={!name.trim() || !url.trim() || loading}
             onClick={handleSubmit}
           >
             {loading ? 'Submitting...' : 'Submit'}

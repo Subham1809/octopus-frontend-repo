@@ -3,20 +3,23 @@ import React, { useState, useEffect } from 'react';
 import { Modal, Button, Form } from 'react-bootstrap';
 
 const EditSharePointModal = ({ show, onClose, onSubmit, selectedLibrary }) => {
+  const [name, setName] = useState('');
   const [url, setUrl] = useState('');
 
   useEffect(() => {
     if (selectedLibrary) {
+      setName(selectedLibrary.name);
       setUrl(selectedLibrary.url);
     }
   }, [selectedLibrary]);
 
   const handleSubmit = () => {
-    if (!url.trim()) {
+    if (!name.trim() || !url.trim()) {
       return;
     }
 
     onSubmit(selectedLibrary.id, {
+      name: name.trim(),
       url: url.trim(),
     });
   };
@@ -33,6 +36,15 @@ const EditSharePointModal = ({ show, onClose, onSubmit, selectedLibrary }) => {
 
       <Modal.Body>
         <Form>
+          <Form.Group className="mb-3">
+            <Form.Label>Site Name (Business Unit)</Form.Label>
+            <Form.Control
+              className="kuok-input"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </Form.Group>
           <Form.Group className="mb-3">
             <Form.Label>SharePoint URL</Form.Label>
             <Form.Control
@@ -55,7 +67,7 @@ const EditSharePointModal = ({ show, onClose, onSubmit, selectedLibrary }) => {
 
         <Button
           className="btn-primary-cta"
-          disabled={!url.trim()}
+          disabled={!name.trim() || !url.trim()}
           onClick={handleSubmit}
         >
           Update
