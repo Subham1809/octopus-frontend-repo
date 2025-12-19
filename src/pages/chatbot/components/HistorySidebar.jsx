@@ -126,6 +126,7 @@ function HS_NewChatBlock({
   exitTemporaryMode,
   setActiveFilters,
   startNewChat,
+  currentSessionId,
 }) {
   return (
     <div className="historySidebar_NewChatContainer">
@@ -140,14 +141,20 @@ function HS_NewChatBlock({
             return;
           }
 
-          // ⭐ FORCE FILTER RESET FIRST (guaranteed execution)
+          // ✅ GUARD: already in New Chat → do nothing
+          if (!currentSessionId) {
+            return;
+          }
+
+          // ⭐ FORCE FILTER RESET FIRST
           setActiveFilters({ ...EMPTY_FILTERS });
 
-          // Now run exitTemporaryMode
+          // Exit temp mode if needed
           if (exitTemporaryMode) {
             exitTemporaryMode();
           }
 
+          // Start fresh chat
           startNewChat();
         }}
       >
@@ -163,6 +170,7 @@ HS_NewChatBlock.propTypes = {
   exitTemporaryMode: PropTypes.func,
   setActiveFilters: PropTypes.func.isRequired,
   startNewChat: PropTypes.func.isRequired,
+  currentSessionId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
 };
 
 function HS_SearchBlock({ searchTerm, setSearchTerm }) {
@@ -417,6 +425,7 @@ export default function HistorySidebar(props) {
             isPreviewMode={isPreviewMode}
             setActiveFilters={setActiveFilters}
             startNewChat={startNewChat}
+            currentSessionId={currentSessionId}
           />
 
           <HS_SearchBlock

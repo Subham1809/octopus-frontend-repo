@@ -8,20 +8,23 @@
   box-sizing: border-box;
   z-index: 10;
   display: flex; /* keep flex layout */
-  align-items: stretch; /* changed so left toggle and input box match heights */
+  align-items: flex-end; /* changed so left toggle and input box match heights */
   padding-top: 0rem !important;
 }
 
-/* NEW: Left toggle section - fixed width to prevent input shift */
+/* Left toggle: fixed HEIGHT (matches initial oval), fixed WIDTH to avoid horizontal shift. */
 .chatWindow_leftToggleSection {
+  height: 48px; /* initial oval approximate height — tweak ±1-2px if needed */
+  flex: 0 0 72px; /* fixed width (prevents input resizing when label text changes) */
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  justify-content: space-between; /* label top, switch bottom */
+  justify-content: space-between; /* label top, switch bottom within the fixed height */
   align-items: center;
-  flex: 0 0 72px; /* fixed width — prevents horizontal shifting when text changes */
-  box-sizing: border-box;
-  padding-top: 6px; /* matches input box vertical padding */
-  padding-bottom: 6px; /* matches input box vertical padding */
+  padding-top: 6px;
+  padding-bottom: 6px;
+  align-self: flex-end; /* keep it pinned to the bottom of the sticky container */
+  overflow: visible;
   margin-right: 8px;
 }
 
@@ -274,24 +277,6 @@
 }
 
 /* Keep whole container bottom-aligned so items don't stretch upward */
-.chatWindow_inputBoxMainContainer {
-  align-items: flex-end !important;
-}
-
-/* Left toggle: fixed HEIGHT (matches initial oval), fixed WIDTH to avoid horizontal shift. */
-.chatWindow_leftToggleSection {
-  height: 48px; /* initial oval approximate height — tweak ±1-2px if needed */
-  flex: 0 0 72px; /* fixed width (prevents input resizing when label text changes) */
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between; /* label top, switch bottom within the fixed height */
-  align-items: center;
-  padding-top: 6px;
-  padding-bottom: 6px;
-  align-self: flex-end; /* keep it pinned to the bottom of the sticky container */
-  overflow: visible;
-}
 
 /* Keep the label single-line and stable */
 .chatWindow_leftToggleSection .chatWindow_toggleLabel {
@@ -320,13 +305,13 @@
   pointer-events: none !important;
   cursor: not-allowed !important;
   background-color: #e6e6e6 !important;
-  color: #999 !important;
+  color: #4a4a4a !important;
 }
 
 /* Disabled send button styling */
 .chatWindow_UserInputSendQueryButton:disabled {
   background-color: #ccc !important;
-  color: #888 !important;
+  color: #4a4a4a !important;
   cursor: not-allowed !important;
 }
 
@@ -339,7 +324,7 @@
 /* Disabled textarea style */
 .chatWindow_UserInputBox:disabled {
   background-color: #f0f0f0 !important;
-  color: #888 !important;
+  color: #4a4a4a !important;
   cursor: not-allowed !important;
 }
 

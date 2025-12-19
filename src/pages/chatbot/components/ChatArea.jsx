@@ -60,8 +60,7 @@ export default function ChatArea({
   const [isBotStreaming, setIsBotStreaming] = useState(false);
   const [isBotLocked, setIsBotLocked] = useState(false);
 
-  // eslint-disable-next-line no-unused-vars
-  const [directLineToken, setDirectLineToken] = useState(null);
+  const directLineTokenRef = useRef(null);
 
   const [resetInputKey, setResetInputKey] = useState(0);
 
@@ -181,7 +180,9 @@ export default function ChatArea({
         const { directLine, subscription } = await createDirectLine(
           handleBotActivity,
           dlSessionId,
-          setDirectLineToken
+          (token) => {
+            directLineTokenRef.current = token;
+          }
         );
 
         if (active) {

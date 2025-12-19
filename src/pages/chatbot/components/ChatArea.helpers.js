@@ -646,7 +646,7 @@ export const resolveBusinessUnitSiteId = (businessUnitId, units = []) => {
   return businessUnitId;
 };
 
-export function extractLast5Pairs(liveMessages = [], activeFilters, user) {
+export function extractLast5Pairs(activeFilters, user, liveMessages = []) {
   const history = [];
 
   for (let i = 0; i < liveMessages.length; i++) {
@@ -675,8 +675,7 @@ export function extractLast5Pairs(liveMessages = [], activeFilters, user) {
     // 3) Filters for THIS pair:
     // Prefer filters saved on that bot/user message,
     // fallback to current activeFilters only if none exist.
-    const msgFilters =
-      (botMsg && botMsg.filters) || msg.filters || activeFilters || null;
+    const msgFilters = botMsg?.filters || msg.filters || activeFilters || null;
 
     const filterEntry = buildFilterSnapshot(msgFilters, user);
 

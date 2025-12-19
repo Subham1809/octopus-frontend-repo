@@ -32,8 +32,8 @@ function fileToBase64(file) {
       resolve(reader.result);
     });
 
-    reader.addEventListener('error', (error) => {
-      reject(error);
+    reader.addEventListener('error', () => {
+      reject(new Error('Failed to read file as Base64'));
     });
 
     reader.readAsDataURL(file);
