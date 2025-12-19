@@ -220,9 +220,26 @@ FeedbackBar.propTypes = {
   disabled: PropTypes.bool,
 };
 
+function getSourceLabel(s) {
+  const base = s.file_name || s.name || s.title || s.url;
+  const pages = s.page_number;
+
+  if (!Array.isArray(pages) || pages.length === 0) {
+    return base;
+  }
+
+  const sorted = [...pages].sort((a, b) => a - b);
+
+  if (sorted.length === 1) {
+    return `${base} (Page ${sorted[0]})`;
+  }
+
+  return `${base} (Page ${sorted[0]}–${sorted.at(-1)})`;
+}
+
 // ---------------- BotMessage ----------------
 function BotMessage({ msg, feedback, onFeedback, isMessageComplete }) {
-  const showTyping = msg.loading && msg.animateTyping;
+  const showTyping = Boolean(msg.loading && msg.animateTyping);
   const [showExtras, setShowExtras] = useState(false);
 
   useEffect(() => {
@@ -231,14 +248,25 @@ function BotMessage({ msg, feedback, onFeedback, isMessageComplete }) {
     }
   }, [msg.loadedFromHistory]);
 
-  //   PATCH — feedback must use latest ID always
+  // PATCH — feedback must use latest ID always
   const feedbackTargetId = useMemo(() => {
-    const raw = getBubbleId(msg); // uses finalActivityId / trueActivityId / activityId / id
+    const raw = getBubbleId(msg);
     return sanitizeMessageId(raw);
   }, [msg]);
 
   // use correlationId as the stable "completion" key
   const completionKey = msg.correlationId || feedbackTargetId;
+
+  // 🔧 FIX — remove inline IIFE (Sonar S2004)
+  const feedbackDisabled = useMemo(() => {
+    if (msg.isAdminView) {
+      return true;
+    }
+    if (msg.loadedFromHistory) {
+      return false;
+    }
+    return !isMessageComplete[completionKey];
+  }, [msg, isMessageComplete, completionKey]);
 
   return (
     <div className="message-row bot">
@@ -259,7 +287,7 @@ function BotMessage({ msg, feedback, onFeedback, isMessageComplete }) {
                 onComplete={() => {
                   setShowExtras(true);
                   if (typeof msg.onTypingDone === 'function') {
-                    msg.onTypingDone(); // call ChatArea unlock!
+                    msg.onTypingDone();
                   }
                 }}
               />
@@ -270,43 +298,27 @@ function BotMessage({ msg, feedback, onFeedback, isMessageComplete }) {
                     <>
                       <p className="source-title">Sources:</p>
                       <ul className="source-list fade-in">
-                        {msg.sources.map((s, index) => (
-                          <li key={index}>
-                            <a
-                              href={buildPdfUrl(s)}
-                              rel="noopener noreferrer"
-                              target="_blank"
-                            >
-                              {(() => {
-                                const base =
-                                  s.file_name || s.name || s.title || s.url;
+                        {msg.sources.map((s) => {
+                          const sourceKey =
+                            s.id ||
+                            s.source_id ||
+                            s.url ||
+                            `${s.file_name || s.name || s.title}-${JSON.stringify(
+                              s.page_number || []
+                            )}`;
 
-                                const page = (() => {
-                                  const pages = s.page_number;
-
-                                  if (
-                                    !Array.isArray(pages) ||
-                                    pages.length === 0
-                                  ) {
-                                    return '';
-                                  }
-
-                                  const sorted = [...pages].sort(
-                                    (a, b) => a - b
-                                  );
-
-                                  if (sorted.length === 1) {
-                                    return ` (Page ${sorted[0]})`;
-                                  }
-
-                                  return ` (Page ${sorted[0]}–${sorted.at(-1)})`;
-                                })();
-
-                                return base + page;
-                              })()}
-                            </a>
-                          </li>
-                        ))}
+                          return (
+                            <li key={sourceKey}>
+                              <a
+                                href={buildPdfUrl(s)}
+                                rel="noopener noreferrer"
+                                target="_blank"
+                              >
+                                {getSourceLabel(s)}
+                              </a>
+                            </li>
+                          );
+                        })}
                       </ul>
                     </>
                   )}
@@ -317,8 +329,8 @@ function BotMessage({ msg, feedback, onFeedback, isMessageComplete }) {
                         Follow-up Questions:
                       </p>
                       <ul className="follow-up-list fade-in">
-                        {msg.followups.map((q, index) => (
-                          <li key={index}>{q}</li>
+                        {msg.followups.map((q) => (
+                          <li key={q}>{q}</li>
                         ))}
                       </ul>
                     </>
@@ -326,13 +338,8 @@ function BotMessage({ msg, feedback, onFeedback, isMessageComplete }) {
 
                   {Array.isArray(msg.images) && msg.images.length > 0 && (
                     <div className="bot-images-section fade-in">
-                      {msg.images.map((img, index) => (
-                        <img
-                          alt=""
-                          className="bot-image"
-                          key={index}
-                          src={img}
-                        />
+                      {msg.images.map((img) => (
+                        <img key={img} alt="" className="bot-image" src={img} />
                       ))}
                     </div>
                   )}
@@ -344,13 +351,7 @@ function BotMessage({ msg, feedback, onFeedback, isMessageComplete }) {
                   <FeedbackBar
                     messageId={feedbackTargetId}
                     show={!msg.loading}
-                    disabled={
-                      msg.isAdminView
-                        ? true
-                        : msg.loadedFromHistory
-                          ? false
-                          : !isMessageComplete[completionKey]
-                    }
+                    disabled={feedbackDisabled}
                     state={feedback}
                     onFeedback={onFeedback}
                   />
@@ -435,12 +436,13 @@ export default function ChatBox({
         continue;
       }
 
-      initial[actId] =
-        msg.thumbFeedback === 'Like'
-          ? 'like'
-          : msg.thumbFeedback === 'Dislike'
-            ? 'dislike'
-            : null;
+      let feedbackValue = null;
+      if (msg.thumbFeedback === 'Like') {
+        feedbackValue = 'like';
+      } else if (msg.thumbFeedback === 'Dislike') {
+        feedbackValue = 'dislike';
+      }
+      initial[actId] = feedbackValue;
     }
 
     setFeedback((prev) => ({ ...prev, ...initial }));

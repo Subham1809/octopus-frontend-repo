@@ -3,7 +3,7 @@ import { UNTITLED_SESSION_TITLE } from '../chatbot.constants.js';
 
 /* ---------------- 1) Detect follow-up chunk ------------------- */
 function rnm_isFollowUp(list, botMsgObj) {
-  if (!botMsgObj || botMsgObj.type !== 'bot') {
+  if (!botMsgObj || botMsgObj?.type !== 'bot') {
     return false;
   }
 
@@ -382,19 +382,25 @@ function mapRecordToMessages(m) {
 
   const botText = pickFirstString(m, ['BOT_RESPONSE', 'BOT_TEXT', 'RESPONSE']);
 
-  const images = Array.isArray(m?.IMAGES)
-    ? m.IMAGES
-    : typeof m?.IMAGES === 'string' && m.IMAGES.trim()
-      ? [m.IMAGES.trim()]
-      : [];
+  let images;
+  if (Array.isArray(m?.IMAGES)) {
+    images = m.IMAGES;
+  } else if (typeof m?.IMAGES === 'string' && m.IMAGES.trim()) {
+    images = [m.IMAGES.trim()];
+  } else {
+    images = [];
+  }
 
   const sources = Array.isArray(m?.SOURCES) ? m.SOURCES : [];
 
-  const followups = Array.isArray(m?.FOLLOW_UPS)
-    ? m.FOLLOW_UPS
-    : Array.isArray(m?.FOLLOWUPS)
-      ? m.FOLLOWUPS
-      : [];
+  let followups;
+  if (Array.isArray(m?.FOLLOW_UPS)) {
+    followups = m.FOLLOW_UPS;
+  } else if (Array.isArray(m?.FOLLOWUPS)) {
+    followups = m.FOLLOWUPS;
+  } else {
+    followups = [];
+  }
 
   const out = [];
 
@@ -452,9 +458,12 @@ export function normalizeBackendMessages(list) {
     msgs.push(...mapRecordToMessages(rec));
   }
 
-  return msgs.sort((a, b) =>
-    a._when === b._when ? (a.type === 'user' ? -1 : 1) : a._when - b._when
-  );
+  return msgs.sort((a, b) => {
+    if (a._when === b._when) {
+      return a.type === 'user' ? -1 : 1;
+    }
+    return a._when - b._when;
+  });
 }
 
 /* Avoid duplicate literal via constants */

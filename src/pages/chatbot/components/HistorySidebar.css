@@ -110,7 +110,7 @@
 
 .historySidebar_NewChatSessionIcon {
   background-color: #f8f8f8;
-  color: gray;
+  color: #4a4a4a;
   border: none;
   font-size: 18px;
   width: 100%;
@@ -163,6 +163,7 @@
 
 /* Highlight the active selected session */
 .historySidebar_ChatListItem.active {
+  position: relative;
   background-color: #ececec !important;
   border-radius: 8px;
 }
@@ -171,11 +172,6 @@
 .historySidebar_ChatListItem.active .historySidebar_ChatTitle {
   font-weight: 600;
   color: #000;
-}
-
-/* Optional subtle left indicator bar */
-.historySidebar_ChatListItem.active {
-  position: relative;
 }
 
 .historySidebar_ChatListItem.active::before {
@@ -239,7 +235,7 @@
 
 .confirm-btn {
   background: #e74c3c;
-  color: #fff;
+  color: #ffffff;
   border: none;
   padding: 8px 16px;
   border-radius: 6px;
@@ -319,7 +315,7 @@
   opacity: 0.5;
   pointer-events: none;
   cursor: not-allowed;
-  background-color: #d3d3d3 !important; /* light grey */
-  color: #666 !important;
-  border-color: #ccc !important;
+  background-color: #d3d3d3 !important;
+  color: #4a4a4a !important;
+  border-color: #bdbdbd !important;
 }

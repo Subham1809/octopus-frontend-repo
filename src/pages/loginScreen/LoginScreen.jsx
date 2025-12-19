@@ -38,16 +38,12 @@ export const compressImageBlob = (blob, maxSize = 128, quality = 0.7) => {
       const canvas = document.createElement('canvas');
       let { width, height } = img;
 
-      if (width > height) {
-        if (width > maxSize) {
-          height = (height * maxSize) / width;
-          width = maxSize;
-        }
-      } else {
-        if (height > maxSize) {
-          width = (width * maxSize) / height;
-          height = maxSize;
-        }
+      if (width > height && width > maxSize) {
+        height = (height * maxSize) / width;
+        width = maxSize;
+      } else if (height >= width && height > maxSize) {
+        width = (width * maxSize) / height;
+        height = maxSize;
       }
 
       canvas.width = width;

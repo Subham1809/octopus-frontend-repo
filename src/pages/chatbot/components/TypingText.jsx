@@ -43,7 +43,7 @@ export default function TypingText({
     fireComplete();
   };
 
-  const startTyping = (from = 0, to) => {
+  const startTyping = (to, from = 0) => {
     clearTimer();
 
     if (typeof onTypingStart === 'function') {
@@ -102,13 +102,13 @@ export default function TypingText({
 
     // 2) First chunk → animate from start
     if (animate && prev === '') {
-      startTyping(0, curr);
+      startTyping(curr, 0);
       return;
     }
 
     // 3) Expanded chunk (more chars) → animate only the delta
     if (curr.length > prev.length) {
-      startTyping(prev.length, curr);
+      startTyping(curr, prev.length);
       return;
     }
 
