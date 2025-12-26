@@ -19,9 +19,9 @@ const toInputDateFormat = (date) => {
 // Today
 const today = toInputDateFormat(new Date());
 
-// 4 months ago
-const fourMonthsAgo = toInputDateFormat(
-  new Date(new Date().setMonth(new Date().getMonth() - 4))
+// 12 months ago
+const oneYearAgo = toInputDateFormat(
+  new Date(new Date().setMonth(new Date().getMonth() - 12))
 );
 
 // Function to format date as dd-mm-yyyy
@@ -125,7 +125,7 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
                 className="hidden-date-input"
                 ref={fromDateRef}
                 type="date"
-                min={fourMonthsAgo}
+                min={oneYearAgo}
                 max={today}
                 value={fromDate}
                 onChange={(e) => {
@@ -164,7 +164,7 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
                 className="hidden-date-input"
                 ref={toDateRef}
                 type="date"
-                min={fromDate || fourMonthsAgo} // If FROM not chosen, allow last 4 months
+                min={fromDate || oneYearAgo} // If FROM not chosen, allow last 12 months
                 max={today}
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}

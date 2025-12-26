@@ -1,6 +1,8 @@
 import PropTypes from 'prop-types';
 import React, { useEffect, useState } from 'react';
+
 import './Toast.css';
+import { ReactComponent as ToastCheck } from '../../assets/toastCheck.svg';
 
 const Toast = ({
   message,
@@ -40,7 +42,14 @@ const Toast = ({
 
   return (
     <div className={`toast-notification ${type}`}>
-      <span>{message}</span>
+      {type === 'success' ? (
+        <>
+          <ToastCheck style={{ width: '40px', marginRight: '10px' }} />
+          <span>{message}</span>
+        </>
+      ) : (
+        <span>{message}</span>
+      )}
     </div>
   );
 };

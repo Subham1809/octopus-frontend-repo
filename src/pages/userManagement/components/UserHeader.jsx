@@ -20,6 +20,7 @@ const UserHeader = ({
   refreshUsers,
   handleExport,
   selectedUsers,
+  showToastOut,
 }) => {
   // Add User Modal state
   const [showAddUserModal, setShowAddUserModal] = useState(false);
@@ -34,7 +35,7 @@ const UserHeader = ({
   useEffect(() => {
     const user = getUser();
     if (user?.role) {
-      setUserRole(user.role.toLowerCase());
+      setUserRole(user);
     }
   }, []);
   // Handle Add User submit
@@ -167,7 +168,8 @@ const UserHeader = ({
         show={showAddUserModal}
         onClose={() => setShowAddUserModal(false)}
         onSubmit={handleSubmit}
-        userRole={userRole}
+        userRole={userRole.role}
+        showToastOut={showToastOut}
       />
 
       {/* Export Chat History Modal */}
@@ -183,6 +185,7 @@ const UserHeader = ({
         handleClose={() => setShowUserFilters(false)}
         initialFilters={filters}
         show={showUserFilters}
+        userRole={userRole}
       />
     </>
   );
@@ -200,6 +203,7 @@ UserHeader.propTypes = {
   refreshUsers: PropTypes.func.isRequired,
   handleExport: PropTypes.func.isRequired,
   selectedUsers: PropTypes.arrayOf(PropTypes.string).isRequired,
+  showToastOut: PropTypes.func.isRequired,
 };
 
 export default UserHeader;

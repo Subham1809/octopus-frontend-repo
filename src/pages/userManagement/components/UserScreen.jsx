@@ -267,7 +267,7 @@ const UserScreen = ({ setChatUserEmail, setPreviewUser }) => {
         link.remove();
       }, 500);
 
-      showToast('Chat history exported and download started.', 'success');
+      showToast('Chat history exported successfully', 'success');
     } catch (error) {
       logUIError(
         `${correlationId} | ${email} | FE | export chat history API error | /api/chat/export | Error: ${error.message}`
@@ -279,7 +279,10 @@ const UserScreen = ({ setChatUserEmail, setPreviewUser }) => {
       setLoading(false);
     }
   };
-
+  const refreshUsersAfterDelete = async () => {
+    await fetchUsers();
+    setCurrentPage(1);
+  };
   return (
     <>
       <div className="user-table-container">
@@ -292,6 +295,7 @@ const UserScreen = ({ setChatUserEmail, setPreviewUser }) => {
           setSearchQuery={setSearchQuery}
           onApplyFilters={handleApplyUserFilters}
           selectedUsers={selectedUsers}
+          showToastOut={showToast}
         />
 
         <UserTable
@@ -301,7 +305,7 @@ const UserScreen = ({ setChatUserEmail, setPreviewUser }) => {
           toggleSelectAll={toggleSelectAll}
           toggleUserSelect={toggleUserSelect}
           users={paginatedUsers}
-          onUsersListChange={fetchUsers}
+          onUsersListChange={refreshUsersAfterDelete}
           onViewUser={(userObj) => {
             setChatUserEmail(userObj.email); // keep old developer’s flow working
             setPreviewUser(userObj); // our new preview mode
