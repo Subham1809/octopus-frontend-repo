@@ -713,7 +713,7 @@ const EditUser = ({
                     <option value="super_admin">Super Admin</option>
                   )}
                   <option value="business_admin">Business Admin</option>
-                  <option value="user">User</option>
+                  <option value="user">Bot User</option>
                 </Form.Select>
               </Form.Group>
             </Col>

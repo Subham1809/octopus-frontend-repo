@@ -525,7 +525,7 @@ const AddUser = ({ show, onClose, onSubmit, userRole, showToastOut }) => {
                         <option value="business_admin">Business Admin</option>
                       </>
                     )}
-                    <option value="user">User</option>
+                    <option value="user">Bot User</option>
                   </Form.Select>
                 </Form.Group>
               </Col>
