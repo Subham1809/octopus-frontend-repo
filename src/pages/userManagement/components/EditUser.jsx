@@ -143,7 +143,14 @@ const buildUiPaths = (user) => {
   return { existing: existingPaths, assigned: assignedPaths };
 };
 
-const EditUser = ({ show, onClose, user, onUsersListChange, userRole }) => {
+const EditUser = ({
+  show,
+  onClose,
+  user,
+  onUsersListChange,
+  userRole,
+  showToastOut,
+}) => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -559,7 +566,7 @@ const EditUser = ({ show, onClose, user, onUsersListChange, userRole }) => {
         `${correlationId} | ${email} | FE | User update API request successful | /api/users/${user.id} | PATCH | Status: ${res.status}`
       );
 
-      showToast('User updated successfully.', 'success');
+      showToastOut('User updated successfully.', 'success');
       onClose();
       onUsersListChange?.();
     } catch (error) {
@@ -901,6 +908,7 @@ EditUser.propTypes = {
   onUsersListChange: PropTypes.func,
   user: PropTypes.object,
   userRole: PropTypes.string,
+  showToastOut: PropTypes.func,
 };
 
 EditUser.defaultProps = {

@@ -373,3 +373,8 @@
   cursor: not-allowed !important;
   pointer-events: none;
 }
+
+.form-check-input:checked {
+  background-color: #d6002a !important;
+  border-color: #d6002a !important;
+}

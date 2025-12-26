@@ -128,7 +128,7 @@ const UserTable = ({
     <>
       <Table responsive striped className="user-table" variant="dark">
         <thead>
-          <tr>
+          <tr className="align-items-center">
             <th>
               <Form.Check
                 checked={selectAll}
@@ -137,6 +137,7 @@ const UserTable = ({
               />
             </th>
             <th>Name</th>
+            <th>Email</th>
             <th>Role</th>
             <th>Business Unit</th>
             <th>Status</th>
@@ -161,6 +162,7 @@ const UserTable = ({
                 />
                 <span className="ms-2">{user.name}</span>
               </td>
+              <td>{user.email}</td>
               <td>{formatRole(user.role)}</td>
               <td>
                 {(user.userBusinessUnits || [])
@@ -207,26 +209,28 @@ const UserTable = ({
                     <EditIcon />
                   </button>
                 </OverlayTrigger>
-                <OverlayTrigger
-                  overlay={<Tooltip>Chat History</Tooltip>}
-                  placement="top"
-                >
-                  <button
-                    aria-label="View user"
-                    className={disableActions ? DISABLED_CLASS : ''}
-                    disabled={disableActions}
-                    onClick={() =>
-                      onViewUser({
-                        id: user.id,
-                        name: user.name,
-                        email: user.email,
-                        avatar: user.avatar || avatarPlaceholder,
-                      })
-                    }
+                {userRole.username !== user.email && (
+                  <OverlayTrigger
+                    overlay={<Tooltip>Chat History</Tooltip>}
+                    placement="top"
                   >
-                    <ViewIcon />
-                  </button>
-                </OverlayTrigger>
+                    <button
+                      aria-label="View user"
+                      className={disableActions ? DISABLED_CLASS : ''}
+                      disabled={disableActions}
+                      onClick={() =>
+                        onViewUser({
+                          id: user.id,
+                          name: user.name,
+                          email: user.email,
+                          avatar: user.avatar || avatarPlaceholder,
+                        })
+                      }
+                    >
+                      <ViewIcon />
+                    </button>
+                  </OverlayTrigger>
+                )}
               </td>
             </tr>
           ))}
@@ -248,6 +252,7 @@ const UserTable = ({
         onClose={() => setShowEditUserModal(false)}
         onUsersListChange={onUsersListChange}
         userRole={userRole.role}
+        showToastOut={showToast}
       />
 
       {toast.show && (

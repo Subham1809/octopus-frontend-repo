@@ -3,13 +3,20 @@ import React, { useEffect, useState } from 'react';
 import './UserFilters.css';
 import { Button } from 'react-bootstrap';
 
-const UserFilters = ({ show, handleClose, handleApply, initialFilters }) => {
+const UserFilters = ({
+  show,
+  handleClose,
+  handleApply,
+  initialFilters,
+  userRole,
+}) => {
   const [filters, setFilters] = useState(initialFilters);
 
   useEffect(() => {
     setFilters(initialFilters);
   }, [initialFilters]);
-
+  // eslint-disable-next-line no-console
+  console.log('userRole', userRole);
   if (!show) {
     return null;
   }
@@ -82,8 +89,12 @@ const UserFilters = ({ show, handleClose, handleApply, initialFilters }) => {
             onChange={handleChange}
           >
             <option value="">Select</option>
-            <option value="super_admin">Super Admin</option>
-            <option value="business_admin">Business Admin</option>
+            {userRole.role.toLowerCase() === 'super_admin' && (
+              <>
+                <option value="super_admin">Super Admin</option>
+                <option value="business_admin">Business Admin</option>
+              </>
+            )}
             <option value="user">Bot User</option>
           </select>
         </div>
@@ -99,9 +110,11 @@ const UserFilters = ({ show, handleClose, handleApply, initialFilters }) => {
             onChange={handleChange}
           >
             <option value="">Select</option>
-            <option value="POSH">POSH</option>
-            <option value="PCL">PCL</option>
-            <option value="POSH/PCL">POSH/PCL</option>
+            {userRole.userBusinessUnits.map((item) => (
+              <option key={item.id} value={item.sharepointConfig.name}>
+                {item.sharepointConfig.name}
+              </option>
+            ))}
           </select>
         </div>
 
@@ -136,6 +149,7 @@ UserFilters.propTypes = {
     role: PropTypes.string,
     businessUnit: PropTypes.string,
   }).isRequired,
+  userRole: PropTypes.object,
 };
 
 export default UserFilters;

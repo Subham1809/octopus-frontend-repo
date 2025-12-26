@@ -15,7 +15,7 @@ import {
 
 const ERROR_MISSING_CREDS = 'Missing token or API base URL';
 
-const AddUser = ({ show, onClose, onSubmit, userRole }) => {
+const AddUser = ({ show, onClose, onSubmit, userRole, showToastOut }) => {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -327,7 +327,7 @@ const AddUser = ({ show, onClose, onSubmit, userRole }) => {
         )}`
       );
 
-      showToast(
+      showToastOut(
         'User created with permissions assigned successfully.',
         'success'
       );
@@ -520,9 +520,11 @@ const AddUser = ({ show, onClose, onSubmit, userRole }) => {
                   >
                     <option value="">Select</option>
                     {userRole === 'super_admin' && (
-                      <option value="super_admin">Super Admin</option>
+                      <>
+                        <option value="super_admin">Super Admin</option>
+                        <option value="business_admin">Business Admin</option>
+                      </>
                     )}
-                    <option value="business_admin">Business Admin</option>
                     <option value="user">User</option>
                   </Form.Select>
                 </Form.Group>
@@ -709,6 +711,7 @@ AddUser.propTypes = {
   onClose: PropTypes.func.isRequired,
   onSubmit: PropTypes.func,
   userRole: PropTypes.string,
+  showToastOut: PropTypes.func,
 };
 
 export default AddUser;
