@@ -71,20 +71,28 @@ const AddUser = ({ show, onClose, onSubmit, userRole, showToastOut }) => {
       if (!backendToken || !baseUrl) {
         return;
       }
+      const businessUnits =
+        user?.userBusinessUnits?.map((unit) => unit?.sharepointConfig?.name) ??
+        [];
 
-      const res = await fetch(
-        `${baseUrl}/api/users/emails-populate?prefix=${query}`,
-        {
-          headers: { Authorization: `Bearer ${backendToken}` },
-        }
-      );
+      const res = await fetch(`${baseUrl}/api/users/emails-populate`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${backendToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          businessUnits,
+          prefix: query,
+        }),
+      });
 
       if (!res.ok) {
         throw new Error('Failed to fetch email suggestions');
       }
 
       const json = await res.json();
-      const emails = json?.data?.map((item) => item.mail) ?? [];
+      const emails = json?.data?.map((item) => item.email) ?? [];
       setEmailSuggestions(emails);
     } catch (error) {
       console.error('Error fetching email suggestions:', error);
