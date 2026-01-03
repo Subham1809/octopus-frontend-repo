@@ -107,11 +107,7 @@ const UserInfo = ({ showWelcome, avatarPosition }) => {
             </div>
           </div>
 
-          <button
-            className="user-info-logout"
-            type="button"
-            onClick={handleLogout}
-          >
+          <button className="user-info-logout" onClick={handleLogout}>
             <img alt="Logout" className="logout-icon" src={logoutIcon} />
             <span>Log Out</span>
           </button>

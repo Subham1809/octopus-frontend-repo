@@ -147,7 +147,7 @@ function HS_NewChatBlock({
             return;
           }
 
-          // ✅ GUARD: already in New Chat → do nothing
+          //  GUARD: already in New Chat → do nothing
           if (!currentSessionId) {
             return;
           }
@@ -439,28 +439,36 @@ export default function HistorySidebar(props) {
             setSearchTerm={setSearchTerm}
           />
 
-          {loading ? (
-            <div className="historySidebar_LoaderWrapper">
-              <div className="historySidebar_Loader" />
-              <p className="historySidebar_LoaderText">Loading sessions…</p>
-            </div>
-          ) : loadError === NO_HISTORY_ERROR ? (
-            <div className="historySidebar_Status historySidebar_ChatListContainer">
-              No history found.
-            </div>
-          ) : (
-            <HS_SessionList
-              clickLockRef={clickLockRef}
-              currentSessionId={currentSessionId}
-              exitTemporaryMode={exitTemporaryMode}
-              filteredSessions={filteredSessions}
-              isPreviewMode={isPreviewMode}
-              openDeleteModal={openDeleteModal}
-              setActiveFilters={handleExternalFilterSet}
-              setCurrentSessionId={setCurrentSessionId}
-              setIsTemporary={setIsTemporary}
-            />
-          )}
+          {(() => {
+            if (loading) {
+              return (
+                <div className="historySidebar_LoaderWrapper">
+                  <div className="historySidebar_Loader" />
+                  <p className="historySidebar_LoaderText">Loading sessions…</p>
+                </div>
+              );
+            }
+            if (loadError === NO_HISTORY_ERROR) {
+              return (
+                <div className="historySidebar_Status historySidebar_ChatListContainer">
+                  No history found.
+                </div>
+              );
+            }
+            return (
+              <HS_SessionList
+                clickLockRef={clickLockRef}
+                currentSessionId={currentSessionId}
+                exitTemporaryMode={exitTemporaryMode}
+                filteredSessions={filteredSessions}
+                isPreviewMode={isPreviewMode}
+                openDeleteModal={openDeleteModal}
+                setActiveFilters={handleExternalFilterSet}
+                setCurrentSessionId={setCurrentSessionId}
+                setIsTemporary={setIsTemporary}
+              />
+            );
+          })()}
         </>
       ) : null}
 

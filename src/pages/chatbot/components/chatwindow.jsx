@@ -276,7 +276,7 @@ export default function ChatWindow({ previewUser }) {
 
   const setCurrentSessionIdWithMessages = useCallback(
     (sessionId, backendMessages) => {
-      // ✅ HARD RESET live messages for this session BEFORE hydration
+      //  HARD RESET live messages for this session BEFORE hydration
       setSessionLiveMessages((prev) => ({
         ...prev,
         [String(sessionId)]: [],
@@ -318,7 +318,7 @@ export default function ChatWindow({ previewUser }) {
       // 🔒 LOCK live appends
       isHydratingFromHistoryRef.current = true;
 
-      // ✅ HARD RESET live messages for this session
+      //  HARD RESET live messages for this session
       setSessionLiveMessages((prev) => {
         const clone = { ...prev };
         clone[String(sessionId)] = []; // 🔥 THIS LINE FIXES THE BUG

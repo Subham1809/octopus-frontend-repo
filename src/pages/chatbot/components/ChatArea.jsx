@@ -23,7 +23,7 @@ import {
   areFiltersEqual,
   resolveBusinessUnitSiteId,
   extractLast5Pairs,
-  buildFilterSnapshot,
+  // buildFilterSnapshot,
 } from './ChatArea.helpers.js';
 import ChatBox from './ChatBox.jsx';
 import FilterSection from './FilterSection.jsx';
@@ -58,8 +58,6 @@ export default function ChatArea({
   setIsTemporary,
 }) {
   const [isBotStreaming, setIsBotStreaming] = useState(false);
-  // const [isBotLocked, setIsBotLocked] = useState(false);
-
   const directLineTokenRef = useRef(null);
 
   const [resetInputKey, setResetInputKey] = useState(0);
@@ -82,6 +80,10 @@ export default function ChatArea({
   });
 
   const [isQueryLocked, setIsQueryLocked] = useState(false);
+
+  const tempFileUploadedRef = useRef(false);
+  const lastTempFileHashRef = useRef(null);
+  const tempDocAbortRef = useRef(null);
 
   const deleteTempDoc = async () => {
     let correlationId = generateCorrelationId();
@@ -111,10 +113,18 @@ export default function ChatArea({
       logUIEvent(
         `${correlationId} | ${email} | FE | delete temp doc success | /api/deleteTempDoc`
       );
+
+      // allow next file upload to be sent again
+      tempFileUploadedRef.current = false;
+      lastTempFileHashRef.current = null;
     } catch (error) {
       logUIError(
         `${correlationId} | ${email} | FE | delete temp doc error | /api/deleteTempDoc | Error: ${error.message}`
       );
+
+      // Even if delete fails, still unlock upload state
+      tempFileUploadedRef.current = false;
+      lastTempFileHashRef.current = null;
     }
   };
 
@@ -162,7 +172,6 @@ export default function ChatArea({
         window.__chatLatency = null;
 
         setIsBotStreaming(false);
-        // setIsBotLocked(false);
       }
     },
     [addMessageToSession]
@@ -232,8 +241,115 @@ export default function ChatArea({
     setResetInputKey((prev) => prev + 1);
   }, [currentSessionId]);
 
+  const cancelPreviousTempRequest = () => {
+    if (tempDocAbortRef.current) {
+      tempDocAbortRef.current.abort();
+      tempDocAbortRef.current = null;
+    }
+  };
+
+  const buildTempPayload = (safeText, input) => {
+    const newUserEntry = { user_type: 'User', message: safeText };
+    const history = [...tempChatHistoryRef.current, newUserEntry];
+
+    let fileBase64 = null;
+    let filetype = null;
+
+    if (input?.file) {
+      const { base64, name } = input.file;
+      const fileHash = `${name}_${base64?.length}`;
+      const isNewFile = lastTempFileHashRef.current !== fileHash;
+
+      if (!tempFileUploadedRef.current || isNewFile) {
+        fileBase64 = base64;
+        filetype = name.split('.').pop().toLowerCase();
+
+        tempFileUploadedRef.current = true;
+        lastTempFileHashRef.current = fileHash;
+      }
+    }
+
+    return {
+      payload: {
+        user_query: safeText,
+        chat_history: history,
+        file_base64: fileBase64,
+        user_email: userEmail,
+        filetype,
+        session_id: tempSessionIdRef.current,
+      },
+      history,
+    };
+  };
+
+  const handleTempSuccess = (sessionId, botText, history) => {
+    addMessageToSession(sessionId, null, {
+      type: 'bot',
+      id: `temp_${Date.now()}`,
+      text: botText,
+      images: [],
+      sources: [],
+      followups: [],
+      time: new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+      loading: false,
+      animateTyping: true,
+    });
+
+    tempChatHistoryRef.current = [
+      ...history,
+      { user_type: 'BOT', message: botText },
+    ].slice(-15);
+  };
+
+  const handleTempError = (error, correlationId, email) => {
+    if (axios.isCancel?.(error) || error.name === 'CanceledError') {
+      return;
+    }
+
+    logUIError(
+      `${correlationId} | ${email} | FE | temp doc upload error | /api/tempDoc | Error: ${error.message}`
+    );
+
+    let fallbackText = 'Bot is unable to process your request.';
+    const raw = error?.response?.data;
+
+    if (typeof raw === 'string') {
+      fallbackText = raw;
+    } else if (raw?.answer) {
+      fallbackText = raw.answer;
+    }
+
+    addMessageToSession('TEMP', null, {
+      type: 'bot',
+      id: `temp_error_${Date.now()}`,
+      text: fallbackText,
+      images: [],
+      sources: [],
+      followups: [],
+      time: new Date().toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+      loading: false,
+      animateTyping: false,
+    });
+
+    tempChatHistoryRef.current = [
+      ...tempChatHistoryRef.current,
+      { user_type: 'BOT', message: fallbackText },
+    ].slice(-5);
+  };
+
   /* ---------------- TEMP DOC API CALL ---------------- */
   const sendTempDocRequest = async (safeText, input, sessionId) => {
+    cancelPreviousTempRequest();
+
+    const controller = new AbortController();
+    tempDocAbortRef.current = controller;
+
     let correlationId = generateCorrelationId();
     const userData = JSON.parse(localStorage.getItem('user') || '{}');
     const email = userData?.username || userData?.email;
@@ -243,30 +359,10 @@ export default function ChatArea({
         `${correlationId} | ${email} | FE | temp doc upload | /api/tempDoc`
       );
 
-      const newUserEntry = { user_type: 'User', message: safeText };
-
-      // TEMP CHAT: filters are NOT sent to backend
-      const history = [...tempChatHistoryRef.current, newUserEntry];
-
-      let fileBase64 = null;
-      let filetype = null;
-
-      if (input?.file) {
-        const { base64, name } = input.file;
-        fileBase64 = base64;
-        filetype = name.split('.').pop().toLowerCase();
-      }
-
-      const payload = {
-        user_query: safeText,
-        chat_history: history,
-        file_base64: fileBase64,
-        user_email: userEmail,
-        filetype,
-        session_id: tempSessionIdRef.current,
-      };
+      const { payload, history } = buildTempPayload(safeText, input);
 
       const res = await axios.post(TEMP_DOC_API, payload, {
+        signal: controller.signal,
         headers: {
           Authorization: `Bearer ${userData.backendToken}`,
           'Content-Type': 'application/json',
@@ -280,67 +376,13 @@ export default function ChatArea({
         `${correlationId} | ${email} | FE | temp doc upload success | /api/tempDoc`
       );
 
-      const botText = res?.data?.answer || 'No response received.';
-
-      addMessageToSession(sessionId, null, {
-        type: 'bot',
-        id: `temp_${Date.now()}`,
-        text: botText,
-        images: [],
-        sources: [],
-        followups: [],
-        time: new Date().toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-        loading: false,
-        animateTyping: true,
-      });
-
-      tempChatHistoryRef.current = [
-        ...history,
-        { user_type: 'BOT', message: botText },
-        buildFilterSnapshot(activeFilters, user?.userBusinessUnits),
-      ].slice(-15); // last 5 triplets
-    } catch (error) {
-      logUIError(
-        `${correlationId} | ${email} | FE | temp doc upload error | /api/tempDoc | Error: ${error.message}`
+      handleTempSuccess(
+        sessionId,
+        res?.data?.answer || 'No response received.',
+        history
       );
-
-      let fallbackText = 'Bot is unable to process your request.';
-      let raw;
-
-      try {
-        raw = error?.response?.data;
-      } catch {
-        raw = null;
-      }
-
-      if (typeof raw === 'string') {
-        fallbackText = raw;
-      } else if (raw?.answer) {
-        fallbackText = raw.answer;
-      }
-
-      addMessageToSession('TEMP', null, {
-        type: 'bot',
-        id: `temp_error_${Date.now()}`,
-        text: fallbackText,
-        images: [],
-        sources: [],
-        followups: [],
-        time: new Date().toLocaleTimeString([], {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-        loading: false,
-        animateTyping: false,
-      });
-
-      tempChatHistoryRef.current = [
-        ...tempChatHistoryRef.current,
-        { user_type: 'BOT', message: fallbackText },
-      ].slice(-5);
+    } catch (error) {
+      handleTempError(error, correlationId, email);
     }
   };
 
@@ -363,7 +405,6 @@ export default function ChatArea({
     }
     setChatStarted(true);
     setIsBotStreaming(true);
-    // setIsBotLocked(true);
     setIsQueryLocked(true);
     {
       const corr = generateCorrelationId();
@@ -404,7 +445,6 @@ export default function ChatArea({
     const tempBotId = `bot_${Date.now()}_${uuid()}`;
     setChatStarted(true);
     setIsBotStreaming(true);
-    // setIsBotLocked(true);
     setIsQueryLocked(true);
     try {
       /* ---------------------------------------------------
@@ -417,7 +457,18 @@ export default function ChatArea({
       /* ---------------------------------------------------
        4) Build last-5 history USING per-message filters
     --------------------------------------------------- */
-      const historyPairs = extractLast5Pairs(liveMessages, mappedFilters, user);
+      const nextMessages = [
+        ...(Array.isArray(liveMessages) ? liveMessages : []),
+        {
+          type: 'user',
+          text: safeText,
+          filters: { ...mappedFilters },
+          loading: false,
+          animateTyping: false,
+        },
+      ];
+
+      const historyPairs = extractLast5Pairs(mappedFilters, user, nextMessages);
 
       /* ---------------------------------------------------
        5) Build payload (BU already siteId here)
@@ -510,7 +561,6 @@ export default function ChatArea({
 
   const handleTypingDone = useCallback(() => {
     setIsBotStreaming(false);
-    // setIsBotLocked(false);
     setIsQueryLocked(false);
     if (onTypingComplete) {
       onTypingComplete();
@@ -555,19 +605,33 @@ export default function ChatArea({
             setCurrentSessionId('TEMP');
             tempSessionIdRef.current = uuid();
             tempChatHistoryRef.current = [];
+            tempFileUploadedRef.current = false;
+            lastTempFileHashRef.current = null;
             setIsBotStreaming(false);
           } else {
+            // Cancel any pending temp request
+            if (tempDocAbortRef.current) {
+              tempDocAbortRef.current.abort();
+              tempDocAbortRef.current = null;
+            }
+
+            // Force unlock UI state
+            setIsBotStreaming(false);
+            setIsQueryLocked(false);
+
+            // Backend cleanup
             await deleteTempDoc();
+
+            // Reset temp session state
             tempChatHistoryRef.current = [];
             tempSessionIdRef.current = null;
-            setCurrentSessionId(null);
+            tempFileUploadedRef.current = false;
+            lastTempFileHashRef.current = null;
 
+            setCurrentSessionId(null);
             addMessageToSession('TEMP', null, null, { resetSession: true });
 
-            setIsBotStreaming(false);
-            setResetInputKey((prev) => {
-              return prev + 1;
-            });
+            setResetInputKey((prev) => prev + 1);
             setChatStarted(false);
           }
         }}
