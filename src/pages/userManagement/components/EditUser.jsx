@@ -566,6 +566,20 @@ const EditUser = ({
         `${correlationId} | ${email} | FE | User update API request successful | /api/users/${user.id} | PATCH | Status: ${res.status}`
       );
 
+      // Update localStorage name if super admin updated their own profile
+      const { id: loggedInUserId, name: loggedInUserName } = loggedInUser || {};
+      const { name } = formData;
+
+      if (loggedInUserId === user.id && name !== loggedInUserName) {
+        const updatedUser = {
+          ...loggedInUser,
+          name,
+        };
+
+        localStorage.setItem('user', JSON.stringify(updatedUser));
+        globalThis.dispatchEvent(new Event('userUpdated'));
+      }
+
       showToastOut('User updated successfully.', 'success');
       onClose();
       onUsersListChange?.();
@@ -593,6 +607,7 @@ const EditUser = ({
         ?.children?.find((v) => v.name === formData.vessel)
         ?.children?.map((d) => d.name) ?? [])
     : [];
+
   const handleClose = () => {
     if (originalUserData) {
       setFormData({
@@ -606,47 +621,10 @@ const EditUser = ({
         docType: '',
       });
 
-      // If user has permissions → normal behavior
-      if (user.permissions && user.permissions.length > 0) {
-        setExistingPaths(
-          user.permissions.map((perm) => {
-            const bu = user.userBusinessUnits?.find(
-              (b) => b.id === perm.userBuId
-            );
-            const buName = bu?.sharepointConfig?.name;
-            const sharepointID = bu?.sharepointID || '';
+      const { existing, assigned } = buildUiPaths(originalUserData);
+      setExistingPaths(existing);
+      setAssignedPaths(assigned);
 
-            return {
-              id: perm.id,
-              path: `${buName}/${perm.path}`,
-              label: `${buName}/${perm.path}`,
-              sharepointID,
-              userBuId: perm.userBuId,
-              itemId: perm.itemId,
-              sharedId: perm.sharedId,
-              isExisting: true,
-            };
-          })
-        );
-      }
-      // If NO permissions BUT has business units → auto-fill assigned paths from BUs
-      else if (user.userBusinessUnits && user.userBusinessUnits.length > 0) {
-        const autoPaths = user.userBusinessUnits.map((bu) => ({
-          id: `${Date.now()}-${crypto.randomUUID()}`,
-          path: bu.sharepointConfig?.name, // Example: "PCL"
-          label: bu.sharepointConfig?.name,
-          sharepointID: bu.sharepointID,
-          userBuId: bu.id,
-          isExisting: false,
-        }));
-
-        setExistingPaths([]); // no original perms
-        setAssignedPaths(autoPaths); // pre-fill assigned paths
-      } else {
-        setExistingPaths([]);
-      }
-
-      setAssignedPaths([]);
       setRemovedPaths([]);
     }
 
@@ -744,10 +722,10 @@ const EditUser = ({
                   <Form.Label className="field-label">Business Unit</Form.Label>
                   <Form.Select
                     className="kuok-select"
-                    disabled={isSuperAdmin}
                     id="businessUnit"
                     value={formData.businessUnit}
                     onChange={handleChange}
+                    disabled={isSuperAdmin}
                   >
                     <option value="">Select</option>
                     {Object.keys(businessUnits).map((bu) => (
@@ -850,12 +828,12 @@ const EditUser = ({
                         </span>
                         <button
                           className="path-remove"
+                          type="button"
                           disabled={isSuperAdmin}
                           style={{
                             opacity: isSuperAdmin ? 0.4 : 1,
                             cursor: isSuperAdmin ? 'not-allowed' : 'pointer',
                           }}
-                          type="button"
                           onClick={() =>
                             !isSuperAdmin && handleRemovePath(item)
                           }
