@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Tab from 'react-bootstrap/Tab';
 import Tabs from 'react-bootstrap/Tabs';
 
-import KuokWhiteLogo from '../../assets/KuokWhiteLogo.png';
+import KuokWhiteLogo from '../../assets/NavbarLogo.png';
 import BotConfiguration from '../../pages/botConfiguration/BotConfiguration.jsx';
 import Chatbot from '../../pages/chatbot/chatbot.jsx';
 import SharePointConfiguration from '../../pages/sharePointConfig/SharePointConfiguration.jsx';
