@@ -46,17 +46,29 @@ const UserInfo = ({ showWelcome, avatarPosition }) => {
 
   // Load user data from storage on component mount
   useEffect(() => {
-    const user = getUser();
-    if (user) {
-      setUserData({
-        name: user.name || 'N/A',
-        email: user.username || 'N/A',
-        avatar:
-          user.avatar && user.avatar.trim() !== ''
-            ? user.avatar
-            : avatarPlaceholder,
-      });
-    }
+    const updateUserData = () => {
+      const user = getUser();
+      if (user) {
+        setUserData({
+          name: user.name || 'N/A',
+          email: user.username || 'N/A',
+          avatar:
+            user.avatar && user.avatar.trim() !== ''
+              ? user.avatar
+              : avatarPlaceholder,
+        });
+      }
+    };
+
+    // Run once on mount
+    updateUserData();
+
+    // listen to custom event for updates
+    globalThis.addEventListener('userUpdated', updateUserData);
+
+    return () => {
+      globalThis.removeEventListener('userUpdated', updateUserData);
+    };
   }, []);
 
   // Close dropdown when clicking outside
