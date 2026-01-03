@@ -35,7 +35,7 @@ const UserManagement = ({
   };
 
   return (
-    <div className="chat-wrapper um-embedded-chat">
+    <div className="chat-wrapper min-height um-embedded-chat">
       {showEmbeddedChat && (previewUser || chatUserEmail) ? (
         <div className="um-chat-wrapper">
           <div className="um-chat-header">

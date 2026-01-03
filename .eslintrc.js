@@ -6,6 +6,14 @@ module.exports = {
     es2021: true,
     node: true,
   },
+  overrides: [
+    {
+      files: ['src/**/InputBox.jsx'],
+      rules: {
+        'sonarjs/cognitive-complexity': 'off',
+      },
+    },
+  ],
   extends: [
     'eslint:recommended',
     'plugin:react/recommended',

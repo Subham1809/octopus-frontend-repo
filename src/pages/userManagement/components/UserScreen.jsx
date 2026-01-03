@@ -292,10 +292,10 @@ const UserScreen = ({ setChatUserEmail, setPreviewUser }) => {
           handleExport={handleExport}
           refreshUsers={fetchUsers}
           searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
-          onApplyFilters={handleApplyUserFilters}
           selectedUsers={selectedUsers}
+          setSearchQuery={setSearchQuery}
           showToastOut={showToast}
+          onApplyFilters={handleApplyUserFilters}
         />
 
         <UserTable

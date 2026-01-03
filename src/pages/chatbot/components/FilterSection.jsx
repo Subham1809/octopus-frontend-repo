@@ -525,6 +525,16 @@ export default function FilterSection({
     selectedDocType,
   ]);
 
+  useEffect(() => {
+    // Auto-select BU if only one exists
+    if (businessUnits.length === 1 && !selectedBU && !isPreviewMode) {
+      const onlyBU = businessUnits[0];
+
+      // reuse existing logic safely
+      selectBU(onlyBU);
+    }
+  }, [businessUnits, selectedBU, isPreviewMode]);
+
   const buOptions = useMemo(
     () => filterBySearch(businessUnits, search.bu),
     [businessUnits, search.bu]
@@ -728,13 +738,15 @@ export default function FilterSection({
             <div className="breadcrumb-filter">
               {/* BU */}
               <div className="filter-block">
-                <span className="filter-label">Business Unit</span>
+                <span className="filter-label">Business Unit *</span>
                 <button
-                  className={`breadcrumb-item ${
-                    safeDropdownOpen.bu ? 'active' : ''
-                  }`}
-                  disabled={isPreviewMode}
-                  onClick={() => toggleDropdown('bu')}
+                  className={`breadcrumb-item ${safeDropdownOpen.bu ? 'active' : ''}`}
+                  disabled={isPreviewMode || businessUnits.length === 1}
+                  onClick={() => {
+                    if (businessUnits.length > 1) {
+                      toggleDropdown('bu');
+                    }
+                  }}
                 >
                   <span>{selectedBU?.label || 'Select Site'}</span>
                   <span className="arrow-icon">
@@ -743,6 +755,7 @@ export default function FilterSection({
                 </button>
 
                 {!isPreviewMode &&
+                  businessUnits.length > 1 &&
                   safeDropdownOpen.bu &&
                   renderDropdown('bu', buOptions, selectBU)}
               </div>
@@ -861,12 +874,17 @@ export default function FilterSection({
             ) : (
               <label className="checkbox-label">
                 <span className="checkbox-text">Temporary File</span>
-                <input
-                  checked={isTemporary}
-                  disabled={isPreviewMode}
-                  type="checkbox"
-                  onChange={handleTemporary}
-                />
+
+                <span className="temp-checkbox">
+                  <input
+                    aria-label="Temporary chat"
+                    checked={isTemporary}
+                    disabled={isPreviewMode}
+                    type="checkbox"
+                    onChange={handleTemporary}
+                  />
+                  <span className="temp-checkbox-ui" />
+                </span>
               </label>
             )}
           </div>

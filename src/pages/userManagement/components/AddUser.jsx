@@ -550,10 +550,10 @@ const AddUser = ({ show, onClose, onSubmit, userRole, showToastOut }) => {
                     </Form.Label>
                     <Form.Select
                       className="kuok-select"
+                      disabled={isSuperAdmin}
                       id="businessUnit"
                       value={formData.businessUnit}
                       onChange={handleChange}
-                      disabled={isSuperAdmin}
                     >
                       <option value="">Select</option>
                       {Object.keys(businessUnits).map((bu) => (

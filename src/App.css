@@ -31,10 +31,11 @@ body,
   position: relative;
   padding-bottom: 15px;
 }
-
+.min-height {
+  min-height: 650px;
+}
 .chat-wrapper {
   flex: 1;
-  min-height: 650px;
   position: relative;
   margin-top: -135px;
   z-index: 20;

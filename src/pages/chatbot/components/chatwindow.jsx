@@ -35,6 +35,7 @@ export default function ChatWindow({ previewUser }) {
 
   const toggleSidebar = useCallback(() => setSidebarOpen((p) => !p), []);
   const switchingFromTemp = React.useRef(false);
+  const isHydratingFromHistoryRef = React.useRef(false);
 
   /* -----------------------------------------------------------------------------------------
      PATCH 1: FULL FILTER RESET on "New Chat" with localStorage cleanup
@@ -59,7 +60,7 @@ export default function ChatWindow({ previewUser }) {
     // Optionally clear persisted session id
     localStorage.removeItem('currentSessionId');
 
-    // 🔑 Force ChatArea + FilterSection + InputBox to remount fresh
+    //  Force ChatArea + FilterSection + InputBox to remount fresh
     setChatResetKey((prev) => prev + 1);
   }, []);
 
@@ -191,6 +192,9 @@ export default function ChatWindow({ previewUser }) {
 
   const addMessageToSession = useCallback(
     (sessionId, userMsgObj, botMsgObj, options = {}) => {
+      if (isHydratingFromHistoryRef.current) {
+        return;
+      }
       if (options?.resetSession && sessionId === TEMP_SESSION_ID) {
         setSessionLiveMessages((prev) => {
           const clone = { ...prev };
@@ -272,9 +276,14 @@ export default function ChatWindow({ previewUser }) {
 
   const setCurrentSessionIdWithMessages = useCallback(
     (sessionId, backendMessages) => {
+      // ✅ HARD RESET live messages for this session BEFORE hydration
+      setSessionLiveMessages((prev) => ({
+        ...prev,
+        [String(sessionId)]: [],
+      }));
+
       if (Array.isArray(backendMessages) && backendMessages.length > 0) {
         const mapped = normalizeBackendMessages(backendMessages);
-
         const derivedTitle = deriveTitle(mapped);
 
         setChatSessions((prev) =>
@@ -306,12 +315,21 @@ export default function ChatWindow({ previewUser }) {
 
   const loadBackendSession = useCallback(
     (sessionId, backendMessages) => {
+      // 🔒 LOCK live appends
+      isHydratingFromHistoryRef.current = true;
+
+      // ✅ HARD RESET live messages for this session
+      setSessionLiveMessages((prev) => {
+        const clone = { ...prev };
+        clone[String(sessionId)] = []; // 🔥 THIS LINE FIXES THE BUG
+        return clone;
+      });
+
       try {
         const filterObj = extractFilter(backendMessages);
 
         if (filterObj) {
           const mapped = mapFilter(filterObj);
-
           setActiveFilters(EMPTY_FILTERS);
           filterGuard.skip = true;
 
@@ -320,20 +338,18 @@ export default function ChatWindow({ previewUser }) {
             [sessionId]: mapped,
           }));
 
-          setActiveFilters((prev) => {
-            const next = mapped;
-            return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
-          });
+          setActiveFilters(mapped);
         }
       } catch (error) {
         console.warn('FILTER hydration skipped:', error);
       }
 
-      if (Array.isArray(backendMessages) && backendMessages.length > 0) {
-        return setCurrentSessionIdWithMessages(sessionId, backendMessages);
-      }
+      setCurrentSessionIdWithMessages(sessionId, backendMessages);
 
-      return setCurrentSessionIdWithMessages(sessionId, []);
+      // 🔓 UNLOCK after render
+      requestAnimationFrame(() => {
+        isHydratingFromHistoryRef.current = false;
+      });
     },
     [setCurrentSessionIdWithMessages]
   );
@@ -418,19 +434,18 @@ export default function ChatWindow({ previewUser }) {
         isOpen={sidebarOpen}
         isPreviewMode={!!previewUser}
         previewEmail={previewUser?.id || null}
+        previewUser={previewUser}
+        resetChatUI={resetChatUI}
         setActiveFilters={setActiveFilters}
         setChatSessions={setChatSessions}
         setCurrentSessionId={loadBackendSession}
         setSessionLoading={setSessionLoading}
         startNewChat={startNewChat}
-        previewUser={previewUser}
-        toggleSidebar={toggleSidebar}
         switchingFromTemp={switchingFromTemp}
-        resetChatUI={resetChatUI}
+        toggleSidebar={toggleSidebar}
       />
 
       <ChatArea
-        key={chatResetKey} // 🔑 force full remount on New Chat
         activeFilters={
           currentSessionId === TEMP_SESSION_ID
             ? activeFilters
@@ -444,10 +459,11 @@ export default function ChatWindow({ previewUser }) {
         disableInput={Boolean(previewUser)}
         handleTemporaryChatToggle={handleTemporaryChatToggle}
         isPreviewMode={Boolean(previewUser)}
-        previewUser={previewUser}
         isSessionLoading={sessionLoading}
         isTemporary={isTemporary}
+        key={chatResetKey} //  force full remount on New Chat
         liveMessages={liveMessages}
+        previewUser={previewUser}
         setActiveFilters={handleActiveFiltersUpdate}
         setChatStarted={setChatStarted}
         setCurrentSessionId={setCurrentSessionId}

@@ -179,15 +179,15 @@ function FeedbackBar({ messageId, state, onFeedback, show, disabled }) {
     <div className="feedback-icons">
       {isLiked ? (
         <AiFillLike
-          key={`like-${messageId}-${state[messageId]}`}
           className={`feedback-icon like filled animate-pop ${disabled ? 'disabled' : ''}`}
+          key={`like-${messageId}-${state[messageId]}`}
           size={20}
           onClick={() => !disabled && onFeedback(messageId, 'like')}
         />
       ) : (
         <AiOutlineLike
-          key={`like-outline-${messageId}`}
           className={`feedback-icon like ${disabled ? 'disabled' : ''}`}
+          key={`like-outline-${messageId}`}
           size={20}
           onClick={() => !disabled && onFeedback(messageId, 'like')}
         />
@@ -195,15 +195,15 @@ function FeedbackBar({ messageId, state, onFeedback, show, disabled }) {
 
       {isDisliked ? (
         <AiFillDislike
-          key={`dislike-${messageId}-${state[messageId]}`}
           className={`feedback-icon dislike filled animate-pop ${disabled ? 'disabled' : ''}`}
+          key={`dislike-${messageId}-${state[messageId]}`}
           size={20}
           onClick={() => !disabled && onFeedback(messageId, 'dislike')}
         />
       ) : (
         <AiOutlineDislike
-          key={`dislike-outline-${messageId}`}
           className={`feedback-icon dislike ${disabled ? 'disabled' : ''}`}
+          key={`dislike-outline-${messageId}`}
           size={20}
           onClick={() => !disabled && onFeedback(messageId, 'dislike')}
         />
@@ -259,6 +259,9 @@ function BotMessage({ msg, feedback, onFeedback, isMessageComplete }) {
 
   // 🔧 FIX — remove inline IIFE (Sonar S2004)
   const feedbackDisabled = useMemo(() => {
+    if (msg.isPreviewMode) {
+      return true;
+    }
     if (msg.isAdminView) {
       return true;
     }
@@ -339,7 +342,7 @@ function BotMessage({ msg, feedback, onFeedback, isMessageComplete }) {
                   {Array.isArray(msg.images) && msg.images.length > 0 && (
                     <div className="bot-images-section fade-in">
                       {msg.images.map((img) => (
-                        <img key={img} alt="" className="bot-image" src={img} />
+                        <img alt="" className="bot-image" key={img} src={img} />
                       ))}
                     </div>
                   )}
@@ -349,9 +352,9 @@ function BotMessage({ msg, feedback, onFeedback, isMessageComplete }) {
               {!msg.isTemporarySession && (
                 <div className="feedback-inside-bubble">
                   <FeedbackBar
+                    disabled={feedbackDisabled}
                     messageId={feedbackTargetId}
                     show={!msg.loading}
-                    disabled={feedbackDisabled}
                     state={feedback}
                     onFeedback={onFeedback}
                   />
@@ -411,6 +414,7 @@ export default function ChatBox({
   isTemporarySession,
   onTypingDone,
   previewUser,
+  isPreviewMode,
 }) {
   const [feedback, setFeedback] = useState({});
   const [showModal, setShowModal] = useState(false);
@@ -608,10 +612,13 @@ export default function ChatBox({
 
           return (
             <BotMessage
+              feedback={feedback}
+              isMessageComplete={isMessageComplete}
               key={key}
               msg={{
                 ...msg,
                 isTemporarySession,
+                isPreviewMode,
                 onTypingDone: () => {
                   const completionKey = msg.correlationId || getBubbleId(msg);
                   if (completionKey) {
@@ -626,8 +633,6 @@ export default function ChatBox({
                   }
                 },
               }}
-              isMessageComplete={isMessageComplete}
-              feedback={feedback}
               onFeedback={handleFeedback}
             />
           );
@@ -664,4 +669,5 @@ ChatBox.propTypes = {
   isTemporarySession: PropTypes.bool,
   onTypingDone: PropTypes.func,
   previewUser: PropTypes.object,
+  isPreviewMode: PropTypes.bool,
 };

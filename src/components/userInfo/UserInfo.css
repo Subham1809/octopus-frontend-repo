@@ -34,15 +34,25 @@
   color: #fff;
 }
 
-/* Avatar styling */
+/* Fix avatar cut-off issue */
+.user-info-avatar-wrapper {
+  display: flex;
+  align-items: center;
+  height: 40px; /* slightly bigger than avatar */
+}
+
 .user-info-avatar {
   width: 36px;
   height: 36px;
-  background-size: cover;
-  background-position: center;
   border-radius: 50%;
-  border: 2px solid transparent;
-  transition: border-color 0.2s ease;
+  overflow: hidden; /* critical */
+  flex-shrink: 0;
+}
+
+/* Ensure wrapper never clips children */
+.user-info-wrapper {
+  align-items: center;
+  line-height: normal;
 }
 
 .user-info-avatar.open {
@@ -148,4 +158,32 @@
 
 .user-info-logout span {
   font-size: 14px;
+}
+
+.user-info-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.user-info-avatar-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* White arrow */
+.user-info-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.user-info-arrow-icon {
+  transition: transform 0.2s ease;
+}
+
+.user-info-arrow-icon.open {
+  transform: rotate(180deg);
 }

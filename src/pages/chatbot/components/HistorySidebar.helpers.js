@@ -225,13 +225,20 @@ export function shouldSkipClick(lockRef) {
 }
 
 export async function hydrateMessages(session, newList) {
-  if (Array.isArray(newList) && newList.length > 0) {
-    return newList.map((m) => ({ ...m, loadedFromHistory: true }));
-  }
+  const source =
+    Array.isArray(newList) && newList.length > 0
+      ? newList
+      : session.fullMessages;
 
-  return session.fullMessages.map((m) => ({
+  return source.map((m) => ({
     ...m,
+
+    // 🔑 preserve original data
     loadedFromHistory: true,
+
+    // 🔑 add derived timestamps (DO NOT overwrite existing fields)
+    __userTime: m?.QUERY_TIME || '',
+    __botTime: m?.RESPONSE_TIME || '',
   }));
 }
 

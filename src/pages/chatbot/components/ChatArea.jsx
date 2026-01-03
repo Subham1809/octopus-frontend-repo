@@ -58,7 +58,7 @@ export default function ChatArea({
   setIsTemporary,
 }) {
   const [isBotStreaming, setIsBotStreaming] = useState(false);
-  const [isBotLocked, setIsBotLocked] = useState(false);
+  // const [isBotLocked, setIsBotLocked] = useState(false);
 
   const directLineTokenRef = useRef(null);
 
@@ -80,6 +80,8 @@ export default function ChatArea({
     message: '',
     type: 'warning',
   });
+
+  const [isQueryLocked, setIsQueryLocked] = useState(false);
 
   const deleteTempDoc = async () => {
     let correlationId = generateCorrelationId();
@@ -160,7 +162,7 @@ export default function ChatArea({
         window.__chatLatency = null;
 
         setIsBotStreaming(false);
-        setIsBotLocked(false);
+        // setIsBotLocked(false);
       }
     },
     [addMessageToSession]
@@ -243,20 +245,8 @@ export default function ChatArea({
 
       const newUserEntry = { user_type: 'User', message: safeText };
 
-      const mappedFilters = { ...activeFilters };
-      if (mappedFilters.businessUnitId && user?.userBusinessUnits) {
-        mappedFilters.businessUnitId = resolveBusinessUnitSiteId(
-          mappedFilters.businessUnitId,
-          user.userBusinessUnits
-        );
-      }
-
-      const filterEntry = buildFilterSnapshot(mappedFilters);
-
+      // TEMP CHAT: filters are NOT sent to backend
       const history = [...tempChatHistoryRef.current, newUserEntry];
-      if (filterEntry) {
-        history.push(filterEntry);
-      }
 
       let fileBase64 = null;
       let filetype = null;
@@ -373,7 +363,8 @@ export default function ChatArea({
     }
     setChatStarted(true);
     setIsBotStreaming(true);
-    setIsBotLocked(true);
+    // setIsBotLocked(true);
+    setIsQueryLocked(true);
     {
       const corr = generateCorrelationId();
       logUIEvent(`${corr} | ${userEmail} | FE | Temp send message | inputbox`);
@@ -413,8 +404,8 @@ export default function ChatArea({
     const tempBotId = `bot_${Date.now()}_${uuid()}`;
     setChatStarted(true);
     setIsBotStreaming(true);
-    setIsBotLocked(true);
-
+    // setIsBotLocked(true);
+    setIsQueryLocked(true);
     try {
       /* ---------------------------------------------------
        3) Update active filters in UI if changed
@@ -519,7 +510,8 @@ export default function ChatArea({
 
   const handleTypingDone = useCallback(() => {
     setIsBotStreaming(false);
-    setIsBotLocked(false);
+    // setIsBotLocked(false);
+    setIsQueryLocked(false);
     if (onTypingComplete) {
       onTypingComplete();
     }
@@ -535,8 +527,8 @@ export default function ChatArea({
       <FilterSection
         activeFilters={activeFilters}
         isPreviewMode={isPreviewMode}
-        previewUser={previewUser}
         isTemporary={isTemporary}
+        previewUser={previewUser}
         onFiltersChange={(next) => {
           const safeNext = next || {};
           const prev = activeFilters || {};
@@ -598,7 +590,7 @@ export default function ChatArea({
                       'xlsx',
                     ]}
                     disableInput={disableInput}
-                    isBotResponding={isBotLocked}
+                    isBotResponding={isQueryLocked}
                     isTemporary={true}
                     resetInputTrigger={resetInputKey}
                     onSend={handleUserMessage}
@@ -611,16 +603,17 @@ export default function ChatArea({
                   isTemporarySession
                   currentSessionId="TEMP"
                   isBotTyping={isBotStreaming}
+                  isPreviewMode={isPreviewMode}
                   liveMessages={Array.isArray(liveMessages) ? liveMessages : []}
-                  onTypingDone={handleTypingDone}
                   previewUser={previewUser}
+                  onTypingDone={handleTypingDone}
                 />
                 <div className="input-wrapper">
                   <InputBox
                     allowFileOnly
                     deleteTempDocBeforeUpload={deleteTempDoc}
                     disableInput={disableInput}
-                    isBotResponding={isBotLocked}
+                    isBotResponding={isQueryLocked}
                     isTemporary={true}
                     resetInputTrigger={resetInputKey}
                     onSend={handleUserMessage}
@@ -636,17 +629,18 @@ export default function ChatArea({
                 <ChatBox
                   currentSessionId={currentSessionId}
                   isBotTyping={isBotStreaming}
+                  isPreviewMode={isPreviewMode}
                   isTemporarySession={false}
                   liveMessages={Array.isArray(liveMessages) ? liveMessages : []}
-                  onTypingDone={handleTypingDone}
                   previewUser={previewUser}
+                  onTypingDone={handleTypingDone}
                 />
                 <div className="input-wrapper">
                   <InputBox
                     allowFileOnly={false}
                     allowedFileTypes={['png', 'jpg', 'jpeg']}
                     disableInput={disableInput}
-                    isBotResponding={isBotLocked}
+                    isBotResponding={isQueryLocked}
                     isTemporary={false}
                     resetInputTrigger={resetInputKey}
                     onSend={handleUserMessage}
@@ -661,7 +655,7 @@ export default function ChatArea({
                     allowFileOnly={false}
                     allowedFileTypes={['png', 'jpg', 'jpeg']}
                     disableInput={disableInput}
-                    isBotResponding={isBotLocked}
+                    isBotResponding={isQueryLocked}
                     isTemporary={false}
                     resetInputTrigger={resetInputKey}
                     onSend={handleUserMessage}
