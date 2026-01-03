@@ -123,10 +123,10 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
               </span>
               <input
                 className="hidden-date-input"
+                max={today}
+                min={oneYearAgo}
                 ref={fromDateRef}
                 type="date"
-                min={oneYearAgo}
-                max={today}
                 value={fromDate}
                 onChange={(e) => {
                   setFromDate(e.target.value);
@@ -162,10 +162,10 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
               </span>
               <input
                 className="hidden-date-input"
+                max={today}
+                min={fromDate || oneYearAgo} // If FROM not chosen, allow last 12 months
                 ref={toDateRef}
                 type="date"
-                min={fromDate || oneYearAgo} // If FROM not chosen, allow last 12 months
-                max={today}
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
               />

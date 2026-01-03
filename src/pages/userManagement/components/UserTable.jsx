@@ -248,11 +248,11 @@ const UserTable = ({
 
       <EditUser
         show={showEditUserModal}
+        showToastOut={showToast}
         user={userToEdit}
+        userRole={userRole.role}
         onClose={() => setShowEditUserModal(false)}
         onUsersListChange={onUsersListChange}
-        userRole={userRole.role}
-        showToastOut={showToast}
       />
 
       {toast.show && (

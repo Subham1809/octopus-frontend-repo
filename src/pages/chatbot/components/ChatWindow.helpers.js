@@ -261,23 +261,44 @@ function resolveStandardMerge(list, botMsgObj, idx, mergeKey) {
   return [...list, rnm_newBotBubble(botMsgObj, mergeKey)];
 }
 
+function isHistoryHydration(list) {
+  return Array.isArray(list) && list.some((m) => m.loadedFromHistory === true);
+}
+
+function handleNullBot(list, userMsgObj, isHistory) {
+  if (!isHistory && userMsgObj) {
+    return [...list, userMsgObj];
+  }
+  return list;
+}
+
 // ===================================================
 //   MAIN function (now very small → low complexity)
 // ===================================================
 export function resolveNextMessages(base, userMsgObj, botMsgObj, ..._extra) {
   const list = Array.isArray(base) ? base : [];
+  const historyMode = isHistoryHydration(list);
 
+  // --------------------------------------------------
   // 1 — null botMsgObj guard
+  // --------------------------------------------------
   if (!botMsgObj) {
-    return [...list, ...(userMsgObj ? [userMsgObj] : [])];
-  }
-  // 3 — user-msg branch
-  const userBranch = resolveIfUserMessage(list, userMsgObj, botMsgObj);
-  if (userBranch) {
-    return userBranch;
+    return handleNullBot(list, userMsgObj, historyMode);
   }
 
-  // 4 — compute merge key
+  // --------------------------------------------------
+  // 2 — user-msg branch (LIVE ONLY)
+  // --------------------------------------------------
+  if (!historyMode) {
+    const userBranch = resolveIfUserMessage(list, userMsgObj, botMsgObj);
+    if (userBranch) {
+      return userBranch;
+    }
+  }
+
+  // --------------------------------------------------
+  // 3 — compute merge key
+  // --------------------------------------------------
   const mergeKey =
     botMsgObj.message_id ||
     botMsgObj.replyToId ||
@@ -303,32 +324,34 @@ export function resolveNextMessages(base, userMsgObj, botMsgObj, ..._extra) {
     return candidates.includes(mergeKey);
   });
 
-  // 5 — follow-up branch
+  // --------------------------------------------------
+  // 4 — follow-up branch
+  // --------------------------------------------------
   if (rnm_isFollowUp(list, botMsgObj)) {
     const followUpResult = resolveFollowUp(list, botMsgObj, idx);
 
-    // Case 1: returned a new list
     if (Array.isArray(followUpResult)) {
       return followUpResult;
     }
 
-    // Case 2: cleaned follow-up chunk (images)
     if (idx !== -1) {
-      // merge sanitized chunk, NOT the original botMsgObj
       rnm_mergeBubble(list[idx], followUpResult);
       return [...list];
     }
 
-    // fallback (rare)
     botMsgObj = followUpResult;
   }
 
-  // 6 — null safety
+  // --------------------------------------------------
+  // 5 — null safety
+  // --------------------------------------------------
   if (!botMsgObj) {
     return list;
   }
 
-  // 7 — normal merge
+  // --------------------------------------------------
+  // 6 — normal merge
+  // --------------------------------------------------
   return resolveStandardMerge(list, botMsgObj, idx, mergeKey);
 }
 
@@ -368,8 +391,12 @@ function pickFirstString(obj, keys) {
 }
 
 function mapRecordToMessages(m) {
-  const when = parseEpochOrDateString(m?._ts, m?.QUERY_DATE, m?.QUERY_TIME);
-  const time = toDisplayTime(when);
+  const userWhen = parseEpochOrDateString(null, m?.QUERY_DATE, m?.QUERY_TIME);
+
+  const botWhen = parseEpochOrDateString(null, m?.QUERY_DATE, m?.RESPONSE_TIME);
+
+  const userTime = userWhen ? toDisplayTime(userWhen) : '';
+  const botTime = botWhen ? toDisplayTime(botWhen) : '';
 
   const userText = pickFirstString(m, [
     'QUERY_TEXT',
@@ -409,8 +436,9 @@ function mapRecordToMessages(m) {
       id: `${m?.MESSAGE_ID || crypto.randomUUID()}__user`,
       type: 'user',
       text: userText,
-      time,
-      _when: when,
+
+      time: userTime,
+      _when: userWhen,
     });
   }
 
@@ -421,7 +449,6 @@ function mapRecordToMessages(m) {
       id: `${messageId}__bot`,
       type: 'bot',
 
-      // ABSOLUTELY REQUIRED for feedback hydration
       finalActivityId: messageId,
       activityId: messageId,
       trueActivityId: messageId,
@@ -431,13 +458,11 @@ function mapRecordToMessages(m) {
       images,
       sources,
       followups,
-      time,
-      _when: when,
 
-      // feedback from backend
+      time: botTime,
+      _when: botWhen,
+
       thumbFeedback: m?.THUMB_FEEDBACK || null,
-
-      // marks this as history (buttons enabled)
       loadedFromHistory: true,
 
       loading: false,
@@ -448,22 +473,61 @@ function mapRecordToMessages(m) {
   return out;
 }
 
+// function pairHistoryMessages(flat) {
+//   const result = [];
+
+//   for (let i = 0; i < flat.length; i += 1) {
+//     const curr = flat[i];
+//     const next = flat[i + 1];
+
+//     // valid user → bot pair
+//     if (curr.type === 'user' && next?.type === 'bot') {
+//       result.push(curr, next);
+//       i += 1;
+//       continue;
+//     }
+
+//     // orphan user → skip
+//     if (curr.type === 'user') {
+//       continue;
+//     }
+
+//     // bot-only message
+//     result.push(curr);
+//   }
+
+//   return result;
+// }
+
 export function normalizeBackendMessages(list) {
   if (!Array.isArray(list)) {
     return [];
   }
 
-  const msgs = [];
+  let seq = 0;
+  const flat = [];
+
   for (const rec of list) {
-    msgs.push(...mapRecordToMessages(rec));
+    const msgs = mapRecordToMessages(rec);
+    for (const m of msgs) {
+      flat.push({ ...m, _seq: seq++ });
+    }
   }
 
-  return msgs.sort((a, b) => {
-    if (a._when === b._when) {
-      return a.type === 'user' ? -1 : 1;
+  flat.sort((a, b) => {
+    const aw = Number.isFinite(a._when) ? a._when : Number.MAX_SAFE_INTEGER;
+    const bw = Number.isFinite(b._when) ? b._when : Number.MAX_SAFE_INTEGER;
+
+    if (aw !== bw) {
+      return aw - bw;
     }
-    return a._when - b._when;
+
+    // ✅ final deterministic tie-break (preserves original order)
+    return a._seq - b._seq;
   });
+
+  // strip helper field
+  return flat.map(({ _seq, ...m }) => m);
 }
 
 /* Avoid duplicate literal via constants */

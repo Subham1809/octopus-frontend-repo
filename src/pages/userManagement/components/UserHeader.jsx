@@ -94,8 +94,8 @@ const UserHeader = ({
           {/* Export Button */}
           <Button
             className="userManagement_Header_ExportButton"
-            onClick={() => setShowExportModal(true)}
             disabled={selectedUsers.length === 0}
+            onClick={() => setShowExportModal(true)}
           >
             <FaDownload /> Export Chat history
           </Button>
@@ -166,10 +166,10 @@ const UserHeader = ({
       {/* Add User Modal */}
       <AddUser
         show={showAddUserModal}
+        showToastOut={showToastOut}
+        userRole={userRole.role}
         onClose={() => setShowAddUserModal(false)}
         onSubmit={handleSubmit}
-        userRole={userRole.role}
-        showToastOut={showToastOut}
       />
 
       {/* Export Chat History Modal */}

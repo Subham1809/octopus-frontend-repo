@@ -165,7 +165,7 @@ export default function TypingText({
             <div className="galaxy-bg" />
             <div className="thinking-content">
               <div className="loader-spinner" />
-              <span key={thinkingText} className="thinking-text">
+              <span className="thinking-text" key={thinkingText}>
                 {thinkingText}
               </span>
             </div>

@@ -85,8 +85,8 @@ export default function Navbar() {
               // Pass both value + setter so UserManagement can embed Chatbot
               <UserManagement
                 chatUserEmail={chatUserEmail}
-                setChatUserEmail={setChatUserEmail}
                 previewUser={previewUser}
+                setChatUserEmail={setChatUserEmail}
                 setPreviewUser={setPreviewUser}
               />
             )}

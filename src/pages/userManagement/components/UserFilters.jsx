@@ -15,8 +15,6 @@ const UserFilters = ({
   useEffect(() => {
     setFilters(initialFilters);
   }, [initialFilters]);
-  // eslint-disable-next-line no-console
-  console.log('userRole', userRole);
   if (!show) {
     return null;
   }

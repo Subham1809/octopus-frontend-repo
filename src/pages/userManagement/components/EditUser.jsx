@@ -744,10 +744,10 @@ const EditUser = ({
                   <Form.Label className="field-label">Business Unit</Form.Label>
                   <Form.Select
                     className="kuok-select"
+                    disabled={isSuperAdmin}
                     id="businessUnit"
                     value={formData.businessUnit}
                     onChange={handleChange}
-                    disabled={isSuperAdmin}
                   >
                     <option value="">Select</option>
                     {Object.keys(businessUnits).map((bu) => (
@@ -850,12 +850,12 @@ const EditUser = ({
                         </span>
                         <button
                           className="path-remove"
-                          type="button"
                           disabled={isSuperAdmin}
                           style={{
                             opacity: isSuperAdmin ? 0.4 : 1,
                             cursor: isSuperAdmin ? 'not-allowed' : 'pointer',
                           }}
+                          type="button"
                           onClick={() =>
                             !isSuperAdmin && handleRemovePath(item)
                           }

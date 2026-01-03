@@ -9,8 +9,8 @@ const Chatbot = ({ previewUser, setPreviewUser }) => {
     <div className="chat-wrapper">
       {' '}
       <ChatWindow
-        previewUserEmail={previewUser?.email || null}
         previewUser={previewUser}
+        previewUserEmail={previewUser?.email || null}
         setPreviewUser={setPreviewUser}
       />{' '}
     </div>

@@ -70,6 +70,27 @@ function canSendMessage({
   return { ok: true };
 }
 
+function validateBeforeSendHelper({
+  isBotResponding,
+  isTemporary,
+  hasUploadedFileInSession,
+  message,
+  selectedFile,
+  allowFileOnly,
+}) {
+  if (isBotResponding) {
+    return { ok: false };
+  }
+
+  return canSendMessage({
+    isTemp: isTemporary,
+    hasUploadedFile: hasUploadedFileInSession,
+    message,
+    selectedFile,
+    allowFileOnly,
+  });
+}
+
 export default function InputBox({
   onSend,
   resetInputTrigger,
@@ -88,6 +109,8 @@ export default function InputBox({
     useState(false);
 
   const [isUploadLocked, setIsUploadLocked] = useState(false);
+  const isTempInputDisabled = isTemporary && !hasUploadedFileInSession;
+  const MAX_CHAR_LIMIT = 500;
 
   /* -------------------------------------------
      NEW: Remount file input every time we reset
@@ -221,6 +244,7 @@ export default function InputBox({
 
     setSelectedFile(null);
     setFileBase64(null);
+    setHasUploadedFileInSession(false);
     setFileInputKey(Date.now());
   };
 
@@ -229,18 +253,17 @@ export default function InputBox({
     if (!ta) {
       return;
     }
+    const MAX_HEIGHT = 200;
 
     ta.style.height = 'auto';
-    ta.style.height = `${ta.scrollHeight}px`;
 
-    const cs = window.getComputedStyle(ta);
-    const DEFAULT_LINE_HEIGHT = 20; // top-level constant
+    const scrollH = ta.scrollHeight;
+    const capped = Math.min(scrollH, MAX_HEIGHT);
 
-    const lineHeight =
-      Number.parseInt(cs.lineHeight, 10) || DEFAULT_LINE_HEIGHT;
+    ta.style.height = `${capped}px`;
 
-    const lines = Math.max(1, Math.floor(ta.scrollHeight / lineHeight));
-    setIsExpanded(lines > 1);
+    // expanded only while growing, not while scrolling
+    setIsExpanded(scrollH <= MAX_HEIGHT && scrollH > 36);
   }, []);
 
   const handleKeyDown = (e) => {
@@ -265,18 +288,22 @@ export default function InputBox({
       return;
     }
 
-    setMessage(e.target.value);
+    const nextValue = e.target.value;
+
+    // hard stop at 500 chars
+    if (nextValue.length > MAX_CHAR_LIMIT) {
+      return;
+    }
+
+    setMessage(nextValue);
     requestAnimationFrame(resizeAndSetState);
   };
 
   const submitMessage = () => {
-    if (isBotResponding) {
-      return;
-    }
-
-    const validation = canSendMessage({
-      isTemp: isTemporary,
-      hasUploadedFile: hasUploadedFileInSession,
+    const validation = validateBeforeSendHelper({
+      isBotResponding,
+      isTemporary,
+      hasUploadedFileInSession,
       message,
       selectedFile,
       allowFileOnly,
@@ -409,11 +436,14 @@ export default function InputBox({
 
           <textarea
             className="chatWindow_UserInputBox"
-            disabled={isBotResponding || disableInput}
+            disabled={isBotResponding || disableInput || isTempInputDisabled}
+            maxLength={MAX_CHAR_LIMIT}
             placeholder={
-              isBotResponding
-                ? 'Please wait, bot is responding...'
-                : 'Ask Anything'
+              isTempInputDisabled
+                ? 'Upload a document to start asking questions'
+                : isBotResponding
+                  ? 'Please wait, bot is responding...'
+                  : 'Ask Anything'
             }
             ref={textareaRef}
             rows={1}
@@ -421,6 +451,14 @@ export default function InputBox({
             onChange={handleChange}
             onKeyDown={handleKeyDown}
           />
+
+          <div
+            className={`chatWindow_charCounter ${
+              message.length === MAX_CHAR_LIMIT ? 'limitReached' : ''
+            }`}
+          >
+            {message.length}/{MAX_CHAR_LIMIT}
+          </div>
 
           <button
             className="chatWindow_UserInputSendQueryButton"

@@ -2,7 +2,7 @@ import PropTypes from 'prop-types';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BiSolidSearchAlt2 } from 'react-icons/bi';
 import { FaRegEdit, FaTrashAlt } from 'react-icons/fa';
-import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import { FiTrash2 } from 'react-icons/fi';
 import Modal from 'react-modal';
 
 import './HistorySidebar.css';
@@ -15,6 +15,8 @@ import {
   normalizeFilterFromHistory,
   confirmDelete,
 } from './HistorySidebar.helpers.js';
+import CloseIcon from '../../../assets/Close_Icon.png';
+import OpenIcon from '../../../assets/Open_Icon.png';
 import Toast from '../../../components/toast/Toast.jsx';
 
 Modal.setAppElement('#root');
@@ -110,7 +112,11 @@ function HS_Header({ isOpen, toggleSidebar }) {
         className="toggle-btn"
         onClick={toggleSidebar}
       >
-        {isOpen ? <FiChevronLeft /> : <FiChevronRight />}
+        <img
+          alt={isOpen ? 'Open sidebar' : 'Close sidebar'}
+          className="sidebar-toggle-icon"
+          src={isOpen ? OpenIcon : CloseIcon}
+        />
       </button>
     </div>
   );
@@ -221,7 +227,6 @@ function HS_SessionList({
           clickLockRef={clickLockRef}
           currentSessionId={currentSessionId}
           exitTemporaryMode={exitTemporaryMode}
-          switchingFromTemp={switchingFromTemp}
           isPreviewMode={isPreviewMode}
           key={session.id}
           openDeleteModal={openDeleteModal}
@@ -229,6 +234,7 @@ function HS_SessionList({
           setActiveFilters={setActiveFilters}
           setCurrentSessionId={setCurrentSessionId}
           setIsTemporary={setIsTemporary}
+          switchingFromTemp={switchingFromTemp}
         />
       ))}
     </ul>
@@ -421,11 +427,11 @@ export default function HistorySidebar(props) {
       {isOpen ? (
         <>
           <HS_NewChatBlock
+            currentSessionId={currentSessionId}
             exitTemporaryMode={exitTemporaryMode}
             isPreviewMode={isPreviewMode}
             setActiveFilters={setActiveFilters}
             startNewChat={startNewChat}
-            currentSessionId={currentSessionId}
           />
 
           <HS_SearchBlock
@@ -459,22 +465,50 @@ export default function HistorySidebar(props) {
       ) : null}
 
       <Modal
+        shouldCloseOnOverlayClick
         className="deleteModal"
         isOpen={isDeleteModalOpen}
         overlayClassName="deleteModalOverlay"
         onRequestClose={handleCancelDelete}
       >
-        <h2>Delete Chat</h2>
-        <p>
-          Are you sure you want to delete{' '}
-          <strong>{sessionToDelete?.title || 'this chat'}</strong>?
-        </p>
-        <div className="deleteModal_Actions">
-          <button className="confirm-btn" onClick={handleConfirmDelete}>
-            Yes, Delete
-          </button>
-          <button className="cancel-btn" onClick={handleCancelDelete}>
+        {/* ICON (TOP) */}
+        <button
+          aria-label="Delete chat"
+          className="deleteModalIconBtn"
+          type="button"
+          onClick={handleConfirmDelete}
+        >
+          <FiTrash2 size={18} />
+        </button>
+
+        {/* TEXT (BELOW ICON) */}
+        <div className="deleteModalText">
+          <h2 className="deleteModalTitle">Delete Chat</h2>
+
+          <p className="deleteModalDesc">
+            Are you sure you want to delete chat{' '}
+            <span className="deleteModalChatTitle">
+              “{sessionToDelete?.title || 'this chat'}”
+            </span>
+            ?
+          </p>
+        </div>
+
+        {/* ACTIONS */}
+        <div className="deleteModalActions">
+          <button
+            className="deletemodal_cancel-btn"
+            type="button"
+            onClick={handleCancelDelete}
+          >
             Cancel
+          </button>
+          <button
+            className="deletemodal_confirm-btn"
+            type="button"
+            onClick={handleConfirmDelete}
+          >
+            Yes, Delete
           </button>
         </div>
       </Modal>

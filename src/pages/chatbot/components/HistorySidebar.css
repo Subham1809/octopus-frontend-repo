@@ -212,14 +212,6 @@
   animation: fadeIn 0.2s ease-in-out;
 }
 
-.deleteModal h2 {
-  margin-top: 0;
-  margin-bottom: 12px;
-  font-size: 20px;
-  font-weight: 600;
-  color: #333;
-}
-
 .deleteModal p {
   margin-bottom: 20px;
   font-size: 15px;
@@ -231,36 +223,6 @@
   display: flex;
   justify-content: flex-end; /*  align buttons to the right */
   gap: 12px;
-}
-
-.confirm-btn {
-  background: #e74c3c;
-  color: #ffffff;
-  border: none;
-  padding: 8px 16px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: background 0.2s;
-}
-
-.confirm-btn:hover {
-  background: #c0392b;
-}
-
-.cancel-btn {
-  background: #f0f0f0;
-  color: #333;
-  border: none;
-  padding: 8px 16px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: background 0.2s;
-}
-
-.cancel-btn:hover {
-  background: #ddd;
 }
 
 /* Smooth fade animation */
@@ -318,4 +280,116 @@
   background-color: #d3d3d3 !important;
   color: #4a4a4a !important;
   border-color: #bdbdbd !important;
+}
+
+/* Modal container */
+.deleteModalIconBtn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: #b42318; /* dark red */
+  color: #b42318;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin-bottom: 14px;
+  z-index: 1;
+}
+
+/* OUTER (light) circle */
+.deleteModalIconBtn::before {
+  content: '';
+  position: absolute;
+  inset: -6px; /* controls outer ring size */
+  border-radius: 50%;
+  background: #fdecec; /* light red */
+  z-index: -1;
+}
+
+.deleteModal {
+  width: 420px;
+  background: #fff;
+  border-radius: 10px;
+  padding: 18px;
+  outline: none;
+}
+
+/* Text block */
+.deleteModalText {
+  text-align: left;
+}
+
+/* Title */
+.deleteModalTitle {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
+}
+
+/* Description */
+.deleteModalDesc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #6b7280;
+}
+
+/* Chat title emphasis */
+.deleteModalChatTitle {
+  font-weight: 600;
+  color: #111827;
+}
+
+/* Actions (RIGHT aligned) */
+.deleteModalActions {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Cancel */
+.cancel-btn {
+  background: transparent;
+  border: none;
+  color: #6b7280;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.deletemodal_cancel-btn {
+  background: none;
+  color: #c0392b;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 0.2s;
+}
+
+.deletemodal_cancel-btn:hover {
+  background: #c0392b;
+  color: #ffffff;
+}
+
+/* Confirm delete */
+.deletemodal_confirm-btn {
+  background: #b42318; /* SAME red as icon */
+  border: 1px solid #b42318;
+  color: #ffffff;
+  font-size: 14px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.deletemodal_confirm-btn:hover {
+  background-color: #ffffff;
+  color: #c0392b;
 }

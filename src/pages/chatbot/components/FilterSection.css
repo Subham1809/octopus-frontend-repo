@@ -196,11 +196,6 @@
   cursor: pointer;
 }
 
-.checkbox-text {
-  font-size: 14px;
-  color: #333;
-}
-
 /* Toggle switch */
 .switch {
   position: relative;
@@ -289,4 +284,75 @@ input:checked + .slider:before {
 
 .preview-user-avatar {
   border: 2px solid #fff;
+}
+
+/* Base (unchecked) */
+.temp-checkbox-ui {
+  width: 18px;
+  height: 18px;
+  border: 1.75px solid #777; /* BLACK by default */
+  border-radius: 4px;
+  background: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.15s ease;
+}
+
+/* Tick (hidden by default) */
+.temp-checkbox-ui::after {
+  content: '';
+  width: 8px;
+  height: 4px;
+  border-left: 2px solid #d92d20;
+  border-bottom: 2px solid #d92d20;
+  transform: rotate(-45deg);
+  opacity: 0;
+  margin-top: -2px;
+}
+
+/* Checked → red border + tick */
+.temp-checkbox input:checked + .temp-checkbox-ui {
+  border-color: #d92d20;
+}
+
+.temp-checkbox input:checked + .temp-checkbox-ui::after {
+  opacity: 1;
+}
+
+/* Disabled */
+.temp-checkbox input:disabled + .temp-checkbox-ui {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Hide native checkbox for custom UI */
+.temp-checkbox input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  color: #777;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center; /* KEY: vertical centering */
+  gap: 8px;
+  cursor: pointer;
+}
+
+.checkbox-text {
+  font-size: 14px;
+  line-height: 1; /* prevents baseline jump */
+  display: flex;
+  align-items: center; /* aligns text center to box */
+  color: #777;
+}
+
+/* Ensure checkbox box aligns perfectly */
+.temp-checkbox {
+  display: inline-flex;
+  align-items: center;
 }
