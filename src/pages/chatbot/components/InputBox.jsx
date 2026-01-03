@@ -149,6 +149,16 @@ export default function InputBox({
   const textareaRef = useRef(null);
   const fileRef = useRef(null);
 
+  const getPlaceholderText = () => {
+    if (isTempInputDisabled) {
+      return 'Upload a document to start asking questions';
+    }
+    if (isBotResponding) {
+      return 'Please wait, bot is responding...';
+    }
+    return 'Ask Anything';
+  };
+
   /* Reset Input State When Chat Mode Changes */
   React.useEffect(() => {
     setMessage('');
@@ -438,13 +448,7 @@ export default function InputBox({
             className="chatWindow_UserInputBox"
             disabled={isBotResponding || disableInput || isTempInputDisabled}
             maxLength={MAX_CHAR_LIMIT}
-            placeholder={
-              isTempInputDisabled
-                ? 'Upload a document to start asking questions'
-                : isBotResponding
-                  ? 'Please wait, bot is responding...'
-                  : 'Ask Anything'
-            }
+            placeholder={getPlaceholderText()}
             ref={textareaRef}
             rows={1}
             value={message}

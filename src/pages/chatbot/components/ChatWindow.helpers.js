@@ -473,32 +473,6 @@ function mapRecordToMessages(m) {
   return out;
 }
 
-// function pairHistoryMessages(flat) {
-//   const result = [];
-
-//   for (let i = 0; i < flat.length; i += 1) {
-//     const curr = flat[i];
-//     const next = flat[i + 1];
-
-//     // valid user → bot pair
-//     if (curr.type === 'user' && next?.type === 'bot') {
-//       result.push(curr, next);
-//       i += 1;
-//       continue;
-//     }
-
-//     // orphan user → skip
-//     if (curr.type === 'user') {
-//       continue;
-//     }
-
-//     // bot-only message
-//     result.push(curr);
-//   }
-
-//   return result;
-// }
-
 export function normalizeBackendMessages(list) {
   if (!Array.isArray(list)) {
     return [];
@@ -522,7 +496,7 @@ export function normalizeBackendMessages(list) {
       return aw - bw;
     }
 
-    // ✅ final deterministic tie-break (preserves original order)
+    //  final deterministic tie-break (preserves original order)
     return a._seq - b._seq;
   });
 

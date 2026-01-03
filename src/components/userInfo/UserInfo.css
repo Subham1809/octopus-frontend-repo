@@ -6,6 +6,7 @@
   align-items: center;
   gap: 10px;
   cursor: pointer;
+  line-height: normal;
 }
 
 .user-info-wrapper.right {
@@ -39,6 +40,7 @@
   display: flex;
   align-items: center;
   height: 40px; /* slightly bigger than avatar */
+  gap: 6px;
 }
 
 .user-info-avatar {
@@ -47,12 +49,6 @@
   border-radius: 50%;
   overflow: hidden; /* critical */
   flex-shrink: 0;
-}
-
-/* Ensure wrapper never clips children */
-.user-info-wrapper {
-  align-items: center;
-  line-height: normal;
 }
 
 .user-info-avatar.open {
@@ -158,19 +154,6 @@
 
 .user-info-logout span {
   font-size: 14px;
-}
-
-.user-info-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-}
-
-.user-info-avatar-wrapper {
-  display: flex;
-  align-items: center;
-  gap: 6px;
 }
 
 /* White arrow */
