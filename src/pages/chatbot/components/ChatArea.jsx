@@ -23,7 +23,6 @@ import {
   areFiltersEqual,
   resolveBusinessUnitSiteId,
   extractLast5Pairs,
-  // buildFilterSnapshot,
 } from './ChatArea.helpers.js';
 import ChatBox from './ChatBox.jsx';
 import FilterSection from './FilterSection.jsx';
@@ -224,6 +223,9 @@ export default function ChatArea({
     if (directLineRef.current) {
       sessionRef.current = currentSessionId;
     }
+
+    //  CRITICAL: reset per-session watermark state
+    messageWatermarks.current = {};
   }, [currentSessionId]);
 
   useEffect(() => {
@@ -457,18 +459,8 @@ export default function ChatArea({
       /* ---------------------------------------------------
        4) Build last-5 history USING per-message filters
     --------------------------------------------------- */
-      const nextMessages = [
-        ...(Array.isArray(liveMessages) ? liveMessages : []),
-        {
-          type: 'user',
-          text: safeText,
-          filters: { ...mappedFilters },
-          loading: false,
-          animateTyping: false,
-        },
-      ];
 
-      const historyPairs = extractLast5Pairs(mappedFilters, user, nextMessages);
+      const historyPairs = extractLast5Pairs(mappedFilters, user, liveMessages);
 
       /* ---------------------------------------------------
        5) Build payload (BU already siteId here)

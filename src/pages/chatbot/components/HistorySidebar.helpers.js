@@ -253,20 +253,34 @@ export function applySessionFilters(session, setActiveFilters) {
   setActiveFilters({ ...EMPTY_FILTERS });
 }
 
-export async function handleSessionClick({
+export function handleSessionClick({
   session,
   clickLockRef,
   setCurrentSessionId,
   setActiveFilters,
+  setSessionLiveMessages,
+  setChatResetKey,
+  setSessionLoading,
 }) {
   if (shouldSkipClick(clickLockRef)) {
     return;
   }
 
-  const latest = await fetchSessionMessages(session.id);
-  const hydrated = await hydrateMessages(session, latest);
+  setSessionLoading(true);
 
-  setCurrentSessionId(session.id, hydrated);
+  // clear live buffers (already fixed)
+  setSessionLiveMessages({});
+  setChatResetKey((k) => k + 1);
+
+  setCurrentSessionId(session.id);
+  applySessionFilters(session, setActiveFilters);
+
+  setSessionLiveMessages({});
+
+  // optional UI reset (already in your code)
+  setChatResetKey((k) => k + 1);
+
+  setCurrentSessionId(session.id);
   applySessionFilters(session, setActiveFilters);
 }
 
