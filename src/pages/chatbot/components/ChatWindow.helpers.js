@@ -265,8 +265,8 @@ function isHistoryHydration(list) {
   return Array.isArray(list) && list.some((m) => m.loadedFromHistory === true);
 }
 
-function handleNullBot(list, userMsgObj, isHistory) {
-  if (!isHistory && userMsgObj) {
+function handleNullBot(list, userMsgObj, _isHistory) {
+  if (userMsgObj) {
     return [...list, userMsgObj];
   }
   return list;
@@ -289,7 +289,9 @@ export function resolveNextMessages(base, userMsgObj, botMsgObj, ..._extra) {
   // --------------------------------------------------
   // 2 — user-msg branch (LIVE ONLY)
   // --------------------------------------------------
-  if (!historyMode) {
+  const isLiveUserInput = userMsgObj && !userMsgObj.loadedFromHistory;
+
+  if (isLiveUserInput) {
     const userBranch = resolveIfUserMessage(list, userMsgObj, botMsgObj);
     if (userBranch) {
       return userBranch;
@@ -620,4 +622,50 @@ export function mapFilter(filterObj) {
     documentType,
     documentTypePath,
   };
+}
+
+function deriveTurnKey(msg) {
+  if (msg.finalActivityId || msg.trueActivityId || msg.activityId) {
+    return msg.finalActivityId || msg.trueActivityId || msg.activityId;
+  }
+
+  if (typeof msg.id === 'string') {
+    return msg.id.replace(/__(user|bot)$/, '');
+  }
+
+  return null;
+}
+
+export function pairMessagesByTurn(messages) {
+  const turnMap = new Map();
+
+  for (const msg of messages) {
+    const key = deriveTurnKey(msg);
+    if (!key) {
+      continue;
+    }
+
+    const entry = turnMap.get(key) || { user: null, bot: null };
+
+    if (msg.type === 'user') {
+      entry.user = msg;
+    } else if (msg.type === 'bot') {
+      entry.bot = msg;
+    }
+
+    turnMap.set(key, entry);
+  }
+
+  const ordered = [];
+
+  for (const entry of turnMap.values()) {
+    if (entry.user) {
+      ordered.push(entry.user);
+    }
+    if (entry.bot) {
+      ordered.push(entry.bot);
+    }
+  }
+
+  return ordered;
 }

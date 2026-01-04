@@ -15,9 +15,22 @@ import {
   updateOrInsertSession,
   extractFilter,
   mapFilter,
+  pairMessagesByTurn,
 } from './ChatWindow.helpers.js';
 import HistorySidebar from './HistorySidebar.jsx';
 import './chatwindow.css';
+
+function shouldBlockSessionAppend(isHydratingRef) {
+  return isHydratingRef.current === true;
+}
+
+function canAppendToExistingSession(existingSessionId, sessionLiveMessages) {
+  return (
+    Boolean(existingSessionId) &&
+    existingSessionId !== TEMP_SESSION_ID &&
+    sessionLiveMessages?.[existingSessionId]?.length > 0
+  );
+}
 
 export default function ChatWindow({ previewUser }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -36,6 +49,8 @@ export default function ChatWindow({ previewUser }) {
   const toggleSidebar = useCallback(() => setSidebarOpen((p) => !p), []);
   const switchingFromTemp = React.useRef(false);
   const isHydratingFromHistoryRef = React.useRef(false);
+  const activeWriteSessionIdRef = React.useRef(null);
+  const isBotStreamingRef = React.useRef(false);
 
   /* -----------------------------------------------------------------------------------------
      PATCH 1: FULL FILTER RESET on "New Chat" with localStorage cleanup
@@ -110,8 +125,25 @@ export default function ChatWindow({ previewUser }) {
     setActiveFilters(EMPTY_FILTERS);
   }, [previewUser]);
 
+  // ALWAYS keep activeWriteSessionIdRef in sync with UI session
+  useEffect(() => {
+    //  Do NOT move write target while bot is still streaming
+    if (
+      currentSessionId &&
+      !isHydratingFromHistoryRef.current &&
+      !isBotStreamingRef.current
+    ) {
+      activeWriteSessionIdRef.current = currentSessionId;
+    }
+  }, [currentSessionId]);
+
   const createSessionFromMessage = useCallback(
     (userMessage, userMsgObj, _b, isTemp = false) => {
+      //  NEW: prevent leakage during session switch / hydration
+      if (shouldBlockSessionAppend(isHydratingFromHistoryRef)) {
+        return currentSessionId;
+      }
+
       if (isTemp) {
         setTemporarySession(
           (p) =>
@@ -129,8 +161,7 @@ export default function ChatWindow({ previewUser }) {
         return TEMP_SESSION_ID;
       }
 
-      const existingSessionId =
-        currentSessionId || localStorage.getItem('currentSessionId');
+      const existingSessionId = currentSessionId;
 
       const isTempExisting =
         existingSessionId === TEMP_SESSION_ID ||
@@ -140,14 +171,13 @@ export default function ChatWindow({ previewUser }) {
         localStorage.removeItem('currentSessionId');
       }
 
-      if (
-        existingSessionId &&
-        existingSessionId !== TEMP_SESSION_ID &&
-        sessionLiveMessages[existingSessionId]?.length > 0
-      ) {
+      if (canAppendToExistingSession(existingSessionId, sessionLiveMessages)) {
+        activeWriteSessionIdRef.current = existingSessionId;
+        const safeUserMsg = { ...userMsgObj };
+
         setSessionLiveMessages((p) => ({
           ...p,
-          [existingSessionId]: [...(p[existingSessionId] || []), userMsgObj],
+          [existingSessionId]: [...(p[existingSessionId] || []), safeUserMsg],
         }));
 
         setChatSessions((prev) =>
@@ -182,7 +212,11 @@ export default function ChatWindow({ previewUser }) {
       };
 
       setChatSessions((prev) => [newSession, ...prev]);
-      setSessionLiveMessages((p) => ({ ...p, [id]: [userMsgObj] }));
+      const safeUserMsg = { ...userMsgObj };
+
+      setSessionLiveMessages((p) => ({ ...p, [id]: [safeUserMsg] }));
+
+      activeWriteSessionIdRef.current = id;
       setCurrentSessionId(id);
       localStorage.setItem('currentSessionId', id);
       return id;
@@ -191,10 +225,24 @@ export default function ChatWindow({ previewUser }) {
   );
 
   const addMessageToSession = useCallback(
-    (sessionId, userMsgObj, botMsgObj, options = {}) => {
-      if (isHydratingFromHistoryRef.current) {
+    (_sessionId, userMsgObj, botMsgObj, options = {}) => {
+      const sessionId = String(
+        _sessionId || activeWriteSessionIdRef.current || ''
+      );
+
+      if (!sessionId || isHydratingFromHistoryRef.current) {
         return;
       }
+
+      if (botMsgObj) {
+        isBotStreamingRef.current = true;
+      }
+
+      if (botMsgObj?.finalActivityId || botMsgObj?.activityId) {
+        // final chunk heuristics (good enough)
+        isBotStreamingRef.current = false;
+      }
+
       if (options?.resetSession && sessionId === TEMP_SESSION_ID) {
         setSessionLiveMessages((prev) => {
           const clone = { ...prev };
@@ -207,6 +255,7 @@ export default function ChatWindow({ previewUser }) {
 
       setSessionLiveMessages((prev) => {
         const base = [...(prev[sessionId] || [])];
+
         const resolved = resolveNextMessages(
           base,
           userMsgObj,
@@ -214,7 +263,10 @@ export default function ChatWindow({ previewUser }) {
           options
         );
 
-        return { ...prev, [sessionId]: resolved };
+        // 🔒 CRITICAL: break shared object references
+        const safeResolved = resolved.map((m) => ({ ...m }));
+
+        return { ...prev, [sessionId]: safeResolved };
       });
 
       if (sessionId === TEMP_SESSION_ID) {
@@ -296,12 +348,11 @@ export default function ChatWindow({ previewUser }) {
           )
         );
 
+        const orderedMessages = pairMessagesByTurn(mapped);
+
         setSessionLiveMessages((prev) => ({
           ...prev,
-          [String(sessionId)]: mapped.map((m) => ({
-            ...m,
-            loadedFromHistory: true,
-          })),
+          [String(sessionId)]: orderedMessages,
         }));
       }
 
@@ -314,20 +365,51 @@ export default function ChatWindow({ previewUser }) {
   );
 
   const loadBackendSession = useCallback(
-    (sessionId, backendMessages) => {
-      // 🔒 LOCK live appends
+    async (sessionId, backendMessages) => {
+      activeWriteSessionIdRef.current = String(sessionId);
       isHydratingFromHistoryRef.current = true;
 
-      //  HARD RESET live messages for this session
-      setSessionLiveMessages((prev) => {
-        const clone = { ...prev };
-        clone[String(sessionId)] = []; // 🔥 THIS LINE FIXES THE BUG
-        return clone;
-      });
+      // HARD RESET live messages
+      setSessionLiveMessages((prev) => ({
+        ...prev,
+        [String(sessionId)]: [],
+      }));
 
       try {
-        const filterObj = extractFilter(backendMessages);
+        let messages = backendMessages;
 
+        //  FETCH IF NOT PROVIDED (this is the missing link)
+        if (!Array.isArray(messages)) {
+          const userData = JSON.parse(localStorage.getItem('user') || '{}');
+          const backendToken = userData?.backendToken;
+          const baseUrl = process.env.REACT_APP_API_BASE_URL;
+
+          if (!backendToken || !baseUrl) {
+            return;
+          }
+
+          const res = await fetch(
+            `${baseUrl}/api/chat/view-chat-by-session/${encodeURIComponent(
+              sessionId
+            )}`,
+            {
+              headers: {
+                Authorization: `Bearer ${backendToken}`,
+                'Content-Type': 'application/json',
+              },
+            }
+          );
+
+          if (!res.ok) {
+            return;
+          }
+
+          const data = await res.json();
+          messages = data?.data?.chats || [];
+        }
+
+        //  EXISTING LOGIC (unchanged)
+        const filterObj = extractFilter(messages);
         if (filterObj) {
           const mapped = mapFilter(filterObj);
           setActiveFilters(EMPTY_FILTERS);
@@ -340,16 +422,14 @@ export default function ChatWindow({ previewUser }) {
 
           setActiveFilters(mapped);
         }
-      } catch (error) {
-        console.warn('FILTER hydration skipped:', error);
+
+        setCurrentSessionIdWithMessages(sessionId, messages);
+      } finally {
+        requestAnimationFrame(() => {
+          isHydratingFromHistoryRef.current = false;
+          setSessionLoading(false);
+        });
       }
-
-      setCurrentSessionIdWithMessages(sessionId, backendMessages);
-
-      // 🔓 UNLOCK after render
-      requestAnimationFrame(() => {
-        isHydratingFromHistoryRef.current = false;
-      });
     },
     [setCurrentSessionIdWithMessages]
   );
@@ -443,6 +523,9 @@ export default function ChatWindow({ previewUser }) {
         startNewChat={startNewChat}
         switchingFromTemp={switchingFromTemp}
         toggleSidebar={toggleSidebar}
+        isHydratingFromHistoryRef={isHydratingFromHistoryRef}
+        setSessionLiveMessages={setSessionLiveMessages}
+        setChatResetKey={setChatResetKey}
       />
 
       <ChatArea

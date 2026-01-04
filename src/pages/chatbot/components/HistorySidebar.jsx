@@ -34,6 +34,9 @@ function SessionItem({
   isPreviewMode,
   openDeleteModal,
   setIsTemporary,
+  isHydratingFromHistoryRef,
+  setSessionLiveMessages,
+  setChatResetKey,
 }) {
   return (
     <li
@@ -63,6 +66,9 @@ function SessionItem({
               clickLockRef,
               setCurrentSessionId,
               setActiveFilters,
+              isHydratingFromHistoryRef,
+              setSessionLiveMessages,
+              setChatResetKey,
             });
           }}
         >
@@ -96,6 +102,9 @@ SessionItem.propTypes = {
   isPreviewMode: PropTypes.bool,
   openDeleteModal: PropTypes.func.isRequired,
   setIsTemporary: PropTypes.func,
+  isHydratingFromHistoryRef: PropTypes.object.isRequired,
+  setSessionLiveMessages: PropTypes.func.isRequired,
+  setChatResetKey: PropTypes.func.isRequired,
 };
 
 /* ============================================
@@ -211,6 +220,9 @@ function HS_SessionList({
   openDeleteModal,
   switchingFromTemp,
   setIsTemporary,
+  isHydratingFromHistoryRef,
+  setSessionLiveMessages,
+  setChatResetKey,
 }) {
   if (filteredSessions.length === 0) {
     return (
@@ -235,6 +247,9 @@ function HS_SessionList({
           setCurrentSessionId={setCurrentSessionId}
           setIsTemporary={setIsTemporary}
           switchingFromTemp={switchingFromTemp}
+          isHydratingFromHistoryRef={isHydratingFromHistoryRef}
+          setSessionLiveMessages={setSessionLiveMessages}
+          setChatResetKey={setChatResetKey}
         />
       ))}
     </ul>
@@ -252,6 +267,9 @@ HS_SessionList.propTypes = {
   openDeleteModal: PropTypes.func.isRequired,
   switchingFromTemp: PropTypes.object,
   setIsTemporary: PropTypes.func,
+  isHydratingFromHistoryRef: PropTypes.object.isRequired,
+  setSessionLiveMessages: PropTypes.func.isRequired,
+  setChatResetKey: PropTypes.func.isRequired,
 };
 
 /* ============================================
@@ -273,6 +291,9 @@ export default function HistorySidebar(props) {
     previewEmail = null,
     setIsTemporary = () => {},
     resetChatUI,
+    isHydratingFromHistoryRef,
+    setSessionLiveMessages,
+    setChatResetKey,
   } = props;
 
   const [localChatSessions, setLocal] = useState([]);
@@ -466,6 +487,9 @@ export default function HistorySidebar(props) {
                 setActiveFilters={handleExternalFilterSet}
                 setCurrentSessionId={setCurrentSessionId}
                 setIsTemporary={setIsTemporary}
+                isHydratingFromHistoryRef={isHydratingFromHistoryRef}
+                setSessionLiveMessages={setSessionLiveMessages}
+                setChatResetKey={setChatResetKey}
               />
             );
           })()}
@@ -551,4 +575,7 @@ HistorySidebar.propTypes = {
   switchingFromTemp: PropTypes.object,
   setIsTemporary: PropTypes.func,
   resetChatUI: PropTypes.func,
+  isHydratingFromHistoryRef: PropTypes.object.isRequired,
+  setSessionLiveMessages: PropTypes.func.isRequired,
+  setChatResetKey: PropTypes.func.isRequired,
 };
