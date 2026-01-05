@@ -3,8 +3,8 @@ import PropTypes from 'prop-types';
 import React, { useState, useEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
 
+import avatarPlaceholder from '../../assets/alt-avatar.png';
 import logoutIcon from '../../assets/LogoutButton.png';
-import avatarPlaceholder from '../../assets/UserImage.png';
 import { getUser } from '../../utils/auth.js';
 
 import './UserInfo.css';

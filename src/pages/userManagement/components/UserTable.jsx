@@ -4,7 +4,7 @@ import { Form, Table, OverlayTrigger, Tooltip } from 'react-bootstrap';
 
 import DeleteUserComp from './DeleteUserComp.jsx';
 import EditUser from './EditUser.jsx';
-import avatarPlaceholder from '../../../assets/BotAvatar.png';
+import avatarPlaceholder from '../../../assets/alt-avatar.png';
 import { ReactComponent as DeleteIcon } from '../../../assets/DeleteIcon.svg';
 import { ReactComponent as EditIcon } from '../../../assets/EditIcon.svg';
 import { ReactComponent as ViewIcon } from '../../../assets/ViewIcon.svg';
@@ -154,7 +154,7 @@ const UserTable = ({
                   onChange={() => toggleUserSelect(user.email)}
                 />
               </td>
-              <td className="d-flex align-items-center">
+              <td className="align-items-center">
                 <img
                   alt={user.name}
                   className="userManagement_UserTable_Avatar"
