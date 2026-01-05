@@ -1,29 +1,30 @@
 import PropTypes from 'prop-types';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import './WelcomeScreen.css';
 
-//   Define shared constants for reuse (ESLint clean)
-const DEFAULT_HEADING = 'Hi there! I’m Kaiva Octopus Bot';
+const DEFAULT_HEADING = "Hi there! I'm Kaiva Octopus Bot";
 const DEFAULT_MESSAGE =
-  'I’m your AI assistant from KUOK, here to help with vessel-related queries and manuals.';
+  "I'm your AI assistant from KUOK, here to help with vessel-related queries and manuals.";
 
-export default function WelcomeScreen({ isTemporary }) {
+export default function WelcomeScreen({ isTemporary, currentSessionId }) {
   const [heading, setHeading] = useState(DEFAULT_HEADING);
   const [welcomeText, setWelcomeText] = useState('');
   const [loading, setLoading] = useState(false);
 
-  //   Fetch welcome message (only for non-temporary mode)
+  const hasFetchedWelcomeRef = useRef(false);
+
   useEffect(() => {
-    if (isTemporary) {
+    if (isTemporary || currentSessionId || hasFetchedWelcomeRef.current) {
       return;
     }
+
+    hasFetchedWelcomeRef.current = true;
 
     const fetchWelcomeData = async () => {
       try {
         setLoading(true);
-        const baseUrl = process.env.REACT_APP_API_BASE_URL;
 
-        //   get stored user token
+        const baseUrl = process.env.REACT_APP_API_BASE_URL;
         const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
         const token = storedUser?.backendToken;
 
@@ -35,23 +36,19 @@ export default function WelcomeScreen({ isTemporary }) {
         });
 
         if (!response.ok) {
-          console.error('  Unauthorized or failed request:', response.status);
           throw new Error(`Request failed: ${response.status}`);
         }
 
         const data = await response.json();
 
-        //   API returns: { status: true, data: { welcomeMessage: "..." } }
         const message =
           data?.data?.welcomeMessage?.trim() ||
           data?.welcomeMessage?.trim() ||
           DEFAULT_MESSAGE;
 
-        // Only heading is constant; message comes from API
         setHeading(DEFAULT_HEADING);
         setWelcomeText(message);
-      } catch (error) {
-        console.error('  Failed to fetch welcome content:', error);
+      } catch {
         setHeading(DEFAULT_HEADING);
         setWelcomeText(DEFAULT_MESSAGE);
       } finally {
@@ -60,9 +57,8 @@ export default function WelcomeScreen({ isTemporary }) {
     };
 
     fetchWelcomeData();
-  }, [isTemporary]);
+  }, [isTemporary, currentSessionId]);
 
-  /* ----------------- Temporary Chat (unchanged) ----------------- */
   if (isTemporary) {
     return (
       <div className="welcome-container">
@@ -70,14 +66,13 @@ export default function WelcomeScreen({ isTemporary }) {
         <h2>{DEFAULT_HEADING}</h2>
         <h3>Temporary Chat</h3>
         <p className="welcome-desc">
-          You’re in a temporary chat. Messages here won’t be saved. When you
-          close this window, your conversation will disappear.
+          You&apos;re in a temporary chat. Messages here won&apos;t be saved.
+          When you close this window, your conversation will disappear.
         </p>
       </div>
     );
   }
 
-  /* ----------------- Normal Chat (API-driven message) ----------------- */
   return (
     <div className="welcome-container">
       <img alt="bot" className="welcome-logo" src="/KuokFavicon.png" />
@@ -96,7 +91,6 @@ export default function WelcomeScreen({ isTemporary }) {
         </>
       )}
 
-      {/*  Static cards remain unchanged */}
       <div className="prompt-card-wrapper">
         <div className="prompt-card">
           How can I confirm correction functioning of QMD in Peregrine Pacific
@@ -117,4 +111,5 @@ export default function WelcomeScreen({ isTemporary }) {
 
 WelcomeScreen.propTypes = {
   isTemporary: PropTypes.bool,
+  currentSessionId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
 };

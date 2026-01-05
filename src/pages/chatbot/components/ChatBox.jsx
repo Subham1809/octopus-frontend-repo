@@ -21,8 +21,8 @@ import {
   logUIError,
   generateCorrelationId,
 } from '../../../../src/telemetry/index.js';
+import UserImage from '../../../assets/alt-avatar.png';
 import BotAvatar from '../../../assets/BotAvatar.png';
-import UserImage from '../../../assets/UserImage.png';
 import { getUser } from '../../../utils/auth.js';
 import './ChatBox.css';
 
@@ -412,6 +412,7 @@ export default function ChatBox({
   liveMessages = [],
   isBotTyping,
   isTemporarySession,
+  currentSessionId,
   onTypingDone,
   previewUser,
   isPreviewMode,
@@ -597,6 +598,10 @@ export default function ChatBox({
     <>
       <div className="chat-box" ref={containerRef}>
         {liveMessages.map((msg) => {
+          //  HARD GUARD: TEMP chat must never render non-TEMP messages
+          if (msg.sessionId && msg.sessionId !== currentSessionId) {
+            return null;
+          }
           const key =
             msg.correlationId ||
             msg.trueActivityId ||
@@ -667,6 +672,7 @@ ChatBox.propTypes = {
   liveMessages: PropTypes.array.isRequired,
   isBotTyping: PropTypes.bool,
   isTemporarySession: PropTypes.bool,
+  currentSessionId: PropTypes.string,
   onTypingDone: PropTypes.func,
   previewUser: PropTypes.object,
   isPreviewMode: PropTypes.bool,

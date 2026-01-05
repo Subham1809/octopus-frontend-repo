@@ -502,11 +502,17 @@ export const createHandleBotActivity = (
   directLineRef,
   sessionRef,
   messageWatermarks,
-  addMessageToSession
+  addMessageToSession,
+  resolveSessionId
 ) => {
   return (activity) => {
+    const resolvedSessionId =
+      typeof resolveSessionId === 'function'
+        ? resolveSessionId(activity)
+        : sessionRef.current;
+
     hb_process(activity, {
-      sessionId: sessionRef.current,
+      sessionId: resolvedSessionId,
       userId: directLineRef.current?.userId,
       watermarks: messageWatermarks.current,
       addMessage: addMessageToSession,

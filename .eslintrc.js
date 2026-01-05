@@ -8,7 +8,7 @@ module.exports = {
   },
   overrides: [
     {
-      files: ['src/**/InputBox.jsx'],
+      files: ['src/**/InputBox.jsx', 'src/**/ChatArea.jsx'],
       rules: {
         'sonarjs/cognitive-complexity': 'off',
       },

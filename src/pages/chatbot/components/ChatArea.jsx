@@ -23,6 +23,7 @@ import {
   areFiltersEqual,
   resolveBusinessUnitSiteId,
   extractLast5Pairs,
+  // buildFilterSnapshot,
 } from './ChatArea.helpers.js';
 import ChatBox from './ChatBox.jsx';
 import FilterSection from './FilterSection.jsx';
@@ -55,6 +56,7 @@ export default function ChatArea({
   previewUser,
   isTemporary,
   setIsTemporary,
+  activeWriteSessionIdRef,
 }) {
   const [isBotStreaming, setIsBotStreaming] = useState(false);
   const directLineTokenRef = useRef(null);
@@ -131,11 +133,19 @@ export default function ChatArea({
 
   const handleBotActivity = useCallback(
     (activity) => {
+      const wrappedAddMessage = (sessionId, userMsg, botMsg, options) => {
+        if (botMsg) {
+          botMsg.sessionId = sessionRef.current;
+        }
+        addMessageToSession(sessionId, userMsg, botMsg, options);
+      };
+
       createHandleBotActivity(
         directLineRef,
         sessionRef,
         messageWatermarks,
-        addMessageToSession
+        wrappedAddMessage,
+        () => activeWriteSessionIdRef?.current || sessionRef.current
       )(activity);
 
       if (
@@ -223,9 +233,6 @@ export default function ChatArea({
     if (directLineRef.current) {
       sessionRef.current = currentSessionId;
     }
-
-    //  CRITICAL: reset per-session watermark state
-    messageWatermarks.current = {};
   }, [currentSessionId]);
 
   useEffect(() => {
@@ -459,8 +466,18 @@ export default function ChatArea({
       /* ---------------------------------------------------
        4) Build last-5 history USING per-message filters
     --------------------------------------------------- */
+      const nextMessages = [
+        ...(Array.isArray(liveMessages) ? liveMessages : []),
+        {
+          type: 'user',
+          text: safeText,
+          filters: { ...mappedFilters },
+          loading: false,
+          animateTyping: false,
+        },
+      ];
 
-      const historyPairs = extractLast5Pairs(mappedFilters, user, liveMessages);
+      const historyPairs = extractLast5Pairs(mappedFilters, user, nextMessages);
 
       /* ---------------------------------------------------
        5) Build payload (BU already siteId here)
@@ -570,6 +587,7 @@ export default function ChatArea({
         activeFilters={activeFilters}
         isPreviewMode={isPreviewMode}
         isTemporary={isTemporary}
+        isBotStreaming={isBotStreaming}
         previewUser={previewUser}
         onFiltersChange={(next) => {
           const safeNext = next || {};
@@ -631,7 +649,7 @@ export default function ChatArea({
       <div className="chat-body">
         {isTemporary ? (
           <>
-            {(!liveMessages || liveMessages.length === 0) && !chatStarted ? ( // 👈 updated
+            {(!liveMessages || liveMessages.length === 0) && !chatStarted ? (
               <>
                 <WelcomeScreen isTemporary />
                 <div className="input-wrapper">
@@ -646,7 +664,7 @@ export default function ChatArea({
                       'xlsx',
                     ]}
                     disableInput={disableInput}
-                    isBotResponding={isQueryLocked}
+                    isBotResponding={isTemporary ? false : isQueryLocked}
                     isTemporary={true}
                     resetInputTrigger={resetInputKey}
                     onSend={handleUserMessage}
@@ -669,7 +687,7 @@ export default function ChatArea({
                     allowFileOnly
                     deleteTempDocBeforeUpload={deleteTempDoc}
                     disableInput={disableInput}
-                    isBotResponding={isQueryLocked}
+                    isBotResponding={isTemporary ? false : isQueryLocked}
                     isTemporary={true}
                     resetInputTrigger={resetInputKey}
                     onSend={handleUserMessage}
@@ -756,4 +774,7 @@ ChatArea.propTypes = {
   isPreviewMode: PropTypes.bool,
   isTemporary: PropTypes.bool,
   setIsTemporary: PropTypes.func,
+  activeWriteSessionIdRef: PropTypes.shape({
+    current: PropTypes.string,
+  }),
 };

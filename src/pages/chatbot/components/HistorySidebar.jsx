@@ -30,6 +30,7 @@ function SessionItem({
   exitTemporaryMode,
   setCurrentSessionId,
   setActiveFilters,
+  setSessionLoading,
   clickLockRef,
   isPreviewMode,
   openDeleteModal,
@@ -66,6 +67,7 @@ function SessionItem({
               clickLockRef,
               setCurrentSessionId,
               setActiveFilters,
+              setSessionLoading,
               isHydratingFromHistoryRef,
               setSessionLiveMessages,
               setChatResetKey,
@@ -98,6 +100,8 @@ SessionItem.propTypes = {
   exitTemporaryMode: PropTypes.func,
   setCurrentSessionId: PropTypes.func.isRequired,
   setActiveFilters: PropTypes.func.isRequired,
+
+  setSessionLoading: PropTypes.func.isRequired,
   clickLockRef: PropTypes.object.isRequired,
   isPreviewMode: PropTypes.bool,
   openDeleteModal: PropTypes.func.isRequired,
@@ -215,6 +219,7 @@ function HS_SessionList({
   exitTemporaryMode,
   setCurrentSessionId,
   setActiveFilters,
+  setSessionLoading,
   clickLockRef,
   isPreviewMode,
   openDeleteModal,
@@ -245,6 +250,7 @@ function HS_SessionList({
           session={session}
           setActiveFilters={setActiveFilters}
           setCurrentSessionId={setCurrentSessionId}
+          setSessionLoading={setSessionLoading}
           setIsTemporary={setIsTemporary}
           switchingFromTemp={switchingFromTemp}
           isHydratingFromHistoryRef={isHydratingFromHistoryRef}
@@ -262,6 +268,7 @@ HS_SessionList.propTypes = {
   exitTemporaryMode: PropTypes.func,
   setCurrentSessionId: PropTypes.func.isRequired,
   setActiveFilters: PropTypes.func.isRequired,
+  setSessionLoading: PropTypes.func.isRequired,
   clickLockRef: PropTypes.object.isRequired,
   isPreviewMode: PropTypes.bool.isRequired,
   openDeleteModal: PropTypes.func.isRequired,
@@ -294,6 +301,7 @@ export default function HistorySidebar(props) {
     isHydratingFromHistoryRef,
     setSessionLiveMessages,
     setChatResetKey,
+    setSessionLoading,
   } = props;
 
   const [localChatSessions, setLocal] = useState([]);
@@ -486,6 +494,7 @@ export default function HistorySidebar(props) {
                 openDeleteModal={openDeleteModal}
                 setActiveFilters={handleExternalFilterSet}
                 setCurrentSessionId={setCurrentSessionId}
+                setSessionLoading={setSessionLoading}
                 setIsTemporary={setIsTemporary}
                 isHydratingFromHistoryRef={isHydratingFromHistoryRef}
                 setSessionLiveMessages={setSessionLiveMessages}
@@ -575,6 +584,7 @@ HistorySidebar.propTypes = {
   switchingFromTemp: PropTypes.object,
   setIsTemporary: PropTypes.func,
   resetChatUI: PropTypes.func,
+  setSessionLoading: PropTypes.func.isRequired,
   isHydratingFromHistoryRef: PropTypes.object.isRequired,
   setSessionLiveMessages: PropTypes.func.isRequired,
   setChatResetKey: PropTypes.func.isRequired,
