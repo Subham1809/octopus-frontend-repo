@@ -251,22 +251,18 @@ const UserScreen = ({ setChatUserEmail, setPreviewUser }) => {
       const downloadUrl = data.downloadLink;
       const fileName = data.fileName || 'chat_history.xlsx';
 
-      // Create a hidden iframe to force download without preview
-      const iframe = document.createElement('iframe');
-      iframe.style.display = 'none';
-      iframe.src = downloadUrl;
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.setAttribute('download', fileName);
 
-      document.body.append(iframe);
+      // Use append() instead of appendChild()
+      document.body.append(link);
 
-      // Fallback via <a download> (for Firefox)
-      setTimeout(() => {
-        const link = document.createElement('a');
-        link.href = downloadUrl;
-        link.setAttribute('download', fileName);
-        document.body.append(link);
-        link.click();
-        link.remove();
-      }, 500);
+      // Trigger the download
+      link.click();
+
+      // Use remove() instead of parentNode.removeChild()
+      link.remove();
 
       showToast('Chat history exported successfully', 'success');
     } catch (error) {
@@ -280,6 +276,7 @@ const UserScreen = ({ setChatUserEmail, setPreviewUser }) => {
       setLoading(false);
     }
   };
+
   const refreshUsersAfterDelete = async () => {
     await fetchUsers();
     setCurrentPage(1);
