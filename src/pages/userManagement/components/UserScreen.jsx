@@ -150,6 +150,7 @@ const UserScreen = ({ setChatUserEmail, setPreviewUser }) => {
 
   useEffect(() => {
     setCurrentPage(1);
+    setSelectedUsers([]);
   }, [searchQuery, filters]);
   // Calculate select-all status based on the current page selection
   const selectAllStatus = paginatedUsers.every(

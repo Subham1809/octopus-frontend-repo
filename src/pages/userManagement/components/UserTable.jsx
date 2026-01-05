@@ -21,6 +21,10 @@ const formatRole = (role) => {
     return '-';
   }
 
+  if (role === 'user') {
+    return 'Bot User';
+  }
+
   return role
     .split('_')
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
