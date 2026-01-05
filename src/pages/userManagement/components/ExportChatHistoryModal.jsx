@@ -81,7 +81,6 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
     try {
       if (handleExport) {
         await handleExport(payload);
-        showToast('Chat history exported successfully', 'success');
       }
       handleClose();
     } catch {
