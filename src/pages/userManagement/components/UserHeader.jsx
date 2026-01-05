@@ -12,6 +12,21 @@ import { ReactComponent as FilterIcon } from '../../../assets/filterIcon.svg';
 import { ReactComponent as SearchIcon } from '../../../assets/searchIcon.svg';
 import { getUser } from '../../../utils/auth.js';
 
+const formatRole = (role) => {
+  if (!role) {
+    return '-';
+  }
+
+  if (role === 'user') {
+    return 'Bot User';
+  }
+
+  return role
+    .split('_')
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ');
+};
+
 const UserHeader = ({
   searchQuery,
   setSearchQuery,
@@ -115,7 +130,9 @@ const UserHeader = ({
         <div className="d-flex flex-wrap gap-2">
           {filters.role && (
             <div className="d-flex align-items-center bg-light border rounded-pill px-3 py-1">
-              <span className="me-2 text-muted">Role: {filters.role}</span>
+              <span className="me-2 text-muted">
+                Role: {formatRole(filters.role)}
+              </span>
               <button
                 className="btn btn-sm p-0 border-0 bg-transparent text-secondary"
                 onClick={() => onApplyFilters({ ...filters, role: '' })}

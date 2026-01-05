@@ -1,6 +1,6 @@
 import PropTypes from 'prop-types';
 import React, { useState, useRef } from 'react';
-import { Modal, Button, Form } from 'react-bootstrap';
+import { Modal, Button, Form, Spinner } from 'react-bootstrap';
 import { FaRegCalendarAlt } from 'react-icons/fa';
 
 import Toast from '../../../components/toast/Toast.jsx'; // Make sure to import the Toast component
@@ -47,6 +47,7 @@ const handleKeyDown = (e, ref) => {
 const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
+  const [loading, setLoading] = useState(false);
 
   const fromDateRef = useRef(null);
   const toDateRef = useRef(null);
@@ -80,11 +81,13 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
     // Pass the payload to the parent function for API call
     try {
       if (handleExport) {
+        setLoading(true);
         await handleExport(payload);
-        showToast('Chat history exported successfully', 'success');
       }
       handleClose();
+      setLoading(false);
     } catch {
+      setLoading(false);
       showToast('Failed to export chat history', 'error');
     }
   };
@@ -177,8 +180,22 @@ const ExportChatHistoryModal = ({ show, handleClose, handleExport }) => {
             <Button className="cancel-btn" onClick={handleClose}>
               Cancel
             </Button>
-            <Button className="export-btn" onClick={onExport}>
-              Export
+            <Button
+              className="export-btn"
+              onClick={onExport}
+              disabled={loading}
+            >
+              {loading && (
+                <Spinner
+                  as="span"
+                  animation="border"
+                  size="sm"
+                  role="status"
+                  aria-hidden="true"
+                  className="me-2"
+                />
+              )}
+              {loading ? 'Exporting...' : 'Export'}
             </Button>
           </div>
         </Modal.Body>

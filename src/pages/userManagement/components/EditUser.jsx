@@ -1,6 +1,6 @@
 import PropTypes from 'prop-types';
 import React, { useEffect, useRef, useState } from 'react';
-import { Modal, Button, Form, Row, Col } from 'react-bootstrap';
+import { Modal, Button, Form, Row, Col, Spinner } from 'react-bootstrap';
 import { MdDelete } from 'react-icons/md';
 
 import Toast from '../../../components/toast/Toast.jsx';
@@ -164,6 +164,7 @@ const EditUser = ({
 
   const [existingPaths, setExistingPaths] = useState([]); // original permissions
   const [assignedPaths, setAssignedPaths] = useState([]); // newly added only
+  const [loading, setLoading] = useState(false);
 
   const [removedPaths, setRemovedPaths] = useState([]);
   const isSuperAdmin = formData.role === 'super_admin';
@@ -509,6 +510,7 @@ const EditUser = ({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setLoading(true);
 
     const { name, status, role } = formData;
     if (!name || !status || !role) {
@@ -590,6 +592,8 @@ const EditUser = ({
       );
       console.error('Error updating user:', error);
       showToast('Failed to update user.', 'error');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -859,10 +863,20 @@ const EditUser = ({
           </Button>
           <Button
             className="btn-primary-cta"
-            disabled={!isChanged}
+            disabled={!isChanged && loading}
             type="submit"
           >
-            Submit
+            {loading && (
+              <Spinner
+                as="span"
+                animation="border"
+                size="sm"
+                role="status"
+                aria-hidden="true"
+                className="me-2"
+              />
+            )}
+            {loading ? 'Submiting...' : 'Submit'}
           </Button>
         </Modal.Footer>
       </Form>
