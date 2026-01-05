@@ -9,9 +9,9 @@ const DEFAULT_TEXT =
 const CHAR_LIMIT = 150;
 
 const DEFAULT_MESSAGES = [
-  { id: 1, label: 'Failure message 1 (Failure primary)', text: DEFAULT_TEXT },
-  { id: 2, label: 'Failure message 2 (Failure Secondary)', text: DEFAULT_TEXT },
-  { id: 3, label: 'Failure message 3 (Failure Secondary)', text: DEFAULT_TEXT },
+  { id: 1, label: 'Bot API Failure -1', text: DEFAULT_TEXT },
+  { id: 2, label: 'User Access Restriction -2', text: DEFAULT_TEXT },
+  { id: 3, label: 'SharePoint Access Restriction -3', text: DEFAULT_TEXT },
 ];
 
 const FailureMessage = ({ config, loading, saving, onSave, userRole }) => {
@@ -25,17 +25,17 @@ const FailureMessage = ({ config, loading, saving, onSave, userRole }) => {
       const messages = [
         {
           id: 1,
-          label: 'Failure message 1 (Failure primary)',
+          label: 'Bot API Failure -1',
           text: config.failureMessage1 || DEFAULT_TEXT,
         },
         {
           id: 2,
-          label: 'Failure message 2 (Failure Secondary)',
+          label: 'User Access Restriction -2',
           text: config.failureMessage2 || DEFAULT_TEXT,
         },
         {
           id: 3,
-          label: 'Failure message 3 (Failure Secondary)',
+          label: 'SharePoint Access Restriction -3',
           text: config.failureMessage3 || DEFAULT_TEXT,
         },
       ];
