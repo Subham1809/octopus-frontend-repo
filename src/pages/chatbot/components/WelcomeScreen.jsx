@@ -66,7 +66,7 @@ export default function WelcomeScreen({ isTemporary }) {
   if (isTemporary) {
     return (
       <div className="welcome-container">
-        <img alt="bot" className="welcome-logo" src="/Logo.png" />
+        <img alt="bot" className="welcome-logo" src="/KuokFavicon.png" />
         <h2>{DEFAULT_HEADING}</h2>
         <h3>Temporary Chat</h3>
         <p className="welcome-desc">
@@ -80,7 +80,7 @@ export default function WelcomeScreen({ isTemporary }) {
   /* ----------------- Normal Chat (API-driven message) ----------------- */
   return (
     <div className="welcome-container">
-      <img alt="bot" className="welcome-logo" src="/Logo.png" />
+      <img alt="bot" className="welcome-logo" src="/KuokFavicon.png" />
 
       {loading ? (
         <>
