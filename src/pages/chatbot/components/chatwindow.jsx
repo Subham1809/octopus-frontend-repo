@@ -45,12 +45,17 @@ export default function ChatWindow({ previewUser }) {
   const [activeFilters, setActiveFilters] = useState(EMPTY_FILTERS);
   const [sessionLoading, setSessionLoading] = useState(false);
   const [isTemporary, setIsTemporary] = useState(false);
+  const [isBotStreaming, setIsBotStreaming] = useState(false);
 
   const toggleSidebar = useCallback(() => setSidebarOpen((p) => !p), []);
   const switchingFromTemp = React.useRef(false);
   const isHydratingFromHistoryRef = React.useRef(false);
   const activeWriteSessionIdRef = React.useRef(null);
   const isBotStreamingRef = React.useRef(false);
+
+  useEffect(() => {
+    activeWriteSessionIdRef.current = currentSessionId;
+  }, [currentSessionId]);
 
   /* -----------------------------------------------------------------------------------------
      PATCH 1: FULL FILTER RESET on "New Chat" with localStorage cleanup
@@ -136,6 +141,18 @@ export default function ChatWindow({ previewUser }) {
       activeWriteSessionIdRef.current = currentSessionId;
     }
   }, [currentSessionId]);
+
+  useEffect(() => {
+    let raf;
+
+    const sync = () => {
+      setIsBotStreaming(isBotStreamingRef.current === true);
+      raf = requestAnimationFrame(sync);
+    };
+
+    sync();
+    return () => cancelAnimationFrame(raf);
+  }, []);
 
   const createSessionFromMessage = useCallback(
     (userMessage, userMsgObj, _b, isTemp = false) => {
@@ -263,7 +280,7 @@ export default function ChatWindow({ previewUser }) {
           options
         );
 
-        // 🔒 CRITICAL: break shared object references
+        //  CRITICAL: break shared object references
         const safeResolved = resolved.map((m) => ({ ...m }));
 
         return { ...prev, [sessionId]: safeResolved };
@@ -439,12 +456,30 @@ export default function ChatWindow({ previewUser }) {
       setActiveFilters(EMPTY_FILTERS);
       localStorage.removeItem('activeFilters');
 
-      if (!nextIsTemp && currentSessionId) {
-        setSessionFilters((prev) => {
-          const clone = { ...prev };
-          delete clone[currentSessionId];
-          return clone;
+      if (nextIsTemp) {
+        //  ENTER TEMP CHAT
+        setIsTemporary(true);
+        setChatStarted(false); // allow welcome message
+        setCurrentSessionId(TEMP_SESSION_ID);
+
+        setTemporarySession({
+          id: TEMP_SESSION_ID,
+          title: TEMP_SESSION_TITLE,
+          isTemporary: true,
+          messages: [],
         });
+      } else {
+        //  EXIT TEMP CHAT
+        setIsTemporary(false);
+        setTemporarySession(null);
+
+        if (currentSessionId) {
+          setSessionFilters((prev) => {
+            const clone = { ...prev };
+            delete clone[currentSessionId];
+            return clone;
+          });
+        }
       }
     },
     [currentSessionId]
@@ -526,6 +561,7 @@ export default function ChatWindow({ previewUser }) {
         isHydratingFromHistoryRef={isHydratingFromHistoryRef}
         setSessionLiveMessages={setSessionLiveMessages}
         setChatResetKey={setChatResetKey}
+        // setHasSelectedSession={setHasSelectedSession}
       />
 
       <ChatArea
@@ -544,6 +580,8 @@ export default function ChatWindow({ previewUser }) {
         isPreviewMode={Boolean(previewUser)}
         isSessionLoading={sessionLoading}
         isTemporary={isTemporary}
+        isBotStreaming={isBotStreaming}
+        activeWriteSessionIdRef={activeWriteSessionIdRef}
         key={chatResetKey} //  force full remount on New Chat
         liveMessages={liveMessages}
         previewUser={previewUser}

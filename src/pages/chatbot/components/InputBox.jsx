@@ -21,6 +21,8 @@ const TOAST_TYPES = {
   WARNING: 'warning',
 };
 
+const MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
+
 /* -----------------------------------------------------
    Move fileToBase64 to outer scope (unicorn rule)
 ------------------------------------------------------ */
@@ -196,15 +198,33 @@ export default function InputBox({
     if (!file) {
       return;
     }
+
     const user = JSON.parse(localStorage.getItem('user') || '{}');
     const email = user?.email || user?.username || '';
     const correlationId = generateCorrelationId();
+
+    // File size validation (2MB max)
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      showToast(
+        'File size exceeds 2 MB. Please upload a smaller file.',
+        TOAST_TYPES.ERROR
+      );
+
+      logUIError(
+        `${correlationId} | ${email} | FE | file size exceeded | ${INPUTBOX_EVENT} | ${file.size}`
+      );
+
+      // Reset file input so same file can be reselected
+      setFileInputKey(Date.now());
+      return;
+    }
 
     logUIEvent(
       `${correlationId} | ${email} | FE | file selected | ${INPUTBOX_EVENT}`
     );
 
     showToast('File uploaded successfully', TOAST_TYPES.SUCCESS);
+
     if (typeof deleteTempDocBeforeUpload === 'function') {
       try {
         await deleteTempDocBeforeUpload();
@@ -223,9 +243,11 @@ export default function InputBox({
     if (!isValid) {
       const allowed = safeAllowedTypes.map((t) => `.${t}`).join(', ');
       showToast(`Invalid file type. Allowed: ${allowed}`, TOAST_TYPES.ERROR);
+
       logUIError(
         `${correlationId} | ${email} | FE | invalid file type | ${INPUTBOX_EVENT} | .${ext}`
       );
+
       setFileInputKey(Date.now());
       return;
     }

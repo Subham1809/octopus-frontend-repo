@@ -17,6 +17,8 @@ export default function TypingText({
   const intervalRef = useRef(null);
   const completeOnce = useRef(false);
   const renderCountRef = useRef(0);
+  const fullTextRef = useRef('');
+
   const [thinkingText, setThinkingText] = useState('');
 
   renderCountRef.current += 1;
@@ -155,6 +157,32 @@ export default function TypingText({
       }
     };
   }, [text, forceThinking]);
+
+  useEffect(() => {
+    if (typeof text === 'string') {
+      fullTextRef.current = text;
+    }
+  }, [text]);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      // If tab is hidden, instantly finish typing
+      if (
+        document.hidden &&
+        fullTextRef.current &&
+        displayedText !== fullTextRef.current &&
+        !completeOnce.current
+      ) {
+        instantShow(fullTextRef.current);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [displayedText]);
 
   return (
     <div className="typing-animated-wrapper">

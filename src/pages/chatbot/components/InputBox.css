@@ -329,6 +329,9 @@
   background-color: #f0f0f0 !important;
   color: #4a4a4a !important;
   cursor: not-allowed !important;
+  border-radius: 22px;
+  padding-left: 9px;
+  /* border: 1px solid red; */
 }
 
 /* ======================================================

@@ -60,6 +60,7 @@ OptionItem.propTypes = {
 export default function FilterSection({
   onTemporaryToggle,
   isTemporary,
+  isBotStreaming,
   onFiltersChange,
   activeFilters = {},
   isPreviewMode = false,
@@ -879,7 +880,7 @@ export default function FilterSection({
                   <input
                     aria-label="Temporary chat"
                     checked={isTemporary}
-                    disabled={isPreviewMode}
+                    disabled={isPreviewMode || (!isTemporary && isBotStreaming)}
                     type="checkbox"
                     onChange={handleTemporary}
                   />
@@ -899,6 +900,7 @@ export default function FilterSection({
 FilterSection.propTypes = {
   onTemporaryToggle: PropTypes.func.isRequired,
   isTemporary: PropTypes.bool.isRequired,
+  isBotStreaming: PropTypes.bool,
   activeFilters: PropTypes.object,
   onFiltersChange: PropTypes.func,
   isPreviewMode: PropTypes.bool,

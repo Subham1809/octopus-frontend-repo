@@ -233,10 +233,10 @@ export async function hydrateMessages(session, newList) {
   return source.map((m) => ({
     ...m,
 
-    // 🔑 preserve original data
+    //  preserve original data
     loadedFromHistory: true,
 
-    // 🔑 add derived timestamps (DO NOT overwrite existing fields)
+    //  add derived timestamps (DO NOT overwrite existing fields)
     __userTime: m?.QUERY_TIME || '',
     __botTime: m?.RESPONSE_TIME || '',
   }));
