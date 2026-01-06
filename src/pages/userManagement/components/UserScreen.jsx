@@ -192,7 +192,6 @@ const UserScreen = ({ setChatUserEmail, setPreviewUser }) => {
 
     if (selectedUsers.length === 0) {
       showToast('Please select at least one user', 'info');
-
       return;
     }
 
@@ -226,50 +225,40 @@ const UserScreen = ({ setChatUserEmail, setPreviewUser }) => {
 
       correlationId = response.headers.get('x-correlation-id') || correlationId;
 
-      if (!response.ok) {
-        throw new Error('Failed to export chat history');
-      }
+      const data = await response.json(); // Always parse JSON, even for 402
 
-      const data = await response.json();
-      showToast('export chat history successful', 'success');
+      if (!response.ok || !data.status) {
+        // Show the API error message from the response
+        showToast(data.error || 'Failed to export chat history.', 'info');
 
-      logUIEvent(
-        `${correlationId} | ${email} | FE | export chat history API success | /api/chat/export | ${JSON.stringify(
-          data
-        )}`
-      );
-
-      if (!data.status || !data.downloadLink) {
-        showToast(
-          `${data.message || 'No chat history available for the selected users.'}`,
-          'info'
+        logUIError(
+          `${correlationId} | ${email} | FE | export chat history API error | /api/chat/export | Status: ${response.status} | Error: ${data.error || 'Unknown'}`
         );
-
         return;
       }
 
+      // If export successful
       const downloadUrl = data.downloadLink;
       const fileName = data.fileName || 'chat_history.xlsx';
 
       const link = document.createElement('a');
       link.href = downloadUrl;
       link.setAttribute('download', fileName);
-
-      // Use append() instead of appendChild()
       document.body.append(link);
-
-      // Trigger the download
       link.click();
-
-      // Use remove() instead of parentNode.removeChild()
       link.remove();
 
       showToast('Chat history exported successfully', 'success');
+
+      logUIEvent(
+        `${correlationId} | ${email} | FE | export chat history API success | /api/chat/export | ${JSON.stringify(
+          data
+        )}`
+      );
     } catch (error) {
       logUIError(
-        `${correlationId} | ${email} | FE | export chat history API error | /api/chat/export | Error: ${error.message}`
+        `${correlationId} | ${email} | FE | export chat history API error | /api/chat/export | Exception: ${error.message}`
       );
-
       console.error('Error exporting chat history:', error);
       showToast('Failed to export chat history. Please try again.', 'error');
     } finally {

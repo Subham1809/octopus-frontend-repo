@@ -316,6 +316,7 @@
   background-color: #ccc !important;
   color: #4a4a4a !important;
   cursor: not-allowed !important;
+  margin-right: -5px;
 }
 
 /* Disabled attachment icon */
