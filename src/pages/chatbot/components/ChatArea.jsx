@@ -57,8 +57,10 @@ export default function ChatArea({
   isTemporary,
   setIsTemporary,
   activeWriteSessionIdRef,
+  isBotStreamingRef,
+  isBotStreaming,
 }) {
-  const [isBotStreaming, setIsBotStreaming] = useState(false);
+  // const [isBotStreaming, setIsBotStreaming] = useState(false);
   const directLineTokenRef = useRef(null);
 
   const [resetInputKey, setResetInputKey] = useState(0);
@@ -152,7 +154,7 @@ export default function ChatArea({
         activity.type === 'message' &&
         activity.from?.id !== directLineRef.current?.userId
       ) {
-        setIsBotStreaming(true);
+        // setIsBotStreaming(true);
       }
 
       // === FINAL CHUNK DETECTION ===
@@ -179,8 +181,6 @@ export default function ChatArea({
 
         // clear in-flight latency
         window.__chatLatency = null;
-
-        setIsBotStreaming(false);
       }
     },
     [addMessageToSession]
@@ -234,16 +234,6 @@ export default function ChatArea({
       sessionRef.current = currentSessionId;
     }
   }, [currentSessionId]);
-
-  useEffect(() => {
-    setIsBotStreaming(false);
-  }, [currentSessionId]);
-
-  useEffect(() => {
-    if (!liveMessages || liveMessages.length === 0) {
-      setIsBotStreaming(false);
-    }
-  }, [liveMessages]);
 
   // Reset input box whenever session changes (normal or temporary)
   useEffect(() => {
@@ -413,7 +403,7 @@ export default function ChatArea({
       createSessionFromMessage(safeText, userMsg, null, true);
     }
     setChatStarted(true);
-    setIsBotStreaming(true);
+    // setIsBotStreaming(true);
     setIsQueryLocked(true);
     {
       const corr = generateCorrelationId();
@@ -453,7 +443,7 @@ export default function ChatArea({
 
     const tempBotId = `bot_${Date.now()}_${uuid()}`;
     setChatStarted(true);
-    setIsBotStreaming(true);
+    isBotStreamingRef.current = true;
     setIsQueryLocked(true);
     try {
       /* ---------------------------------------------------
@@ -569,12 +559,14 @@ export default function ChatArea({
   /* ---------------- Typing done handler (for GPT-style animation) ----- */
 
   const handleTypingDone = useCallback(() => {
-    setIsBotStreaming(false);
+    if (isBotStreamingRef) {
+      isBotStreamingRef.current = false;
+    }
     setIsQueryLocked(false);
     if (onTypingComplete) {
       onTypingComplete();
     }
-  }, [onTypingComplete]);
+  }, [onTypingComplete, isBotStreamingRef]);
 
   const shouldShowChatBox = useMemo(() => {
     return !isTemporary && (Boolean(currentSessionId) || Boolean(chatStarted));
@@ -585,6 +577,7 @@ export default function ChatArea({
     <div className="chat-area">
       <FilterSection
         activeFilters={activeFilters}
+        chatStarted={chatStarted}
         isPreviewMode={isPreviewMode}
         isTemporary={isTemporary}
         isBotStreaming={isBotStreaming}
@@ -617,7 +610,6 @@ export default function ChatArea({
             tempChatHistoryRef.current = [];
             tempFileUploadedRef.current = false;
             lastTempFileHashRef.current = null;
-            setIsBotStreaming(false);
           } else {
             // Cancel any pending temp request
             if (tempDocAbortRef.current) {
@@ -626,7 +618,6 @@ export default function ChatArea({
             }
 
             // Force unlock UI state
-            setIsBotStreaming(false);
             setIsQueryLocked(false);
 
             // Backend cleanup
@@ -776,5 +767,9 @@ ChatArea.propTypes = {
   setIsTemporary: PropTypes.func,
   activeWriteSessionIdRef: PropTypes.shape({
     current: PropTypes.string,
+  }),
+  isBotStreaming: PropTypes.bool,
+  isBotStreamingRef: PropTypes.shape({
+    current: PropTypes.bool,
   }),
 };
