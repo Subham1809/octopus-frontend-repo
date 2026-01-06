@@ -581,7 +581,7 @@ export const buildPayload = (
   };
   payload.conversation_history = contextMessages;
 
-  if (input?.file && (input.file.size ?? 0) > 0) {
+  if (input?.file) {
     payload.file = {
       base64: input.file.base64,
       name: input.file.name,
