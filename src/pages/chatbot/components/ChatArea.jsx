@@ -403,13 +403,15 @@ export default function ChatArea({
       createSessionFromMessage(safeText, userMsg, null, true);
     }
     setChatStarted(true);
-    // setIsBotStreaming(true);
+    isBotStreamingRef.current = true;
     setIsQueryLocked(true);
     {
       const corr = generateCorrelationId();
       logUIEvent(`${corr} | ${userEmail} | FE | Temp send message | inputbox`);
     }
     await sendTempDocRequest(safeText, input, sessionId);
+    isBotStreamingRef.current = false; //  end when API completes
+    setIsQueryLocked(false);
   };
 
   const handleNormalMessage = (safeText, input) => {
@@ -655,7 +657,7 @@ export default function ChatArea({
                       'xlsx',
                     ]}
                     disableInput={disableInput}
-                    isBotResponding={isTemporary ? false : isQueryLocked}
+                    isBotResponding={isQueryLocked}
                     isTemporary={true}
                     resetInputTrigger={resetInputKey}
                     onSend={handleUserMessage}
@@ -667,7 +669,7 @@ export default function ChatArea({
                 <ChatBox
                   isTemporarySession
                   currentSessionId="TEMP"
-                  isBotTyping={isBotStreaming}
+                  isBotTyping={isQueryLocked}
                   isPreviewMode={isPreviewMode}
                   liveMessages={Array.isArray(liveMessages) ? liveMessages : []}
                   previewUser={previewUser}
@@ -678,7 +680,7 @@ export default function ChatArea({
                     allowFileOnly
                     deleteTempDocBeforeUpload={deleteTempDoc}
                     disableInput={disableInput}
-                    isBotResponding={isTemporary ? false : isQueryLocked}
+                    isBotResponding={isQueryLocked}
                     isTemporary={true}
                     resetInputTrigger={resetInputKey}
                     onSend={handleUserMessage}
