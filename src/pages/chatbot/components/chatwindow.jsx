@@ -255,11 +255,6 @@ export default function ChatWindow({ previewUser }) {
         isBotStreamingRef.current = true;
       }
 
-      if (botMsgObj?.finalActivityId || botMsgObj?.activityId) {
-        // final chunk heuristics (good enough)
-        isBotStreamingRef.current = false;
-      }
-
       if (options?.resetSession && sessionId === TEMP_SESSION_ID) {
         setSessionLiveMessages((prev) => {
           const clone = { ...prev };
@@ -581,6 +576,7 @@ export default function ChatWindow({ previewUser }) {
         isSessionLoading={sessionLoading}
         isTemporary={isTemporary}
         isBotStreaming={isBotStreaming}
+        isBotStreamingRef={isBotStreamingRef}
         activeWriteSessionIdRef={activeWriteSessionIdRef}
         key={chatResetKey} //  force full remount on New Chat
         liveMessages={liveMessages}

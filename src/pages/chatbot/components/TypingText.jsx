@@ -129,18 +129,17 @@ export default function TypingText({
   useEffect(() => {
     let timeouts = [];
 
-    const noText =
-      text === undefined ||
-      text === null ||
-      (typeof text === 'string' && text.trim() === '');
+    // const noText =
+    //   text === undefined ||
+    //   text === null ||
+    //   (typeof text === 'string' && text.trim() === '');
 
-    if (forceThinking || noText) {
+    const shouldThink = forceThinking && (!text || text.trim() === '');
+
+    if (shouldThink) {
       setDisplayedText('');
 
-      // if force thinking = true, set initial immediately
-      if (forceThinking) {
-        setThinkingText('Retrieving');
-      }
+      setThinkingText('Retrieving');
 
       timeouts = [
         setTimeout(() => setThinkingText('Retrieving'), 200),
@@ -148,6 +147,7 @@ export default function TypingText({
         setTimeout(() => setThinkingText('Generating'), 9200),
       ];
     } else {
+      // 🔥 HARD STOP thinking as soon as text appears
       setThinkingText(null);
     }
 
