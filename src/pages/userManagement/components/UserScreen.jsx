@@ -152,10 +152,11 @@ const UserScreen = ({ setChatUserEmail, setPreviewUser }) => {
     setCurrentPage(1);
     setSelectedUsers([]);
   }, [searchQuery, filters]);
+
   // Calculate select-all status based on the current page selection
-  const selectAllStatus = paginatedUsers.every(
-    (u) => selectedUsers.includes(u.email) // Use email instead of id
-  );
+  const selectAllStatus =
+    paginatedUsers.length > 0 &&
+    paginatedUsers.every((u) => selectedUsers.includes(u.email));
 
   // Toggle individual user selection
   const toggleUserSelect = (email) => {

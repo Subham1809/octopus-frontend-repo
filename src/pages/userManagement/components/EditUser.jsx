@@ -520,6 +520,7 @@ const EditUser = ({
 
     if (existingPaths.length === 0 && assignedPaths.length === 0) {
       showToast('User must have at least one assigned path.', 'error');
+      setLoading(false);
       return;
     }
 
