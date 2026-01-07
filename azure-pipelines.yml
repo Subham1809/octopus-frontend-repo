@@ -107,3 +107,16 @@ stages:
               azureSubscription: "$(AzureServiceConnection)"
               appName: "$(App.FrontendAppServiceName)"
               imageName: "$(Registry.RegistryName).azurecr.io/$(App.AppName)-$(Build.SourceBranchName):$(Build.BuildId)"
+
+  - stage: DiskCleanup
+    displayName: Disk Cleanup
+    dependsOn: Deploy
+    condition: always()
+    jobs:
+      - job: CleanupDisk
+        displayName: Clean Docker Resources
+        steps:
+          - script: |
+              docker system prune -af --volumes
+              echo "Disk cleanup completed"
+            displayName: "Docker System Cleanup"          
