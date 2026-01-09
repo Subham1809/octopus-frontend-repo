@@ -51,7 +51,7 @@ function SessionItem({
           className="historySidebar_ChatListContainer-button"
           title={session.title}
           onClick={() => {
-            // ⭐ ALWAYS leave temporary mode when clicking a saved session
+            //  ALWAYS leave temporary mode when clicking a saved session
             if (setIsTemporary) {
               setIsTemporary(false);
             }
@@ -165,7 +165,7 @@ function HS_NewChatBlock({
             return;
           }
 
-          // ⭐ FORCE FILTER RESET FIRST
+          //  FORCE FILTER RESET FIRST
           setActiveFilters({ ...EMPTY_FILTERS });
 
           // Exit temp mode if needed
@@ -431,7 +431,7 @@ export default function HistorySidebar(props) {
     });
 
     if (sessionToDelete?.id === currentSessionId) {
-      resetChatUI(); // ⭐ HARD RESET UI (Welcome Screen)
+      resetChatUI(); //  HARD RESET UI (Welcome Screen)
     }
   };
 
