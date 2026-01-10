@@ -128,12 +128,6 @@ export default function TypingText({
   // Thinking animation (only when no text is being streamed yet)
   useEffect(() => {
     let timeouts = [];
-
-    // const noText =
-    //   text === undefined ||
-    //   text === null ||
-    //   (typeof text === 'string' && text.trim() === '');
-
     const shouldThink = forceThinking && (!text || text.trim() === '');
 
     if (shouldThink) {
@@ -147,7 +141,7 @@ export default function TypingText({
         setTimeout(() => setThinkingText('Generating'), 9200),
       ];
     } else {
-      // 🔥 HARD STOP thinking as soon as text appears
+      // HARD STOP thinking as soon as text appears
       setThinkingText(null);
     }
 
@@ -186,7 +180,6 @@ export default function TypingText({
 
   return (
     <div className="typing-animated-wrapper">
-      {/* <div className="message-text">{displayedText}</div> */}
       <div className="message-text">
         {thinkingText ? (
           <div className="thinking-wrapper">

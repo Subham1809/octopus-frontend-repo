@@ -65,6 +65,7 @@ export default function FilterSection({
   activeFilters = {},
   isPreviewMode = false,
   previewUser = null,
+  setPayloadFleets,
 }) {
   const wrapperRef = useRef(null);
   const justClearedRef = useRef(false);
@@ -241,7 +242,7 @@ export default function FilterSection({
       return;
     }
 
-    // ⭐ CLEAN: offloaded complexity to helper
+    //  CLEAN: offloaded complexity to helper
     if (shouldSkipFleetAPI(loweredRole, permissions, buId, selectedBU)) {
       return;
     }
@@ -278,7 +279,12 @@ export default function FilterSection({
       .then((json) => {
         const folders =
           json?.folders || json?.data?.folders || json?.foldersList || [];
-        setFleets(mapFleets(Array.isArray(folders) ? folders : []));
+
+        const mapped = mapFleets(Array.isArray(folders) ? folders : []);
+        setFleets(mapped);
+
+        //SEND TO CHATAREA
+        setPayloadFleets(mapped);
       })
       .catch((error) => {
         logUIError(
@@ -298,13 +304,13 @@ export default function FilterSection({
     const { role } = safeLocalUser();
     const loweredRole = (role || '').toLowerCase();
 
-    // ⭐ USER ROLE → Do nothing here.
+    //  USER ROLE → Do nothing here.
     // selectBU already handled reset + permission tree + API logic.
     if (loweredRole === 'user') {
       return;
     }
 
-    // ⭐ ADMIN/BUSINESS ONLY RESET LOWER LEVELS
+    //  ADMIN/BUSINESS ONLY RESET LOWER LEVELS
     if (!isHydratingRef.current) {
       resetLowerLevels();
     }
@@ -611,7 +617,6 @@ export default function FilterSection({
       const permissions = Array.isArray(localUser.permissions)
         ? localUser.permissions
         : [];
-
       // Find permissions for this BU
       const permissionList = permissions.filter((p) => {
         return (
@@ -628,7 +633,7 @@ export default function FilterSection({
         setFleets(fleetTree);
         setVessels([]);
         setDocTypes([]);
-
+        setPayloadFleets(fleetTree);
         return; // ← stop here
       }
 
@@ -905,4 +910,5 @@ FilterSection.propTypes = {
   onFiltersChange: PropTypes.func,
   isPreviewMode: PropTypes.bool,
   previewUser: PropTypes.object,
+  setPayloadFleets: PropTypes.func,
 };

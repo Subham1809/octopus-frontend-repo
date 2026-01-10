@@ -83,6 +83,7 @@ export default function ChatArea({
   });
 
   const [isQueryLocked, setIsQueryLocked] = useState(false);
+  const [payloadFleets, setPayloadFleets] = useState([]);
 
   const tempFileUploadedRef = useRef(false);
   const lastTempFileHashRef = useRef(null);
@@ -525,6 +526,7 @@ export default function ChatArea({
               coRelationID: correlationId2,
             },
             filters: payload.filters,
+            selected_permissions: payloadFleets,
             message_id: tempBotId,
           },
         })
@@ -638,6 +640,7 @@ export default function ChatArea({
             setChatStarted(false);
           }
         }}
+        setPayloadFleets={setPayloadFleets}
       />
       <div className="chat-body">
         {isTemporary ? (

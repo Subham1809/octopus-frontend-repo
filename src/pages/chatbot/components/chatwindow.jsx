@@ -521,12 +521,12 @@ export default function ChatWindow({ previewUser }) {
 
     setActiveFilters(EMPTY_FILTERS);
 
-    // ⭐ If switching to a real session → skip ONLY the UI reset
+    //  If switching to a real session → skip ONLY the UI reset
     if (switchingFromTemp.current) {
       return; // Skip clearing currentSessionId + chatStarted
     }
 
-    // ⭐ Normal behaviour: truly exiting temp mode
+    //  Normal behaviour: truly exiting temp mode
     if (currentSessionId === TEMP_SESSION_ID) {
       setCurrentSessionId(null);
       setChatStarted(false);

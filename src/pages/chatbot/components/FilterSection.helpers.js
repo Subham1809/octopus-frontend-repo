@@ -227,7 +227,7 @@ export const syncBU = ({
       resetLowerLevels();
     }
 
-    // ⭐ USER ROLE MUST NOT CALL API
+    //  USER ROLE MUST NOT CALL API
     if (loweredRole === 'user') {
       return;
     }
