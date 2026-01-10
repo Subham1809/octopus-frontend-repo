@@ -526,7 +526,7 @@ export default function ChatArea({
               coRelationID: correlationId2,
             },
             filters: payload.filters,
-            permissions: payloadFleets,
+            selected_permissions: payloadFleets,
             message_id: tempBotId,
           },
         })
