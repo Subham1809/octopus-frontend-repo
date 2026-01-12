@@ -68,6 +68,7 @@ export default function FilterSection({
   setPayloadFleets,
 }) {
   const wrapperRef = useRef(null);
+  const fleetCache = useRef(new Map());
   const justClearedRef = useRef(false);
   const isHydratingRef = useRef(false);
 
@@ -247,6 +248,13 @@ export default function FilterSection({
       return;
     }
 
+    if (fleetCache.current.has(buId)) {
+      const cachedFleets = fleetCache.current.get(buId);
+      setFleets(cachedFleets);
+      setPayloadFleets(cachedFleets);
+      setLoadingFleet(false);
+      return;
+    }
     setLoadingFleet(true);
 
     const url = `${baseUrl}${FLEET_API_PATH}${encodeURIComponent(buId)}`;
@@ -285,6 +293,7 @@ export default function FilterSection({
 
         //SEND TO CHATAREA
         setPayloadFleets(mapped);
+        fleetCache.current.set(buId, mapped);
       })
       .catch((error) => {
         logUIError(
@@ -491,18 +500,7 @@ export default function FilterSection({
       resetLowerLevels,
       fetchFleetData,
     });
-  }, [
-    activeFilters,
-    isTemporary,
-    businessUnits,
-    fleets,
-    vessels,
-    docTypes,
-    selectedBU,
-    selectedFleet,
-    selectedVessel,
-    selectedDocType,
-  ]);
+  }, [activeFilters, isTemporary, businessUnits, loadingFleet]);
 
   useEffect(() => {
     if (isPreviewMode) {
