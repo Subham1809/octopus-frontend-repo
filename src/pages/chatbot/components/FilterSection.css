@@ -8,10 +8,10 @@
 
 .breadcrumb-filter {
   display: flex;
-  align-items: flex-start; /* align from top */
+  align-items: flex-start;
   gap: 8px;
   flex-wrap: wrap;
-  margin-right: 0; /* pushes the toggle to the right */
+  margin-right: 0;
 }
 
 .filter-block {
@@ -38,10 +38,10 @@
   border-radius: 4px;
   display: inline-flex;
   align-items: center;
-  justify-content: space-between; /* arrow goes to right edge */
+  justify-content: space-between;
   gap: 8px;
-  max-width: 250px; /* limit total width */
-  width: auto; /* adapt to content */
+  max-width: 250px;
+  width: auto;
 }
 
 .breadcrumb-item .selected-text {
@@ -52,7 +52,7 @@
 }
 
 .arrow-icon {
-  flex-shrink: 0; /* keeps arrow from shrinking */
+  flex-shrink: 0;
   margin-left: 8px;
   color: #888;
   font-size: 12px;
@@ -68,10 +68,10 @@
 }
 
 .breadcrumb-slash {
-  align-self: center; /* vertically centers between labels */
+  align-self: center;
   color: #888;
   font-size: 18px;
-  padding-top: 18px; /* aligns with text baseline */
+  padding-top: 18px;
   user-select: none;
 }
 
@@ -149,6 +149,8 @@
   cursor: pointer;
   font-size: 14px;
   white-space: nowrap;
+  padding: 8px 4px;
+  border-radius: 4px;
 }
 
 .dropdown-item:hover {
@@ -172,7 +174,7 @@
 
 .filter-header {
   display: flex;
-  justify-content: flex-start; /* <- was flex-end */
+  justify-content: flex-start;
   align-items: center;
   border-bottom: 1px solid #ddd;
   padding-bottom: 5px;
@@ -180,23 +182,21 @@
   min-height: 60px;
 }
 
-/* This guarantees the toggle sits at the far right even if the left side is empty */
 .filter-toggle {
   display: flex;
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  margin-left: auto; /* <- key line */
+  margin-left: auto;
 }
 
 .checkbox-label {
   display: inline-flex;
   align-items: center;
-  gap: 8px; /* adds proper space between checkbox and text */
+  gap: 8px;
   cursor: pointer;
 }
 
-/* Toggle switch */
 .switch {
   position: relative;
   display: inline-block;
@@ -253,16 +253,14 @@ input:checked + .slider:before {
   pointer-events: none;
 }
 
-/* When preview mode active → block all interaction */
 .filtersDisabled {
-  pointer-events: none; /* Completely disables all clicks */
-  opacity: 0.5; /* Visually dimmed */
-  filter: grayscale(60%); /* Matches disabled input look */
-  user-select: none; /* Prevents text selection */
-  cursor: not-allowed; /* UI feedback */
+  pointer-events: none;
+  opacity: 0.5;
+  filter: grayscale(60%);
+  user-select: none;
+  cursor: not-allowed;
 }
 
-/* Optional: ensure dropdown panels also appear disabled if rendered */
 .filtersDisabled .Filterdropdown,
 .filtersDisabled .breadcrumb-item,
 .filtersDisabled input,
@@ -279,18 +277,17 @@ input:checked + .slider:before {
 .preview-user-name {
   font-weight: 600;
   font-size: 14px;
-  color: black; /* adjust depending on theme */
+  color: black;
 }
 
 .preview-user-avatar {
   border: 2px solid #fff;
 }
 
-/* Base (unchecked) */
 .temp-checkbox-ui {
   width: 18px;
   height: 18px;
-  border: 1.75px solid #777; /* BLACK by default */
+  border: 1.75px solid #777;
   border-radius: 4px;
   background: #ffffff;
   display: inline-flex;
@@ -299,7 +296,6 @@ input:checked + .slider:before {
   transition: border-color 0.15s ease;
 }
 
-/* Tick (hidden by default) */
 .temp-checkbox-ui::after {
   content: '';
   width: 8px;
@@ -311,7 +307,6 @@ input:checked + .slider:before {
   margin-top: -2px;
 }
 
-/* Checked → red border + tick */
 .temp-checkbox input:checked + .temp-checkbox-ui {
   border-color: #d92d20;
 }
@@ -320,13 +315,11 @@ input:checked + .slider:before {
   opacity: 1;
 }
 
-/* Disabled */
 .temp-checkbox input:disabled + .temp-checkbox-ui {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-/* Hide native checkbox for custom UI */
 .temp-checkbox input {
   position: absolute;
   opacity: 0;
@@ -338,14 +331,51 @@ input:checked + .slider:before {
 
 .checkbox-text {
   font-size: 14px;
-  line-height: 1; /* prevents baseline jump */
+  line-height: 1;
   display: flex;
-  align-items: center; /* aligns text center to box */
+  align-items: center;
   color: #777;
 }
 
-/* Ensure checkbox box aligns perfectly */
 .temp-checkbox {
   display: inline-flex;
   align-items: center;
+}
+
+/* ===== DESELECT OPTION STYLES ===== */
+
+/* Remove folder icon completely */
+.dropdown-item.deselect-option::before {
+  content: none !important;
+  display: none !important;
+}
+
+/* Main styling for deselect option */
+.dropdown-item.deselect-option {
+  color: #555;
+  font-style: italic;
+  background: none !important;
+  padding: 8px 4px 10px 4px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #e0e0e0;
+  gap: 0;
+}
+
+/* Hover state for enabled deselect option */
+.dropdown-item.deselect-option:not(:disabled):hover {
+  background-color: #f5f5f5 !important;
+  color: #333;
+}
+
+/* Disabled state */
+.dropdown-item.deselect-option:disabled {
+  color: #ccc;
+  opacity: 0.5;
+  cursor: not-allowed !important;
+  background: none !important;
+}
+
+/* Ensure disabled state doesn't show hover effect */
+.dropdown-item.deselect-option:disabled:hover {
+  background: none !important;
 }
