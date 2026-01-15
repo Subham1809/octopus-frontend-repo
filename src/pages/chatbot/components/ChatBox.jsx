@@ -257,7 +257,7 @@ function BotMessage({ msg, feedback, onFeedback, isMessageComplete }) {
   // use correlationId as the stable "completion" key
   const completionKey = msg.correlationId || feedbackTargetId;
 
-  // 🔧 FIX — remove inline IIFE (Sonar S2004)
+  // FIX — remove inline IIFE (Sonar S2004)
   const feedbackDisabled = useMemo(() => {
     if (msg.isPreviewMode) {
       return true;
@@ -297,6 +297,14 @@ function BotMessage({ msg, feedback, onFeedback, isMessageComplete }) {
 
               {showExtras && (
                 <>
+                  {Array.isArray(msg.images) && msg.images.length > 0 && (
+                    <div className="bot-images-section fade-in">
+                      {msg.images.map((img) => (
+                        <img alt="" className="bot-image" key={img} src={img} />
+                      ))}
+                    </div>
+                  )}
+
                   {Array.isArray(msg.sources) && msg.sources.length > 0 && (
                     <>
                       <p className="source-title">Sources:</p>
@@ -337,14 +345,6 @@ function BotMessage({ msg, feedback, onFeedback, isMessageComplete }) {
                         ))}
                       </ul>
                     </>
-                  )}
-
-                  {Array.isArray(msg.images) && msg.images.length > 0 && (
-                    <div className="bot-images-section fade-in">
-                      {msg.images.map((img) => (
-                        <img alt="" className="bot-image" key={img} src={img} />
-                      ))}
-                    </div>
                   )}
                 </>
               )}

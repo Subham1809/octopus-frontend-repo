@@ -93,16 +93,16 @@ export default function WelcomeScreen({ isTemporary, currentSessionId }) {
 
       <div className="prompt-card-wrapper">
         <div className="prompt-card">
-          How can I confirm correction functioning of QMD in Peregrine Pacific
-          Manual
+          What precautions should be taken during the installation of the DaLin
+          spring starter?
         </div>
         <div className="prompt-card">
-          How to correct the difference in heading on TM-42 and magnetic compass
-          look in Peregrine Pacific Manual
+          How does the three-way mixing valve V3 contribute to the changeover
+          process between HFO and MGO?
         </div>
         <div className="prompt-card">
-          What is the procedure for filling oil in chamber 2 for Sandpiper
-          Pacific Manual
+          What precautions should be taken to avoid water ingress when filling
+          oil with the ship afloat?
         </div>
       </div>
     </div>

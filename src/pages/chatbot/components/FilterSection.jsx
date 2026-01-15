@@ -13,7 +13,6 @@ import {
   normalizeSessionFilters,
   parsePermissionPaths,
   syncFiltersState,
-  // userHasPermissionForBU,
   shouldSkipFleetAPI,
 } from './FilterSection.helpers.js';
 import {
@@ -44,6 +43,23 @@ const OptionItem = ({ opt, isSelected, onSelect, disabled }) => (
   </li>
 );
 
+// Deselect option component
+const DeselectOption = ({ onDeselect, disabled, hasSelection }) => (
+  <li key="deselect-option">
+    <button
+      className="dropdown-item deselect-option"
+      disabled={disabled || !hasSelection}
+      onClick={() => {
+        if (!disabled && hasSelection) {
+          onDeselect();
+        }
+      }}
+    >
+      Clear Filter
+    </button>
+  </li>
+);
+
 NoDataItem.propTypes = {
   loading: PropTypes.bool.isRequired,
 };
@@ -57,6 +73,12 @@ OptionItem.propTypes = {
   disabled: PropTypes.bool.isRequired,
 };
 
+DeselectOption.propTypes = {
+  onDeselect: PropTypes.func.isRequired,
+  disabled: PropTypes.bool.isRequired,
+  hasSelection: PropTypes.bool.isRequired,
+};
+
 export default function FilterSection({
   onTemporaryToggle,
   isTemporary,
@@ -68,6 +90,7 @@ export default function FilterSection({
   setPayloadFleets,
 }) {
   const wrapperRef = useRef(null);
+  const fleetCache = useRef(new Map());
   const justClearedRef = useRef(false);
   const isHydratingRef = useRef(false);
 
@@ -111,15 +134,159 @@ export default function FilterSection({
     return dropdownOpen;
   }, [isPreviewMode, dropdownOpen]);
 
+  // Deselect handlers for each filter level
+  const deselectBU = () => {
+    if (isPreviewMode || businessUnits.length === 1) {
+      return;
+    }
+
+    isHydratingRef.current = false;
+
+    setSelectedBU(null);
+    setSelectedFleet(null);
+    setSelectedVessel(null);
+    setSelectedDocType(null);
+
+    setFleets([]);
+    setVessels([]);
+    setDocTypes([]);
+
+    setSearch({
+      bu: '',
+      fleet: '',
+      vessel: '',
+      dt: '',
+    });
+
+    setDropdownOpen((prev) => ({ ...prev, bu: false }));
+
+    if (typeof onFiltersChange === 'function') {
+      onFiltersChange({
+        businessUnit: '',
+        businessUnitId: '',
+        fleet: '',
+        fleetPath: '',
+        vessel: '',
+        vesselPath: '',
+        documentType: '',
+        documentTypePath: '',
+        fullPath: '',
+      });
+    }
+  };
+
+  const deselectFleet = () => {
+    if (isPreviewMode || !selectedBU) {
+      return;
+    }
+
+    isHydratingRef.current = false;
+
+    setSelectedFleet(null);
+    setSelectedVessel(null);
+    setSelectedDocType(null);
+
+    setVessels([]);
+    setDocTypes([]);
+
+    setDropdownOpen((prev) => ({ ...prev, fleet: false }));
+    setSearch((prev) => ({ ...prev, fleet: '' }));
+  };
+
+  const deselectVessel = () => {
+    if (isPreviewMode || !selectedFleet) {
+      return;
+    }
+
+    isHydratingRef.current = false;
+
+    setSelectedVessel(null);
+    setSelectedDocType(null);
+
+    setDocTypes([]);
+
+    setDropdownOpen((prev) => ({ ...prev, vessel: false }));
+    setSearch((prev) => ({ ...prev, vessel: '' }));
+  };
+
+  const deselectDocType = () => {
+    if (isPreviewMode || !selectedVessel) {
+      return;
+    }
+
+    isHydratingRef.current = false;
+
+    setSelectedDocType(null);
+
+    setDropdownOpen((prev) => ({ ...prev, dt: false }));
+    setSearch((prev) => ({ ...prev, dt: '' }));
+  };
+
+  // Helper to get dropdown state based on key
+  const getDropdownState = (key) => {
+    switch (key) {
+      case 'bu': {
+        return {
+          isDropdownDisabled: isPreviewMode || businessUnits.length === 1,
+          hasSelection: !!selectedBU,
+          deselectHandler: deselectBU,
+        };
+      }
+      case 'fleet': {
+        return {
+          isDropdownDisabled: isPreviewMode || !selectedBU,
+          hasSelection: !!selectedFleet,
+          deselectHandler: deselectFleet,
+        };
+      }
+      case 'vessel': {
+        return {
+          isDropdownDisabled: isPreviewMode || !selectedFleet,
+          hasSelection: !!selectedVessel,
+          deselectHandler: deselectVessel,
+        };
+      }
+      case 'dt': {
+        return {
+          isDropdownDisabled: isPreviewMode || !selectedVessel,
+          hasSelection: !!selectedDocType,
+          deselectHandler: deselectDocType,
+        };
+      }
+      default: {
+        return {
+          isDropdownDisabled: isPreviewMode,
+          hasSelection: false,
+          deselectHandler: () => {},
+        };
+      }
+    }
+  };
+
+  const isSelected = (key, opt) => {
+    switch (key) {
+      case 'bu': {
+        return selectedBU?.label === opt.label;
+      }
+      case 'fleet': {
+        return selectedFleet?.label === opt.label;
+      }
+      case 'vessel': {
+        return selectedVessel?.label === opt.label;
+      }
+      case 'dt': {
+        return selectedDocType?.label === opt.label;
+      }
+      default: {
+        return false;
+      }
+    }
+  };
+
   const renderDropdown = (key, options, onSelect, loading = false) => {
     const searchValue = search[key] || '';
-    const isDisabled = isPreviewMode;
-
-    const isSelected = (opt) =>
-      (key === 'bu' && selectedBU?.label === opt.label) ||
-      (key === 'fleet' && selectedFleet?.label === opt.label) ||
-      (key === 'vessel' && selectedVessel?.label === opt.label) ||
-      (key === 'dt' && selectedDocType?.label === opt.label);
+    const { isDropdownDisabled, hasSelection, deselectHandler } =
+      getDropdownState(key);
 
     return (
       <div className="Filterdropdown">
@@ -141,13 +308,19 @@ export default function FilterSection({
         <div className="dropdown-divider" />
 
         <ul className="dropdown-list">
+          <DeselectOption
+            onDeselect={deselectHandler}
+            disabled={isDropdownDisabled}
+            hasSelection={hasSelection}
+          />
+
           {loading || options.length === 0 ? (
             <NoDataItem loading={loading} />
           ) : (
             options.map((opt) => (
               <OptionItem
-                disabled={isDisabled}
-                isSelected={isSelected(opt)}
+                disabled={isPreviewMode}
+                isSelected={isSelected(key, opt)}
                 key={opt.label}
                 opt={opt}
                 onSelect={onSelect}
@@ -242,11 +415,17 @@ export default function FilterSection({
       return;
     }
 
-    //  CLEAN: offloaded complexity to helper
     if (shouldSkipFleetAPI(loweredRole, permissions, buId, selectedBU)) {
       return;
     }
 
+    if (fleetCache.current.has(buId)) {
+      const cachedFleets = fleetCache.current.get(buId);
+      setFleets(cachedFleets);
+      setPayloadFleets(cachedFleets);
+      setLoadingFleet(false);
+      return;
+    }
     setLoadingFleet(true);
 
     const url = `${baseUrl}${FLEET_API_PATH}${encodeURIComponent(buId)}`;
@@ -283,8 +462,8 @@ export default function FilterSection({
         const mapped = mapFleets(Array.isArray(folders) ? folders : []);
         setFleets(mapped);
 
-        //SEND TO CHATAREA
         setPayloadFleets(mapped);
+        fleetCache.current.set(buId, mapped);
       })
       .catch((error) => {
         logUIError(
@@ -304,13 +483,10 @@ export default function FilterSection({
     const { role } = safeLocalUser();
     const loweredRole = (role || '').toLowerCase();
 
-    //  USER ROLE → Do nothing here.
-    // selectBU already handled reset + permission tree + API logic.
     if (loweredRole === 'user') {
       return;
     }
 
-    //  ADMIN/BUSINESS ONLY RESET LOWER LEVELS
     if (!isHydratingRef.current) {
       resetLowerLevels();
     }
@@ -456,7 +632,6 @@ export default function FilterSection({
       return;
     }
 
-    //  Prevent hydration when filters are empty (reset case)
     if (!hasAnyFilter(activeFilters)) {
       return;
     }
@@ -466,7 +641,6 @@ export default function FilterSection({
     }
 
     if (activeFilters.fleet && fleets.length === 0 && loadingFleet) {
-      // Wait ONLY while Fleet API is still loading
       return;
     }
 
@@ -491,18 +665,7 @@ export default function FilterSection({
       resetLowerLevels,
       fetchFleetData,
     });
-  }, [
-    activeFilters,
-    isTemporary,
-    businessUnits,
-    fleets,
-    vessels,
-    docTypes,
-    selectedBU,
-    selectedFleet,
-    selectedVessel,
-    selectedDocType,
-  ]);
+  }, [activeFilters, isTemporary, businessUnits, loadingFleet]);
 
   useEffect(() => {
     if (isPreviewMode) {
@@ -533,11 +696,8 @@ export default function FilterSection({
   ]);
 
   useEffect(() => {
-    // Auto-select BU if only one exists
     if (businessUnits.length === 1 && !selectedBU && !isPreviewMode) {
       const onlyBU = businessUnits[0];
-
-      // reuse existing logic safely
       selectBU(onlyBU);
     }
   }, [businessUnits, selectedBU, isPreviewMode]);
@@ -612,12 +772,10 @@ export default function FilterSection({
 
     const localUser = safeLocalUser();
 
-    // ---------------- USER ROLE LOGIC ----------------
     if (localUser.role === 'user') {
       const permissions = Array.isArray(localUser.permissions)
         ? localUser.permissions
         : [];
-      // Find permissions for this BU
       const permissionList = permissions.filter((p) => {
         return (
           p.userBuId === opt.id ||
@@ -626,7 +784,6 @@ export default function FilterSection({
         );
       });
 
-      // CASE 1: Permission exists → use permission tree only, NO API CALL
       if (permissionList.length > 0) {
         const fleetTree = parsePermissionPaths(permissionList);
 
@@ -634,19 +791,17 @@ export default function FilterSection({
         setVessels([]);
         setDocTypes([]);
         setPayloadFleets(fleetTree);
-        return; // ← stop here
+        return;
       }
 
-      // CASE 2: No permission → call API with sharepointConfig.id
       const libraryId = opt.sharepointConfig?.id;
       if (libraryId) {
         fetchFleetData(libraryId);
       }
 
-      return; // stop here
+      return;
     }
 
-    // ---------------- ADMIN / BUSINESS USER LOGIC (unchanged) ----------------
     if (typeof onFiltersChange === 'function') {
       onFiltersChange({
         businessUnit: opt.label,
