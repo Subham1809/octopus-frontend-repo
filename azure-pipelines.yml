@@ -2,10 +2,13 @@ trigger:
   branches:
     include:
       - dev
+      - main
+
 pr:
   branches:
     exclude:
       - "*"
+
 variables:
   - name: App.AppName
     value: "frontend"
@@ -15,14 +18,52 @@ variables:
       value: dev
     - group: dev
 
+  - ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}:
+    - name: agent.env
+      value: prod
+    - group: prod
+
 pool:
   name: pool-kaiva-octopus
   demands:
     - env -equals $(agent.env)
 
 stages:
+  
+  - stage: BuildandPush
+    displayName: Build & Push
+    jobs:
+      - job: BuildandPush
+        displayName: Build & Push Docker Image
+        steps:
+          - task: Docker@2
+            displayName: Build Docker Image
+            inputs:
+              containerRegistry: "$(Registry.RegistryConnection)"
+              repository: "$(App.AppName)-$(Build.SourceBranchName)"
+              command: build
+              Dockerfile: "**/Dockerfile"
+              arguments: |
+                --build-arg REACT_APP_AZURE_CLIENT_ID=$(REACT_APP_AZURE_CLIENT_ID)
+                --build-arg REACT_APP_AZURE_TENANT_ID=$(REACT_APP_AZURE_TENANT_ID)
+                --build-arg REACT_APP_AZURE_REDIRECT_URI=$(REACT_APP_AZURE_REDIRECT_URI)
+                --build-arg AZURE_STORAGE_CONNECTION_STRING=$(AZURE_STORAGE_CONNECTION_STRING)
+                --build-arg AZURE_STORAGE_CONTAINER_NAME=$(AZURE_STORAGE_CONTAINER_NAME)
+                --build-arg REACT_APP_API_BASE_URL=$(REACT_APP_API_BASE_URL)
+                --build-arg REACT_APP_BOT_APP_API_BASE_URL=$(REACT_APP_BOT_APP_API_BASE_URL)
+                --build-arg REACT_APP_APPINSIGHTS_CONN=$(REACT_APP_APPINSIGHTS_CONN)
+
+          - task: Docker@2
+            displayName: Push Image to ACR
+            inputs:
+              containerRegistry: "$(Registry.RegistryConnection)"
+              repository: "$(App.AppName)-$(Build.SourceBranchName)"
+              command: push
+
+  
   - stage: SonarCloudScan
     displayName: SonarCloud Scan
+    dependsOn: BuildandPush
     condition: eq(variables['Build.SourceBranch'], 'refs/heads/dev')
     jobs:
       - job: RunSonarCloud
@@ -43,74 +84,52 @@ stages:
                 sonar.qualitygate.wait=true
                 sonar.qualitygate.timeout=300
                 sonar.exclusions=**/Dockerfile,**/*.yaml,**/*.yml
+
           - task: SonarCloudAnalyze@3
-            # inputs:
-            #   jdkversion: 'JAVA_HOME_17_X64'
+
           - task: SonarCloudPublish@3
             inputs:
               pollingTimeoutSec: '300'
             continueOnError: false
-              
-  - stage: BuildandPush
-    displayName: Build & Push
+
+  
+  - stage: DeployDev
+    displayName: Deploy to Dev
     dependsOn: SonarCloudScan
-    condition: succeeded()
-    jobs:
-      - job: CheckUser
-        displayName: Print Agent User
-        steps:
-          - script: |
-              echo "Pipeline is running as user:"
-              whoami
-              id
-            displayName: "Print current user"
-
-      - job: BuildandPush
-        displayName: Build & Push
-        dependsOn: CheckUser
-        steps:
-          - task: Docker@2
-            displayName: Build an Image
-            inputs:
-              containerRegistry: "$(Registry.RegistryConnection)"
-              repository: "$(App.AppName)-$(Build.SourceBranchName)"
-              command: build
-              Dockerfile: "**/Dockerfile"
-              arguments: |
-                --build-arg REACT_APP_AZURE_CLIENT_ID=$(REACT_APP_AZURE_CLIENT_ID)
-                --build-arg REACT_APP_AZURE_TENANT_ID=$(REACT_APP_AZURE_TENANT_ID)
-                --build-arg REACT_APP_AZURE_REDIRECT_URI=$(REACT_APP_AZURE_REDIRECT_URI)
-                --build-arg AZURE_STORAGE_CONNECTION_STRING=$(AZURE_STORAGE_CONNECTION_STRING)
-                --build-arg AZURE_STORAGE_CONTAINER_NAME=$(AZURE_STORAGE_CONTAINER_NAME)
-                --build-arg REACT_APP_API_BASE_URL=$(REACT_APP_API_BASE_URL)
-                --build-arg REACT_APP_BOT_APP_API_BASE_URL=$(REACT_APP_BOT_APP_API_BASE_URL)
-                --build-arg REACT_APP_APPINSIGHTS_CONN=$(REACT_APP_APPINSIGHTS_CONN)
-
-          - task: Docker@2
-            displayName: Push an Image to ACR
-            inputs:
-              containerRegistry: "$(Registry.RegistryConnection)"
-              repository: "$(App.AppName)-$(Build.SourceBranchName)"
-              command: push
-
-  - stage: Deploy
-    displayName: Deploy to Azure App Service
-    dependsOn: BuildandPush
-    condition: succeeded()
+    condition: eq(variables['Build.SourceBranch'], 'refs/heads/dev')
     jobs:
       - job: DeployWebApp
-        displayName: Deploy to App Service
+        displayName: Deploy to Dev App Service
         steps:
           - task: AzureWebAppContainer@1
-            displayName: Deploy Container Image to App Service
+            displayName: Deploy Container to Dev
             inputs:
               azureSubscription: "$(AzureServiceConnection)"
               appName: "$(App.FrontendAppServiceName)"
               imageName: "$(Registry.RegistryName).azurecr.io/$(App.AppName)-$(Build.SourceBranchName):$(Build.BuildId)"
 
+  
+  - stage: DeployProd
+    displayName: Deploy to Prod
+    dependsOn: BuildandPush
+    condition: eq(variables['Build.SourceBranch'], 'refs/heads/main')
+    jobs:
+      - job: DeployWebApp
+        displayName: Deploy to Prod App Service
+        steps:
+          - task: AzureWebAppContainer@1
+            displayName: Deploy Container to Prod
+            inputs:
+              azureSubscription: "$(AzureServiceConnection)"
+              appName: "$(App.FrontendAppServiceName)"
+              imageName: "$(Registry.RegistryName).azurecr.io/$(App.AppName)-$(Build.SourceBranchName):$(Build.BuildId)"
+
+  
   - stage: DiskCleanup
     displayName: Disk Cleanup
-    dependsOn: Deploy
+    dependsOn:
+      - DeployDev
+      - DeployProd
     condition: always()
     jobs:
       - job: CleanupDisk
@@ -119,4 +138,4 @@ stages:
           - script: |
               docker system prune -af --volumes
               echo "Disk cleanup completed"
-            displayName: "Docker System Cleanup"          
+            displayName: "Docker System Cleanup"
