@@ -29,7 +29,6 @@ pool:
     - env -equals $(agent.env)
 
 stages:
-  
   - stage: BuildandPush
     displayName: Build & Push
     jobs:
