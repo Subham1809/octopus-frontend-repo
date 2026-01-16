@@ -1,0 +1,95 @@
+/* ===== Overview Section ===== */
+.overview-card {
+  background: #fff;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.overview-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0 0 10px;
+}
+
+.overview-divider {
+  border: none;
+  border-top: 1px solid #ddd;
+  margin-bottom: 20px;
+}
+
+.overview-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.stat-box {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 15px 20px;
+}
+
+.stat-box:not(:last-child) {
+  border-right: 1px solid #eee;
+}
+
+/* Remove left padding for first card */
+.overview-stats .stat-box:first-child {
+  padding-left: 0;
+}
+
+/* Remove right padding for last card */
+.overview-stats .stat-box:last-child {
+  padding-right: 0;
+}
+
+.stat-left h3 {
+  margin: 0;
+  font-weight: 700;
+}
+
+.stat-left p {
+  margin: 2px 0;
+  font-size: 14px;
+  color: #444;
+}
+
+/* Inline trend (arrow + percentage) */
+.trend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px; /* space between arrow and text */
+  font-size: 13px;
+  line-height: 1; /* ensures vertical centering */
+  margin-top: 4px; /* small gap under description */
+}
+
+.trend-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.green {
+  color: #2e7d32;
+}
+.red {
+  color: #d32f2f;
+}
+
+.stat-right .icon-wrapper {
+  margin-top: -33px;
+  background: #fafafa;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  padding: 0px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stat-right img {
+  width: 45px;
+  height: 45px;
+}

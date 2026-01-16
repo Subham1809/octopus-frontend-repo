@@ -1,0 +1,64 @@
+.custom-modal .modal-content {
+  border-radius: 12px;
+  border: none;
+  box-shadow: 0px 8px 20px rgba(0, 0, 0, 0.2);
+}
+
+/* Align icon to the left */
+.modal-icon {
+  display: flex;
+  justify-content: flex-start; /*  moves to the left */
+  align-items: center;
+}
+
+/* Concentric Circles */
+.circle {
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.outer-circle {
+  width: 60px;
+  height: 60px;
+  background-color: rgba(220, 53, 69, 0.2);
+}
+
+.middle-circle {
+  width: 40px;
+  height: 40px;
+  background-color: #fee4e2;
+}
+
+.inner-circle {
+  width: 20px;
+  height: 20px;
+  background-color: #ec221f;
+}
+
+.icon-text {
+  color: #fff;
+  font-size: 14px; /* adjusted for small inner circle */
+  font-weight: bold;
+}
+
+.modal-title-text {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.modal-body-text {
+  color: #6c757d;
+  font-size: 0.95rem;
+}
+
+/* Force override button styles */
+.accessPopUp_CloseButton {
+  background-color: #d6002a !important; /*  ensures red button */
+  border: none !important;
+  color: #fff !important;
+  padding: 6px 16px;
+  font-size: 0.9rem;
+  border-radius: 6px;
+}

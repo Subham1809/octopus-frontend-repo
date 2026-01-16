@@ -1,0 +1,48 @@
+/* Align body content to left */
+.delete-modal-body {
+  text-align: left;
+}
+
+/* Cancel Button */
+.custom-cancel-btn {
+  background: transparent;
+  border: none !important;
+  color: #d6002a;
+  transition: all 0.3s ease;
+}
+
+.custom-cancel-btn:hover {
+  background: #d6002a;
+  color: #fff;
+  border: 1px solid #d6002a;
+}
+
+/* Delete Button */
+.custom-delete-btn {
+  background: #d6002a;
+  color: #fff;
+  border: none;
+  transition: all 0.3s ease;
+}
+
+.custom-delete-btn:hover,
+.custom-delete-btn:active,
+.custom-delete-btn:focus {
+  background: #fff !important;
+  color: #d6002a !important;
+  border: 1px solid #d6002a !important;
+}
+
+.delete-popup-icon {
+  color: #d6002a !important;
+  font-size: 30px;
+}
+.delete-footer {
+  border-top: 1px solid #f7f7f6 !important; /* light grey line */
+  padding-top: 20px;
+}
+/* Set modal width to 400px */
+.custom-modal-width {
+  max-width: 400px !important;
+  width: 400px !important;
+}

@@ -1,0 +1,89 @@
+.chatWindow_NavbarContainer {
+  height: 215px;
+  background-color: #1c1c1c;
+  color: white;
+  display: flex;
+  position: relative;
+  z-index: 10;
+}
+
+.chatWindow_NavbarInnerContainer {
+  width: 95%;
+  margin-left: auto;
+  margin-right: auto;
+  margin-top: 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start; /* align to top instead of center */
+}
+
+.navbarInner_LeftDivLogoContainer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo {
+  height: 55px;
+}
+
+.navbar-title {
+  font-weight: bold;
+  font-size: 18px;
+}
+
+.navbarInner_RightDivUserInfoContainer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar {
+  width: 30px;
+  height: 30px;
+  background-color: gray;
+  border-radius: 50%;
+}
+
+/* For larger screens (desktops) */
+@media screen and (min-width: 1440px) {
+  .chatWindow_NavbarInnerContainer {
+    margin-top: 1.8rem; /* increase top margin for large screens */
+  }
+}
+
+.navbarInner_CenterDivTabsContainer {
+  flex-grow: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.navbarTabs {
+  border-bottom: none !important;
+}
+
+.navbarTabs .nav-link {
+  color: #ffffffb3 !important;
+  font-weight: 500;
+  padding: 8px 20px;
+  border: none !important;
+  background: transparent !important;
+}
+
+.navbarTabs .nav-link.active {
+  color: #fff !important;
+  position: relative;
+}
+
+.navbarTabs .nav-link.active::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 20%; /* smaller underline */
+  height: 2px;
+  background-color: #fff;
+  border-radius: 2px;
+}

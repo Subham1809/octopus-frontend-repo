@@ -1,0 +1,387 @@
+/* ==============================
+   HistorySidebar.css
+   ------------------------------
+   Styles for the History Sidebar
+   ============================== */
+
+.sidebar {
+  width: 250px;
+  border: 1px solid #ddd;
+  transition: width 0.3s ease;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  margin-right: 1rem;
+  border-radius: 13px;
+}
+
+.sidebar.collapsed {
+  width: 60px;
+}
+
+/* ---------- Header ---------- */
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+}
+
+.sidebar-title {
+  font-weight: bold;
+  font-size: 20px;
+  margin-left: 8px;
+}
+
+.toggle-btn {
+  background: none;
+  border: none;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+/* ---------- Search Bar ---------- */
+.historySidebar_SearchContainer {
+  position: relative;
+  padding: 0px 12px;
+}
+
+.historySidebar_SearchContainer_SearchIcon {
+  position: absolute;
+  top: 50%;
+  left: 20px;
+  transform: translateY(-50%);
+  color: #888;
+  font-size: 18px;
+}
+
+.search-input {
+  width: 100%;
+  padding: 8px 10px 8px 34px; /* left padding for icon */
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+/* ---------- Chat List ---------- */
+.historySidebar_ChatListContainer {
+  list-style: none;
+  padding: 0 12px;
+  margin: 0;
+  overflow-y: auto;
+  flex-grow: 1;
+}
+
+.historySidebar_ChatListContainer li {
+  margin-top: 8px;
+}
+
+.historySidebar_ChatListContainer-button {
+  flex: 1; /*  allow title to take available space */
+  cursor: pointer;
+  text-align: left;
+  font-size: 14px;
+  border: none;
+  background: transparent;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.historySidebar_ChatListContainer
+  li:hover
+  .historySidebar_ChatListContainer-button {
+  background-color: #fafafa;
+}
+
+.historySidebar_ChatListContainer
+  li.active
+  .historySidebar_ChatListContainer-button {
+  background-color: #fafafa;
+  padding-left: 6px; /* adjust for left border space */
+}
+
+/* ---------- Footer: New Chat ---------- */
+.historySidebar_NewChatContainer {
+  padding: 12px;
+}
+
+.historySidebar_NewChatSessionIcon {
+  background-color: #f8f8f8;
+  color: #4a4a4a;
+  border: none;
+  font-size: 18px;
+  width: 100%;
+  height: 36px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.historySidebar_NewChatSessionIcon:hover {
+  background-color: #f8f8f8;
+}
+
+.historySidebar_NewChatIcon {
+  font-size: 16px;
+  margin-left: 5px;
+}
+
+.historySidebar_NewChatLabel {
+  font-size: 14px;
+  color: #85877a;
+}
+
+.historySidebar_ChatListItemContent {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #f8f8f8;
+  border: 1px solid #eee;
+}
+
+.historySidebar_DeleteIcon {
+  margin-left: 8px;
+  font-size: 16px;
+  color: #888;
+  opacity: 0;
+  transition:
+    opacity 0.2s,
+    color 0.2s;
+}
+
+.historySidebar_ChatListItem:hover .historySidebar_DeleteIcon {
+  opacity: 1;
+  color: #e74c3c;
+}
+
+/* Highlight the active selected session */
+.historySidebar_ChatListItem.active {
+  position: relative;
+  background-color: #ececec !important;
+  border-radius: 8px;
+}
+
+/* Optional: Improve readability */
+.historySidebar_ChatListItem.active .historySidebar_ChatTitle {
+  font-weight: 600;
+  color: #000;
+}
+
+.historySidebar_ChatListItem.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 4px;
+  height: 100%;
+  background-color: #999; /* or #007bff if you want blue */
+  border-radius: 4px 0 0 4px;
+}
+
+/* ---------- Delete Modal Overlay ---------- */
+.deleteModalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 9998;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------- Delete Modal ---------- */
+.deleteModal {
+  background: #fff;
+  padding: 18px;
+  border-radius: 12px;
+  max-width: 420px;
+  width: 90%;
+  z-index: 9999;
+  text-align: left; /*  ensure text is left aligned */
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  animation: fadeIn 0.2s ease-in-out;
+  outline: none;
+}
+
+.deleteModal p {
+  margin-bottom: 20px;
+  font-size: 15px;
+  color: #555;
+}
+
+/* Actions row aligned to right */
+.deleteModal_Actions {
+  display: flex;
+  justify-content: flex-end; /*  align buttons to the right */
+  gap: 12px;
+}
+
+/* Smooth fade animation */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ====================== Loader Section ====================== */
+.historySidebar_LoaderWrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center; /* horizontally centered */
+  justify-content: flex-start; /*  aligns loader at top */
+  padding: 20px 10px;
+  margin-top: 30px; /*  small top gap from header */
+  text-align: center;
+  color: #888;
+}
+
+/* Spinner circle */
+.historySidebar_Loader {
+  border: 4px solid rgba(0, 0, 0, 0.1);
+  border-top: 4px solid #333;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  animation: spin 1s linear infinite;
+  margin-bottom: 8px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Text below spinner */
+.historySidebar_LoaderText {
+  font-size: 13px;
+  color: #666;
+}
+
+/* Disabled Button Style for Preview Mode */
+.disabled-btn {
+  opacity: 0.5;
+  pointer-events: none;
+  cursor: not-allowed;
+  background-color: #d3d3d3 !important;
+  color: #4a4a4a !important;
+  border-color: #bdbdbd !important;
+}
+
+/* Modal container */
+.deleteModalIconBtn {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: none;
+  background: #b42318; /* dark red */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin-bottom: 14px;
+  z-index: 1;
+}
+
+/* OUTER (light) circle */
+.deleteModalIconBtn::before {
+  content: '';
+  position: absolute;
+  inset: -6px; /* controls outer ring size */
+  border-radius: 50%;
+  background: #fdecec; /* light red */
+  z-index: -1;
+}
+
+/* Text block */
+.deleteModalText {
+  text-align: left;
+}
+
+/* Title */
+.deleteModalTitle {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #111827;
+}
+
+/* Description */
+.deleteModalDesc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #6b7280;
+}
+
+/* Chat title emphasis */
+.deleteModalChatTitle {
+  font-weight: 600;
+  color: #111827;
+}
+
+/* Actions (RIGHT aligned) */
+.deleteModalActions {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Cancel */
+.cancel-btn {
+  background: transparent;
+  border: none;
+  color: #6b7280;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.deletemodal_cancel-btn {
+  background: none;
+  color: #c0392b;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 0.2s;
+}
+
+.deletemodal_cancel-btn:hover {
+  background: #c0392b;
+  color: #ffffff;
+}
+
+/* Confirm delete */
+.deletemodal_confirm-btn {
+  background: #b42318; /* SAME red as icon */
+  border: 1px solid #b42318;
+  color: #ffffff;
+  font-size: 14px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.deletemodal_confirm-btn:hover {
+  background-color: #ffffff;
+  color: #c0392b;
+}

@@ -1,0 +1,107 @@
+.typing-animated-wrapper {
+  animation: slideDownFade 0.35s ease-out;
+  transform-origin: top;
+}
+
+@keyframes slideDownFade {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+}
+
+/* Wrapper that contains galaxy + text */
+.thinking-wrapper {
+  position: relative;
+  padding: 12px 16px;
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Animated Galaxy Background - completely isolated now */
+.galaxy-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 20% 20%, #6b8bff55, transparent 60%),
+    radial-gradient(circle at 80% 70%, #c56bff55, transparent 60%),
+    radial-gradient(circle at 50% 50%, #67e6dc55, transparent 60%);
+  animation: galaxyFlow 6s infinite ease-in-out;
+  filter: blur(18px);
+}
+
+@keyframes galaxyFlow {
+  0% {
+    transform: scale(1) translate(0px, 0px);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.15) translate(-10px, -6px);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1) translate(0px, 0px);
+    opacity: 0.7;
+  }
+}
+
+/* Text + Loader stays above background */
+.thinking-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Loader */
+.loader-spinner {
+  width: 14px;
+  height: 14px;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spinLoader 0.8s linear infinite;
+}
+
+@keyframes spinLoader {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Text shimmer */
+.thinking-text {
+  color: #4a4a4a;
+  font-weight: 600;
+  animation: shimmer 2s infinite linear;
+  background: linear-gradient(
+    90deg,
+    #ffffff 0%,
+    #d6e0ff 40%,
+    #ffffff 60%,
+    #d6e0ff 100%
+  );
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -100px;
+  }
+  100% {
+    background-position: 200px;
+  }
+}
