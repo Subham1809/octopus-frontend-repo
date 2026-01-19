@@ -272,7 +272,6 @@ const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
         onClose={() => setShowAddModal(false)}
         onSubmit={() => {
           onRefresh();
-          showToast('Added successfully', 'success');
           setShowAddModal(false);
         }}
       />
