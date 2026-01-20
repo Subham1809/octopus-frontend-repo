@@ -486,8 +486,8 @@ export default function FilterSection({
     if (loweredRole === 'user') {
       return;
     }
-
-    if (!isHydratingRef.current) {
+    const buChanged = !selectedBU;
+    if (!isHydratingRef.current && buChanged) {
       resetLowerLevels();
     }
 
@@ -538,7 +538,15 @@ export default function FilterSection({
     }
 
     if (isHydratingRef.current) {
-      isHydratingRef.current = false;
+      const vesselExpected = activeFilters.vessel;
+      if (
+        (!vesselExpected || selectedVessel) &&
+        !loadingFleet &&
+        !loadingVessel &&
+        !loadingDocType
+      ) {
+        isHydratingRef.current = false;
+      }
       return;
     }
 
@@ -564,6 +572,10 @@ export default function FilterSection({
     selectedFleet,
     selectedVessel,
     selectedDocType,
+    loadingFleet,
+    loadingVessel,
+    loadingDocType,
+    activeFilters,
     onFiltersChange,
   ]);
 
@@ -571,7 +583,6 @@ export default function FilterSection({
     if (!activeFilters) {
       return;
     }
-
     const noFilters =
       !activeFilters.businessUnit &&
       !activeFilters.fleet &&
@@ -665,8 +676,15 @@ export default function FilterSection({
       resetLowerLevels,
       fetchFleetData,
     });
-  }, [activeFilters, isTemporary, businessUnits, loadingFleet]);
-
+  }, [
+    activeFilters,
+    isTemporary,
+    businessUnits,
+    fleets,
+    vessels,
+    docTypes,
+    loadingFleet,
+  ]);
   useEffect(() => {
     if (isPreviewMode) {
       setDropdownOpen({
