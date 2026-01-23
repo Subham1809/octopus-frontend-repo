@@ -479,8 +479,8 @@ export default function HistorySidebar(props) {
             }
             if (loadError === NO_HISTORY_ERROR) {
               return (
-                <div className="historySidebar_Status historySidebar_ChatListContainer">
-                  No history found.
+                <div className="historySidebar_Status historySidebar_ChatListContainer no_hHistory">
+                  No history found
                 </div>
               );
             }
