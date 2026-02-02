@@ -38,7 +38,56 @@ import {
 import Toast from '../../../components/toast/Toast.jsx';
 
 export { filterGuard } from '../chatbot.constants.js';
+/**
+ * Extracts and maps filter data from bot response channelData
+ * Returns null if Chitchat_flag is true or no filter data present
+ */
+export function mapFilterFromResponse(channelData, userBusinessUnits = []) {
+  // Only process non-chitchat responses
+  if (!channelData || channelData.Chitchat_flag !== false) {
+    return null;
+  }
 
+  const { business_unit, fleet, vessel, document_type } = channelData;
+
+  // Must have at least business unit to be valid
+  if (!business_unit) {
+    return null;
+  }
+
+  // Map business unit name to ID
+  let businessUnitId = '';
+  const buMatch = userBusinessUnits.find((u) => {
+    const configName = u.sharepointConfig?.name;
+    return (
+      configName && configName.toLowerCase() === business_unit.toLowerCase()
+    );
+  });
+
+  if (buMatch) {
+    businessUnitId = buMatch.id;
+  }
+
+  // Build filter paths
+  const fleetPath = fleet || '';
+  const vesselPath = fleet && vessel ? `${fleet}/${vessel}` : '';
+  const documentTypePath =
+    fleet && vessel && document_type
+      ? `${fleet}/${vessel}/${document_type}`
+      : '';
+
+  return {
+    businessUnit: business_unit || '',
+    businessUnitId: businessUnitId || '',
+    fleet: fleet || '',
+    fleetPath: fleetPath || '',
+    vessel: vessel || '',
+    vesselPath: vesselPath || '',
+    documentType: document_type || '',
+    documentTypePath: documentTypePath || '',
+    fullPath: documentTypePath || vesselPath || fleetPath || '',
+  };
+}
 export default function ChatArea({
   currentSessionId,
   setCurrentSessionId,
@@ -89,6 +138,14 @@ export default function ChatArea({
   const lastTempFileHashRef = useRef(null);
   const tempDocAbortRef = useRef(null);
 
+  //  Add this ref to hold the latest setActiveFilters
+  const setActiveFiltersRef = useRef(setActiveFilters);
+
+  //  Keep ref updated
+  useEffect(() => {
+    setActiveFiltersRef.current = setActiveFilters;
+  }, [setActiveFilters]);
+
   const deleteTempDoc = async () => {
     let correlationId = generateCorrelationId();
     const userData = JSON.parse(localStorage.getItem('user') || '{}');
@@ -133,9 +190,37 @@ export default function ChatArea({
   };
 
   /* ---------------- BOT ACTIVITY HANDLER ---------------- */
+  useEffect(() => {
+    console.log('active filter', activeFilters);
+  }, [activeFilters]);
 
   const handleBotActivity = useCallback(
     (activity) => {
+      // === STEP 1: CHECK FOR FILTER AUTO-SELECTION ===
+      if (
+        activity.type === 'message' &&
+        activity.from?.id !== directLineRef.current?.userId &&
+        !isTemporary // Don't apply filters in temporary mode
+      ) {
+        const filterData = mapFilterFromResponse(
+          activity.channelData,
+          user?.userBusinessUnits || []
+        );
+
+        if (filterData) {
+          console.log('filterData', filterData);
+          setToast({
+            show: true,
+            message: activity.channelData.response,
+            type: 'warning',
+            duration: 5000,
+          });
+          //  Use ref instead of direct setActiveFilters
+          setActiveFiltersRef.current(filterData);
+        }
+      }
+
+      // === STEP 2: PROCESS MESSAGE NORMALLY ===
       const wrappedAddMessage = (sessionId, userMsg, botMsg, options) => {
         if (botMsg) {
           botMsg.sessionId = sessionRef.current;
@@ -746,6 +831,7 @@ export default function ChatArea({
                 show: false,
               }))
             }
+            duration={toast.duration}
           />
         )}
       </div>

@@ -447,7 +447,14 @@ export function hb_process(activity, ctx) {
     faqs: rawFaqs,
   } = cd;
 
-  const rawBotText = bot_response || activity.text || '';
+  let botRes = false;
+
+  if (activity.channelData?.Chitchat_flag === true) {
+    const { response } = cd;
+    botRes = response;
+  }
+
+  const rawBotText = botRes || bot_response || activity.text || '';
   let botText = String(rawBotText).trim();
 
   const imgs = hb_extractImages(image_urls);

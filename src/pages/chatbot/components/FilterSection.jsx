@@ -571,15 +571,6 @@ export default function FilterSection({
     }
 
     if (isHydratingRef.current) {
-      const vesselExpected = activeFilters.vessel;
-      if (
-        (!vesselExpected || selectedVessel) &&
-        !loadingFleet &&
-        !loadingVessel &&
-        !loadingDocType
-      ) {
-        isHydratingRef.current = false;
-      }
       return;
     }
 
@@ -605,10 +596,6 @@ export default function FilterSection({
     selectedFleet,
     selectedVessel,
     selectedDocType,
-    loadingFleet,
-    loadingVessel,
-    loadingDocType,
-    activeFilters,
     onFiltersChange,
   ]);
 
