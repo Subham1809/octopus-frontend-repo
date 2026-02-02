@@ -285,7 +285,7 @@ function BotMessage({ msg, feedback, onFeedback, isMessageComplete }) {
 
               <TypingText
                 loadedFromHistory={msg.loadedFromHistory}
-                speed={20}
+                speed={10}
                 text={msg.text}
                 onComplete={() => {
                   setShowExtras(true);
