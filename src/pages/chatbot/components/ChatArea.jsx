@@ -190,10 +190,6 @@ export default function ChatArea({
   };
 
   /* ---------------- BOT ACTIVITY HANDLER ---------------- */
-  useEffect(() => {
-    console.log('active filter', activeFilters);
-  }, [activeFilters]);
-
   const handleBotActivity = useCallback(
     (activity) => {
       // === STEP 1: CHECK FOR FILTER AUTO-SELECTION ===
@@ -208,13 +204,18 @@ export default function ChatArea({
         );
 
         if (filterData) {
-          console.log('filterData', filterData);
           setToast({
             show: true,
             message: activity.channelData.response,
             type: 'warning',
             duration: 5000,
           });
+          const correlationId = generateCorrelationId();
+          const userData = JSON.parse(localStorage.getItem('user') || '{}');
+          const email = userData?.username || userData?.email;
+          logUIError(
+            `${correlationId} | ${email} | FE | Got Filter from Stream | Filters: ${filterData}`
+          );
           //  Use ref instead of direct setActiveFilters
           setActiveFiltersRef.current(filterData);
         }
