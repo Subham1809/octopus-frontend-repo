@@ -213,7 +213,7 @@ export default function ChatArea({
           const correlationId = generateCorrelationId();
           const userData = JSON.parse(localStorage.getItem('user') || '{}');
           const email = userData?.username || userData?.email;
-          logUIError(
+          logUIEvent(
             `${correlationId} | ${email} | FE | Got Filter from Stream | Filters: ${filterData}`
           );
           //  Use ref instead of direct setActiveFilters
