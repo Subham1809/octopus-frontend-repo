@@ -18,7 +18,11 @@
 .sidebar.collapsed {
   width: 60px;
 }
-
+.no_hHistory {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px !important;
+}
 /* ---------- Header ---------- */
 .sidebar-header {
   display: flex;
