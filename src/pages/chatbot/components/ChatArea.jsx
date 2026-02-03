@@ -42,32 +42,19 @@ export { filterGuard } from '../chatbot.constants.js';
  * Extracts and maps filter data from bot response channelData
  * Returns null if Chitchat_flag is true or no filter data present
  */
-export function mapFilterFromResponse(channelData, userBusinessUnits = []) {
+export function mapFilterFromResponse(channelData) {
   // Only process non-chitchat responses
   if (!channelData || channelData.Chitchat_flag !== false) {
     return null;
   }
 
-  const { business_unit, fleet, vessel, document_type } = channelData;
+  const { business_unit, business_unit_name, fleet, vessel, document_type } =
+    channelData;
 
   // Must have at least business unit to be valid
   if (!business_unit) {
     return null;
   }
-
-  // Map business unit name to ID
-  let businessUnitId = '';
-  const buMatch = userBusinessUnits.find((u) => {
-    const configName = u.sharepointConfig?.name;
-    return (
-      configName && configName.toLowerCase() === business_unit.toLowerCase()
-    );
-  });
-
-  if (buMatch) {
-    businessUnitId = buMatch.id;
-  }
-
   // Build filter paths
   const fleetPath = fleet || '';
   const vesselPath = fleet && vessel ? `${fleet}/${vessel}` : '';
@@ -77,8 +64,8 @@ export function mapFilterFromResponse(channelData, userBusinessUnits = []) {
       : '';
 
   return {
-    businessUnit: business_unit || '',
-    businessUnitId: businessUnitId || '',
+    businessUnit: business_unit_name || '',
+    businessUnitId: business_unit || '',
     fleet: fleet || '',
     fleetPath: fleetPath || '',
     vessel: vessel || '',
@@ -198,10 +185,7 @@ export default function ChatArea({
         activity.from?.id !== directLineRef.current?.userId &&
         !isTemporary // Don't apply filters in temporary mode
       ) {
-        const filterData = mapFilterFromResponse(
-          activity.channelData,
-          user?.userBusinessUnits || []
-        );
+        const filterData = mapFilterFromResponse(activity.channelData);
 
         if (filterData) {
           setToast({
@@ -597,7 +581,6 @@ export default function ChatArea({
           `${corr} | ${userEmail} | FE | Non-Temp send message | inputbox`
         );
       }
-
       /* ---------------------------------------------------
        6) Send to DirectLine
     --------------------------------------------------- */
