@@ -77,7 +77,6 @@ export const isTokenExpiredOrExpiringSoon = (token) => {
 
     const now = Date.now() / 1000; // current time in seconds
     const expiresIn = exp - now; // seconds left
-    console.log('expiresIn', expiresIn);
     // Consider it "expiring soon" if less than 60–120 seconds remain
     const EXPIRY_THRESHOLD = 90; // seconds — adjust to your liking (60–300)
 

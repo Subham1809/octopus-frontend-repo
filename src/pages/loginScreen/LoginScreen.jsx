@@ -228,7 +228,7 @@ const LoginScreen = () => {
           setShowPopup(false);
 
           await instance.logoutRedirect({
-            postLogoutRedirectUri: window.location.origin,
+            postLogoutRedirectUri: globalThis.location.origin,
           });
         }}
       />

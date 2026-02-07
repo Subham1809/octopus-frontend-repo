@@ -116,7 +116,7 @@ SessionItem.propTypes = {
    RENDER HELPERS (HEADER / NEW CHAT / SEARCH)
 ============================================ */
 
-function HS_Header({ isOpen, toggleSidebar }) {
+function HSHeader({ isOpen, toggleSidebar }) {
   return (
     <div className="sidebar-header">
       {isOpen ? <span className="sidebar-title">History</span> : null}
@@ -136,12 +136,12 @@ function HS_Header({ isOpen, toggleSidebar }) {
   );
 }
 
-HS_Header.propTypes = {
+HSHeader.propTypes = {
   isOpen: PropTypes.bool.isRequired,
   toggleSidebar: PropTypes.func.isRequired,
 };
 
-function HS_NewChatBlock({
+function HSNewChatBlock({
   isPreviewMode,
   exitTemporaryMode,
   setActiveFilters,
@@ -185,7 +185,7 @@ function HS_NewChatBlock({
   );
 }
 
-HS_NewChatBlock.propTypes = {
+HSNewChatBlock.propTypes = {
   isPreviewMode: PropTypes.bool.isRequired,
   exitTemporaryMode: PropTypes.func,
   setActiveFilters: PropTypes.func.isRequired,
@@ -193,7 +193,7 @@ HS_NewChatBlock.propTypes = {
   currentSessionId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
 };
 
-function HS_SearchBlock({ searchTerm, setSearchTerm }) {
+function HSSearchBlock({ searchTerm, setSearchTerm }) {
   return (
     <div className="historySidebar_SearchContainer">
       <BiSolidSearchAlt2 className="historySidebar_SearchContainer_SearchIcon" />
@@ -209,12 +209,12 @@ function HS_SearchBlock({ searchTerm, setSearchTerm }) {
   );
 }
 
-HS_SearchBlock.propTypes = {
+HSSearchBlock.propTypes = {
   searchTerm: PropTypes.string.isRequired,
   setSearchTerm: PropTypes.func.isRequired,
 };
 
-function HS_SessionList({
+function HSSessionList({
   filteredSessions,
   currentSessionId,
   exitTemporaryMode,
@@ -263,7 +263,7 @@ function HS_SessionList({
   );
 }
 
-HS_SessionList.propTypes = {
+HSSessionList.propTypes = {
   filteredSessions: PropTypes.array.isRequired,
   currentSessionId: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
   exitTemporaryMode: PropTypes.func,
@@ -305,7 +305,7 @@ export default function HistorySidebar(props) {
     setSessionLoading,
   } = props;
 
-  const [localChatSessions, setLocal] = useState([]);
+  const [localChatSessions, setLocalChatSessions] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [sessionToDelete, setSessionToDelete] = useState(null);
@@ -364,17 +364,17 @@ export default function HistorySidebar(props) {
         const sessions = transformSessions(data?.sessions || {});
 
         if (sessions.length === 0) {
-          setLocal([]);
+          setLocalChatSessions([]);
           setChatSessions([]);
           setLoadError(NO_HISTORY_ERROR);
           return;
         }
 
-        setLocal(sessions);
+        setLocalChatSessions(sessions);
         setChatSessions(sessions);
       } catch {
         setLoadError(NO_HISTORY_ERROR);
-        setLocal([]);
+        setLocalChatSessions([]);
         setChatSessions([]);
       } finally {
         setLoading(false);
@@ -390,7 +390,7 @@ export default function HistorySidebar(props) {
       return;
     }
 
-    setLocal((prev) => {
+    setLocalChatSessions((prev) => {
       const prevIds = prev.map((s) => s.id).join(',');
       const nextIds = chatSessions.map((s) => s?.id).join(',');
 
@@ -425,7 +425,7 @@ export default function HistorySidebar(props) {
     await confirmDelete({
       sessionToDelete,
       currentSessionId,
-      setLocal,
+      setLocalChatSessions,
       setChatSessions,
       setActiveFilters,
       setCurrentSessionId,
@@ -456,11 +456,11 @@ export default function HistorySidebar(props) {
 
   return (
     <div className={`sidebar ${isOpen ? 'open' : 'collapsed'}`}>
-      <HS_Header isOpen={isOpen} toggleSidebar={toggleSidebar} />
+      <HSHeader isOpen={isOpen} toggleSidebar={toggleSidebar} />
 
       {isOpen ? (
         <>
-          <HS_NewChatBlock
+          <HSNewChatBlock
             currentSessionId={currentSessionId}
             exitTemporaryMode={exitTemporaryMode}
             isPreviewMode={isPreviewMode}
@@ -468,7 +468,7 @@ export default function HistorySidebar(props) {
             startNewChat={startNewChat}
           />
 
-          <HS_SearchBlock
+          <HSSearchBlock
             searchTerm={searchTerm}
             setSearchTerm={setSearchTerm}
           />
@@ -490,7 +490,7 @@ export default function HistorySidebar(props) {
               );
             }
             return (
-              <HS_SessionList
+              <HSSessionList
                 clickLockRef={clickLockRef}
                 currentSessionId={currentSessionId}
                 exitTemporaryMode={exitTemporaryMode}
@@ -532,7 +532,7 @@ export default function HistorySidebar(props) {
           <h2 className="deleteModalTitle">Delete Chat</h2>
 
           <p className="deleteModalDesc">
-            Are you sure you want to delete chat{' '}
+            Are you sure you want to delete chat &nbsp;
             <span className="deleteModalChatTitle">
               “{sessionToDelete?.title || 'this chat'}”
             </span>
@@ -586,7 +586,6 @@ HistorySidebar.propTypes = {
   exitTemporaryMode: PropTypes.func,
   isPreviewMode: PropTypes.bool,
   previewEmail: PropTypes.string,
-  switchingFromTemp: PropTypes.object,
   setIsTemporary: PropTypes.func,
   resetChatUI: PropTypes.func,
   setSessionLoading: PropTypes.func.isRequired,

@@ -320,8 +320,6 @@ export default function InputBox({
     // 2. Compress only if it's an image
     if (file.type.startsWith('image/')) {
       try {
-        // showToast('Processing image...', TOAST_TYPES.INFO);
-
         fileToUse = await compressImageIfNeeded(file, {
           maxSizeMB: 1.8,
           maxWidth: 1600,

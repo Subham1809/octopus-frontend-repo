@@ -594,5 +594,4 @@ export default function ChatWindow({ previewUser }) {
 
 ChatWindow.propTypes = {
   previewUser: PropTypes.object,
-  resetChatUI: PropTypes.func,
 };
