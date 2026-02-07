@@ -18,6 +18,7 @@ import {
 import CloseIcon from '../../../assets/Close_Icon.png';
 import OpenIcon from '../../../assets/Open_Icon.png';
 import Toast from '../../../components/toast/Toast.jsx';
+import { getValidAccessToken } from '../../../utils/auth.js';
 
 Modal.setAppElement('#root');
 
@@ -347,8 +348,12 @@ export default function HistorySidebar(props) {
 
         const userData = JSON.parse(localStorage.getItem('user') || '{}');
         const baseUrl = process.env.REACT_APP_API_BASE_URL;
-        const { userId, backendToken } = validateUserConfig(userData, baseUrl);
+        const { userId } = validateUserConfig(userData, baseUrl);
+        const backendToken = await getValidAccessToken();
 
+        if (!backendToken) {
+          return;
+        }
         const finalUserId = isPreviewMode ? previewEmail : userId;
 
         const data = await fetchUserSessions(

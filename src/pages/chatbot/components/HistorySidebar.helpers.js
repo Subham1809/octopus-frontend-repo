@@ -3,6 +3,7 @@ import {
   logUIError,
   generateCorrelationId,
 } from '../../../../src/telemetry/index.js';
+import { getValidAccessToken } from '../../../utils/auth.js';
 import {
   CORRELATION_HEADER,
   NO_HISTORY_ERROR,
@@ -19,7 +20,8 @@ export async function fetchSessionMessages(sessionId) {
   let correlationId = generateCorrelationId();
   const userData = JSON.parse(localStorage.getItem('user') || '{}');
   const email = userData?.username;
-  const backendToken = userData?.backendToken;
+  const backendToken = await getValidAccessToken();
+
   const baseUrl = process.env.REACT_APP_API_BASE_URL;
 
   try {

@@ -14,7 +14,7 @@ import {
   logUIError,
   logUIEvent,
 } from '../../../telemetry/index.js';
-import { getUser } from '../../../utils/auth.js';
+import { getUser, getValidAccessToken } from '../../../utils/auth.js';
 
 const formatRole = (role) => {
   if (!role) {
@@ -83,7 +83,11 @@ const UserTable = ({
 
     const user = JSON.parse(localStorage.getItem('user'));
     const email = user?.username; // Get email from local storage
-    const backendToken = user?.backendToken;
+    const backendToken = await getValidAccessToken();
+
+    if (!backendToken) {
+      return;
+    }
     let correlationId = generateCorrelationId(); // Generate correlationId
     try {
       // Log the request to delete user

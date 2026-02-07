@@ -419,8 +419,9 @@ export default function InputBox({
 
     ta.style.height = `${capped}px`;
 
-    // expanded only while growing, not while scrolling
-    setIsExpanded(scrollH <= MAX_HEIGHT && scrollH > 36);
+    const MIN_HEIGHT = 36;
+
+    setIsExpanded(capped > MIN_HEIGHT);
   }, []);
 
   const handleKeyDown = (e) => {

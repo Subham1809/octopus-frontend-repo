@@ -36,6 +36,7 @@ import {
   generateCorrelationId,
 } from '../../../../src/telemetry/index.js';
 import Toast from '../../../components/toast/Toast.jsx';
+import { getValidAccessToken } from '../../../utils/auth.js';
 
 export { filterGuard } from '../chatbot.constants.js';
 /**
@@ -137,7 +138,11 @@ export default function ChatArea({
     let correlationId = generateCorrelationId();
     const userData = JSON.parse(localStorage.getItem('user') || '{}');
     const email = userData?.username || userData?.email;
+    const backendToken = await getValidAccessToken();
 
+    if (!backendToken) {
+      return;
+    }
     try {
       logUIEvent(
         `${correlationId} | ${email} | FE | delete temp doc | /api/deleteTempDoc`
@@ -150,7 +155,7 @@ export default function ChatArea({
 
       const res = await axios.post(DELETE_TEMP_DOC_API, payload, {
         headers: {
-          Authorization: `Bearer ${userData.backendToken}`,
+          Authorization: `Bearer ${backendToken}`,
           'Content-Type': 'application/json',
           [CORRELATION_HEADER]: correlationId,
         },
@@ -188,12 +193,14 @@ export default function ChatArea({
         const filterData = mapFilterFromResponse(activity.channelData);
 
         if (filterData) {
-          setToast({
-            show: true,
-            message: activity.channelData.response,
-            type: 'warning',
-            duration: 5000,
-          });
+          if (!activity.channelData?.matched) {
+            setToast({
+              show: true,
+              message: activity.channelData.response,
+              type: 'warning',
+              duration: 5000,
+            });
+          }
           const correlationId = generateCorrelationId();
           const userData = JSON.parse(localStorage.getItem('user') || '{}');
           const email = userData?.username || userData?.email;
@@ -423,7 +430,11 @@ export default function ChatArea({
     let correlationId = generateCorrelationId();
     const userData = JSON.parse(localStorage.getItem('user') || '{}');
     const email = userData?.username || userData?.email;
+    const backendToken = await getValidAccessToken();
 
+    if (!backendToken) {
+      return;
+    }
     try {
       logUIEvent(
         `${correlationId} | ${email} | FE | temp doc upload | /api/tempDoc`
@@ -434,7 +445,7 @@ export default function ChatArea({
       const res = await axios.post(TEMP_DOC_API, payload, {
         signal: controller.signal,
         headers: {
-          Authorization: `Bearer ${userData.backendToken}`,
+          Authorization: `Bearer ${backendToken}`,
           'Content-Type': 'application/json',
           [CORRELATION_HEADER]: correlationId,
         },
