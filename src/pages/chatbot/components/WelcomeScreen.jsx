@@ -1,6 +1,8 @@
 import PropTypes from 'prop-types';
 import React, { useEffect, useRef, useState } from 'react';
+
 import './WelcomeScreen.css';
+import { getValidAccessToken } from '../../../utils/auth';
 
 const DEFAULT_HEADING = "Hi there! I'm Kaiva Octopus Bot";
 const DEFAULT_MESSAGE =
@@ -25,8 +27,11 @@ export default function WelcomeScreen({ isTemporary, currentSessionId }) {
         setLoading(true);
 
         const baseUrl = process.env.REACT_APP_API_BASE_URL;
-        const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
-        const token = storedUser?.backendToken;
+        const token = await getValidAccessToken();
+
+        if (!token) {
+          return;
+        }
 
         const response = await fetch(`${baseUrl}/api/bot-config/welcome`, {
           headers: {

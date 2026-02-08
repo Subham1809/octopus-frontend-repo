@@ -12,6 +12,7 @@ import {
   logUIError,
   generateCorrelationId,
 } from '../../../telemetry/index.js';
+import { getValidAccessToken } from '../../../utils/auth.js';
 
 const UserScreen = ({ setChatUserEmail, setPreviewUser }) => {
   const [users, setUsers] = useState([]);
@@ -41,7 +42,12 @@ const UserScreen = ({ setChatUserEmail, setPreviewUser }) => {
     let correlationId = generateCorrelationId(); // Default to generating a new correlationId
     const user = JSON.parse(localStorage.getItem('user'));
     const email = user?.username; // Get email from user in local storage
-    const token = user?.backendToken;
+    const token = await getValidAccessToken();
+
+    if (!token) {
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -199,7 +205,11 @@ const UserScreen = ({ setChatUserEmail, setPreviewUser }) => {
     let correlationId = generateCorrelationId();
     const user = JSON.parse(localStorage.getItem('user'));
     const email = user?.username;
-    const token = user?.backendToken;
+    const token = await getValidAccessToken();
+
+    if (!token) {
+      return;
+    }
     setLoading(true);
 
     logUIEvent(

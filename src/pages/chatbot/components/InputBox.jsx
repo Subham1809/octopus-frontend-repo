@@ -320,8 +320,6 @@ export default function InputBox({
     // 2. Compress only if it's an image
     if (file.type.startsWith('image/')) {
       try {
-        // showToast('Processing image...', TOAST_TYPES.INFO);
-
         fileToUse = await compressImageIfNeeded(file, {
           maxSizeMB: 1.8,
           maxWidth: 1600,
@@ -419,8 +417,9 @@ export default function InputBox({
 
     ta.style.height = `${capped}px`;
 
-    // expanded only while growing, not while scrolling
-    setIsExpanded(scrollH <= MAX_HEIGHT && scrollH > 36);
+    const MIN_HEIGHT = 36;
+
+    setIsExpanded(capped > MIN_HEIGHT);
   }, []);
 
   const handleKeyDown = (e) => {

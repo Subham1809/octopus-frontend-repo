@@ -1,7 +1,7 @@
 // src/interceptors/fetchInterceptor.js
 import { logout } from '../utils/auth';
 
-const originalFetch = window.fetch;
+const originalFetch = globalThis.fetch;
 
 const SAFE_ENDPOINTS = [
   '/api/auth/login',
@@ -10,7 +10,7 @@ const SAFE_ENDPOINTS = [
   'login.microsoftonline.com',
 ];
 
-window.fetch = async (...args) => {
+globalThis.fetch = async (...args) => {
   try {
     const response = await originalFetch(...args);
     const requestUrl = args[0];
@@ -27,7 +27,7 @@ window.fetch = async (...args) => {
       );
 
       logout();
-      window.location.href = '/';
+      globalThis.location.href = '/';
       return response;
     }
 

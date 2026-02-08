@@ -8,6 +8,7 @@ import {
   generateCorrelationId,
   CORRELATION_HEADER,
 } from '../../telemetry/index.js';
+import { getValidAccessToken } from '../../utils/auth.js';
 
 const SharePointConfiguration = () => {
   const [libraries, setLibraries] = useState([]);
@@ -25,8 +26,11 @@ const SharePointConfiguration = () => {
         `${correlationId} | ${email} | FE | Fetch SharePoint libraries request initiated | /api/business-units | GET`
       );
 
-      const user = JSON.parse(localStorage.getItem('user'));
-      const token = user?.backendToken;
+      const token = await getValidAccessToken();
+
+      if (!token) {
+        return;
+      }
 
       const response = await fetch(
         `${process.env.REACT_APP_API_BASE_URL}/api/business-units`,

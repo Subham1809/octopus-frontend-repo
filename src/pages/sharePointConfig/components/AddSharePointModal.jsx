@@ -9,6 +9,7 @@ import {
   logUIError,
   logUIEvent,
 } from '../../../telemetry';
+import { getValidAccessToken } from '../../../utils/auth.js';
 
 const AddSharePointModal = ({ show, onClose, onSubmit }) => {
   const [name, setName] = useState('');
@@ -39,8 +40,11 @@ const AddSharePointModal = ({ show, onClose, onSubmit }) => {
     try {
       setLoading(true);
 
-      const user = JSON.parse(localStorage.getItem('user'));
-      const backendToken = user?.backendToken;
+      const backendToken = await getValidAccessToken();
+
+      if (!backendToken) {
+        return;
+      }
 
       // Log API request
       logUIEvent(

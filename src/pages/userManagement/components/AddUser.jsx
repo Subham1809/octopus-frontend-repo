@@ -12,6 +12,7 @@ import {
   logUIError,
   logUIEvent,
 } from '../../../telemetry/index.js';
+import { getValidAccessToken } from '../../../utils/auth.js';
 
 const ERROR_MISSING_CREDS = 'Missing token or API base URL';
 
@@ -67,7 +68,8 @@ const AddUser = ({ show, onClose, onSubmit, userRole, showToastOut }) => {
   const fetchEmailSuggestions = async (query) => {
     try {
       const baseUrl = process.env.REACT_APP_API_BASE_URL;
-      const backendToken = user?.backendToken;
+      const backendToken = await getValidAccessToken();
+
       if (!backendToken || !baseUrl) {
         return;
       }
@@ -208,7 +210,7 @@ const AddUser = ({ show, onClose, onSubmit, userRole, showToastOut }) => {
     try {
       setIsLoadingFolders(true);
       const baseUrl = process.env.REACT_APP_API_BASE_URL;
-      const backendToken = user?.backendToken;
+      const backendToken = await getValidAccessToken();
 
       if (!backendToken || !baseUrl) {
         throw new Error(ERROR_MISSING_CREDS);

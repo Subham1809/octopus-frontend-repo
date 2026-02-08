@@ -16,6 +16,7 @@ import {
   logUIError,
   logUIEvent,
 } from '../../../telemetry/index.js';
+import { getValidAccessToken } from '../../../utils/auth.js';
 
 const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
   const [query, setQuery] = useState('');
@@ -63,8 +64,11 @@ const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
         `${correlationId} | ${email} | FE | Delete SharePoint library request initiated | /api/business-units/${deleteTarget.id} | DELETE`
       );
 
-      const user = JSON.parse(localStorage.getItem('user'));
-      const backendToken = user?.backendToken;
+      const backendToken = await getValidAccessToken();
+
+      if (!backendToken) {
+        return;
+      }
 
       const response = await fetch(
         `${process.env.REACT_APP_API_BASE_URL}/api/business-units/${deleteTarget.id}`,
@@ -119,8 +123,11 @@ const SharePointLibraries = ({ initialLibraries, onRefresh }) => {
         `${correlationId} | ${email} | FE | Edit SharePoint library request initiated | /api/business-units/${id} | PATCH | Payload: ${JSON.stringify(payload)}`
       );
 
-      const user = JSON.parse(localStorage.getItem('user'));
-      const backendToken = user?.backendToken;
+      const backendToken = await getValidAccessToken();
+
+      if (!backendToken) {
+        return;
+      }
 
       const response = await fetch(
         `${process.env.REACT_APP_API_BASE_URL}/api/business-units/${id}`,

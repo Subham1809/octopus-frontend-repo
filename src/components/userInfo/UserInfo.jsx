@@ -117,17 +117,11 @@ const UserInfo = ({ showWelcome, avatarPosition }) => {
     : null;
 
   return (
-    <div
+    <button
+      type="button"
       className={`user-info-wrapper ${avatarPosition}`}
       ref={avatarRef}
-      role="button"
-      tabIndex={0}
       onClick={toggleDropdown}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') {
-          toggleDropdown();
-        }
-      }}
     >
       <div className="user-info-text">
         {showWelcome && <span className="user-info-welcome">Welcome Back</span>}
@@ -168,7 +162,7 @@ const UserInfo = ({ showWelcome, avatarPosition }) => {
       </div>
 
       {dropdown}
-    </div>
+    </button>
   );
 };
 
