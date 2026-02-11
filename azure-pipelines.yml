@@ -63,7 +63,7 @@ stages:
   - stage: SonarCloudScan
     displayName: SonarCloud Scan
     dependsOn: BuildandPush
-    condition: eq(variables['Build.SourceBranch'], 'refs/heads/dev')
+    condition: succeeded()
     jobs:
       - job: RunSonarCloud
         displayName: Run SonarCloud Analysis
@@ -95,7 +95,11 @@ stages:
   - stage: DeployDev
     displayName: Deploy to Dev
     dependsOn: SonarCloudScan
-    condition: eq(variables['Build.SourceBranch'], 'refs/heads/dev')
+    condition: |
+      and(
+        succeeded(),
+        eq(variables['Build.SourceBranch'], 'refs/heads/dev')
+      )
     jobs:
       - job: DeployWebApp
         displayName: Deploy to Dev App Service
@@ -110,8 +114,12 @@ stages:
   
   - stage: DeployProd
     displayName: Deploy to Prod
-    dependsOn: BuildandPush
-    condition: eq(variables['Build.SourceBranch'], 'refs/heads/main')
+    dependsOn: SonarCloudScan
+    condition: |
+      and(
+        succeeded(),
+        eq(variables['Build.SourceBranch'], 'refs/heads/main')
+      )
     jobs:
       - job: DeployWebApp
         displayName: Deploy to Prod App Service

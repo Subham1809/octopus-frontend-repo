@@ -23,7 +23,7 @@ import {
 } from '../../../../src/telemetry/index.js';
 import UserImage from '../../../assets/alt-avatar.png';
 import BotAvatar from '../../../assets/BotAvatar.png';
-import { getUser } from '../../../utils/auth.js';
+import { getUser, getValidAccessToken } from '../../../utils/auth.js';
 import './ChatBox.css';
 
 const CORRELATION_HEADER = 'x-correlation-id';
@@ -285,7 +285,7 @@ function BotMessage({ msg, feedback, onFeedback, isMessageComplete }) {
 
               <TypingText
                 loadedFromHistory={msg.loadedFromHistory}
-                speed={20}
+                speed={10}
                 text={msg.text}
                 onComplete={() => {
                   setShowExtras(true);
@@ -479,8 +479,9 @@ export default function ChatBox({
 
       const userData = JSON.parse(localStorage.getItem('user') || '{}');
       const baseUrl = process.env.REACT_APP_API_BASE_URL;
+      const backendToken = await getValidAccessToken();
 
-      if (!userData.backendToken || !baseUrl || !finalMessageId) {
+      if (!backendToken || !baseUrl || !finalMessageId) {
         return;
       }
 
@@ -496,7 +497,7 @@ export default function ChatBox({
           const res = await fetch(`${baseUrl}${FEEDBACK_API_PATH}`, {
             method: 'POST',
             headers: {
-              Authorization: `Bearer ${userData.backendToken}`,
+              Authorization: `Bearer ${backendToken}`,
               'Content-Type': 'application/json',
               [CORRELATION_HEADER]: correlationId,
             },
@@ -544,8 +545,9 @@ export default function ChatBox({
 
       const userData = JSON.parse(localStorage.getItem('user') || '{}');
       const baseUrl = process.env.REACT_APP_API_BASE_URL;
+      const backendToken = await getValidAccessToken();
 
-      if (!userData.backendToken || !baseUrl || !finalMessageId) {
+      if (!backendToken || !baseUrl || !finalMessageId) {
         return;
       }
 
@@ -560,7 +562,7 @@ export default function ChatBox({
         const res = await fetch(`${baseUrl}${FEEDBACK_API_PATH}`, {
           method: 'POST',
           headers: {
-            Authorization: `Bearer ${userData.backendToken}`,
+            Authorization: `Bearer ${backendToken}`,
             'Content-Type': 'application/json',
             [CORRELATION_HEADER]: correlationId,
           },

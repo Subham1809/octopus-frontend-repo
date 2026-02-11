@@ -368,7 +368,8 @@ function parseEpochOrDateString(ts, qDate, qTime) {
     const [hh, min, ss] = qTime.split(':').map(Number);
 
     if ([dd, mm, yyyy, hh, min].every((v) => Number.isFinite(v))) {
-      return new Date(yyyy, mm - 1, dd, hh, min, ss || 0).getTime();
+      // Use Date.UTC to treat inputs as UTC
+      return Date.UTC(yyyy, mm - 1, dd, hh, min, ss || 0);
     }
   }
 
@@ -571,13 +572,12 @@ export function updateOrInsertSession(
 
 /* FILTER helpers */
 export function extractFilter(backendMessages) {
-  if (backendMessages?.[0]?.FILTER) {
-    return backendMessages[0].FILTER;
+  if (!Array.isArray(backendMessages) || backendMessages.length === 0) {
+    return null;
   }
-  if (backendMessages?.data?.FILTER) {
-    return backendMessages.data.FILTER;
-  }
-  return null;
+
+  const last = backendMessages.at(-1);
+  return last?.FILTER ?? backendMessages[0]?.FILTER ?? null;
 }
 
 export function mapFilter(filterObj) {

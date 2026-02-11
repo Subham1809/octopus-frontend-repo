@@ -216,8 +216,8 @@
   padding-top: 8px;
   padding-bottom: 8px;
   min-height: 36px;
-  max-height: 200px;
-  overflow-y: auto;
+  max-height: 120px;
+  overflow-y: scroll;
   background: transparent;
   box-sizing: border-box;
 }
@@ -332,7 +332,6 @@
   cursor: not-allowed !important;
   border-radius: 22px;
   padding-left: 9px;
-  /* border: 1px solid red; */
 }
 
 /* ======================================================

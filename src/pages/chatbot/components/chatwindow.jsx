@@ -19,6 +19,7 @@ import {
 } from './ChatWindow.helpers.js';
 import HistorySidebar from './HistorySidebar.jsx';
 import './chatwindow.css';
+import { getValidAccessToken } from '../../../utils/auth.js';
 
 function shouldBlockSessionAppend(isHydratingRef) {
   return isHydratingRef.current === true;
@@ -392,8 +393,8 @@ export default function ChatWindow({ previewUser }) {
 
         //  FETCH IF NOT PROVIDED (this is the missing link)
         if (!Array.isArray(messages)) {
-          const userData = JSON.parse(localStorage.getItem('user') || '{}');
-          const backendToken = userData?.backendToken;
+          const backendToken = await getValidAccessToken();
+
           const baseUrl = process.env.REACT_APP_API_BASE_URL;
 
           if (!backendToken || !baseUrl) {
@@ -593,5 +594,4 @@ export default function ChatWindow({ previewUser }) {
 
 ChatWindow.propTypes = {
   previewUser: PropTypes.object,
-  resetChatUI: PropTypes.func,
 };

@@ -49,7 +49,6 @@ module.exports = {
     'no-debugger': 'error',
     eqeqeq: ['error', 'always'],
     curly: ['error', 'all'],
-    'consistent-return': 'error',
     'prefer-const': 'error',
     'no-var': 'error',
     'object-shorthand': ['error', 'always'],

@@ -36,9 +36,46 @@ import {
   generateCorrelationId,
 } from '../../../../src/telemetry/index.js';
 import Toast from '../../../components/toast/Toast.jsx';
+import { getValidAccessToken } from '../../../utils/auth.js';
 
 export { filterGuard } from '../chatbot.constants.js';
+/**
+ * Extracts and maps filter data from bot response channelData
+ * Returns null if Chitchat_flag is true or no filter data present
+ */
+export function mapFilterFromResponse(channelData) {
+  // Only process non-chitchat responses
+  if (channelData?.Chitchat_flag !== false) {
+    return null;
+  }
 
+  const { business_unit, business_unit_name, fleet, vessel, document_type } =
+    channelData;
+
+  // Must have at least business unit to be valid
+  if (!business_unit) {
+    return null;
+  }
+  // Build filter paths
+  const fleetPath = fleet || '';
+  const vesselPath = fleet && vessel ? `${fleet}/${vessel}` : '';
+  const documentTypePath =
+    fleet && vessel && document_type
+      ? `${fleet}/${vessel}/${document_type}`
+      : '';
+
+  return {
+    businessUnit: business_unit_name || '',
+    businessUnitId: business_unit || '',
+    fleet: fleet || '',
+    fleetPath: fleetPath || '',
+    vessel: vessel || '',
+    vesselPath: vesselPath || '',
+    documentType: document_type || '',
+    documentTypePath: documentTypePath || '',
+    fullPath: documentTypePath || vesselPath || fleetPath || '',
+  };
+}
 export default function ChatArea({
   currentSessionId,
   setCurrentSessionId,
@@ -60,7 +97,6 @@ export default function ChatArea({
   isBotStreamingRef,
   isBotStreaming,
 }) {
-  // const [isBotStreaming, setIsBotStreaming] = useState(false);
   const directLineTokenRef = useRef(null);
 
   const [resetInputKey, setResetInputKey] = useState(0);
@@ -89,11 +125,23 @@ export default function ChatArea({
   const lastTempFileHashRef = useRef(null);
   const tempDocAbortRef = useRef(null);
 
+  //  Add this ref to hold the latest setActiveFilters
+  const setActiveFiltersRef = useRef(setActiveFilters);
+
+  //  Keep ref updated
+  useEffect(() => {
+    setActiveFiltersRef.current = setActiveFilters;
+  }, [setActiveFilters]);
+
   const deleteTempDoc = async () => {
     let correlationId = generateCorrelationId();
     const userData = JSON.parse(localStorage.getItem('user') || '{}');
     const email = userData?.username || userData?.email;
+    const backendToken = await getValidAccessToken();
 
+    if (!backendToken) {
+      return;
+    }
     try {
       logUIEvent(
         `${correlationId} | ${email} | FE | delete temp doc | /api/deleteTempDoc`
@@ -106,7 +154,7 @@ export default function ChatArea({
 
       const res = await axios.post(DELETE_TEMP_DOC_API, payload, {
         headers: {
-          Authorization: `Bearer ${userData.backendToken}`,
+          Authorization: `Bearer ${backendToken}`,
           'Content-Type': 'application/json',
           [CORRELATION_HEADER]: correlationId,
         },
@@ -133,9 +181,37 @@ export default function ChatArea({
   };
 
   /* ---------------- BOT ACTIVITY HANDLER ---------------- */
-
   const handleBotActivity = useCallback(
     (activity) => {
+      // === STEP 1: CHECK FOR FILTER AUTO-SELECTION ===
+      if (
+        activity.type === 'message' &&
+        activity.from?.id !== directLineRef.current?.userId &&
+        !isTemporary // Don't apply filters in temporary mode
+      ) {
+        const filterData = mapFilterFromResponse(activity.channelData);
+
+        if (filterData) {
+          if (!activity.channelData?.matched) {
+            setToast({
+              show: true,
+              message: activity.channelData.response,
+              type: 'warning',
+              duration: 5000,
+            });
+          }
+          const correlationId = generateCorrelationId();
+          const userData = JSON.parse(localStorage.getItem('user') || '{}');
+          const email = userData?.username || userData?.email;
+          logUIEvent(
+            `${correlationId} | ${email} | FE | Got Filter from Stream | Filters:  ${JSON.stringify(filterData)}`
+          );
+          //  Use ref instead of direct setActiveFilters
+          setActiveFiltersRef.current(filterData);
+        }
+      }
+
+      // === STEP 2: PROCESS MESSAGE NORMALLY ===
       const wrappedAddMessage = (sessionId, userMsg, botMsg, options) => {
         if (botMsg) {
           botMsg.sessionId = sessionRef.current;
@@ -151,13 +227,6 @@ export default function ChatArea({
         () => activeWriteSessionIdRef?.current || sessionRef.current
       )(activity);
 
-      if (
-        activity.type === 'message' &&
-        activity.from?.id !== directLineRef.current?.userId
-      ) {
-        // setIsBotStreaming(true);
-      }
-
       // === FINAL CHUNK DETECTION ===
       // 1) Chunk ID + message_id-based final chunk detection (this part can stay)
       const botChunkId = activity?.id;
@@ -168,7 +237,7 @@ export default function ChatArea({
         rootId && botChunkId?.startsWith(rootId) && /\|\d{7}$/.test(botChunkId);
 
       // 2) Frontend-only latency state (we control this)
-      const latencyState = window.__chatLatency || {};
+      const latencyState = globalThis.__chatLatency || {};
       const corr = latencyState.corr;
       const sentAt = latencyState.sentAt;
 
@@ -181,7 +250,7 @@ export default function ChatArea({
         );
 
         // clear in-flight latency
-        window.__chatLatency = null;
+        globalThis.__chatLatency = null;
       }
     },
     [addMessageToSession]
@@ -353,7 +422,11 @@ export default function ChatArea({
     let correlationId = generateCorrelationId();
     const userData = JSON.parse(localStorage.getItem('user') || '{}');
     const email = userData?.username || userData?.email;
+    const backendToken = await getValidAccessToken();
 
+    if (!backendToken) {
+      return;
+    }
     try {
       logUIEvent(
         `${correlationId} | ${email} | FE | temp doc upload | /api/tempDoc`
@@ -364,7 +437,7 @@ export default function ChatArea({
       const res = await axios.post(TEMP_DOC_API, payload, {
         signal: controller.signal,
         headers: {
-          Authorization: `Bearer ${userData.backendToken}`,
+          Authorization: `Bearer ${backendToken}`,
           'Content-Type': 'application/json',
           [CORRELATION_HEADER]: correlationId,
         },
@@ -488,7 +561,7 @@ export default function ChatArea({
       const correlationId2 = generateCorrelationId();
 
       // Track latency
-      window.__chatLatency = {
+      globalThis.__chatLatency = {
         corr: correlationId2,
         sentAt: Date.now(),
       };
@@ -511,7 +584,6 @@ export default function ChatArea({
           `${corr} | ${userEmail} | FE | Non-Temp send message | inputbox`
         );
       }
-
       /* ---------------------------------------------------
        6) Send to DirectLine
     --------------------------------------------------- */
@@ -746,6 +818,7 @@ export default function ChatArea({
                 show: false,
               }))
             }
+            duration={toast.duration}
           />
         )}
       </div>

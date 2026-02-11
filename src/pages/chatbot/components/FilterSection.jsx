@@ -180,17 +180,40 @@ export default function FilterSection({
       return;
     }
 
-    isHydratingRef.current = false;
+    // First close dropdown → gives cleaner UX and avoids stale visual state
+    setDropdownOpen((prev) => ({
+      ...prev,
+      fleet: false,
+      // optionally force-close children too
+      vessel: false,
+      dt: false,
+    }));
 
+    // Then clear selections (order usually doesn't matter much)
     setSelectedFleet(null);
     setSelectedVessel(null);
     setSelectedDocType(null);
 
+    // Clear child data
     setVessels([]);
     setDocTypes([]);
 
-    setDropdownOpen((prev) => ({ ...prev, fleet: false }));
-    setSearch((prev) => ({ ...prev, fleet: '' }));
+    // Reset search (optional but good)
+    setSearch((prev) => ({ ...prev, fleet: '', vessel: '', dt: '' }));
+
+    // Optional: force parent update immediately with cleared values
+    if (typeof onFiltersChange === 'function') {
+      onFiltersChange({
+        ...activeFilters,
+        fleet: '',
+        fleetPath: '',
+        vessel: '',
+        vesselPath: '',
+        documentType: '',
+        documentTypePath: '',
+        fullPath: selectedBU?.path || '', // or whatever makes sense
+      });
+    }
   };
 
   const deselectVessel = () => {
@@ -207,6 +230,16 @@ export default function FilterSection({
 
     setDropdownOpen((prev) => ({ ...prev, vessel: false }));
     setSearch((prev) => ({ ...prev, vessel: '' }));
+    if (typeof onFiltersChange === 'function') {
+      onFiltersChange({
+        ...activeFilters,
+        vessel: '',
+        vesselPath: '',
+        documentType: '',
+        documentTypePath: '',
+        fullPath: selectedFleet?.path || selectedVessel?.path || '',
+      });
+    }
   };
 
   const deselectDocType = () => {
@@ -486,8 +519,8 @@ export default function FilterSection({
     if (loweredRole === 'user') {
       return;
     }
-
-    if (!isHydratingRef.current) {
+    const buChanged = !selectedBU;
+    if (!isHydratingRef.current && buChanged) {
       resetLowerLevels();
     }
 
@@ -538,7 +571,6 @@ export default function FilterSection({
     }
 
     if (isHydratingRef.current) {
-      isHydratingRef.current = false;
       return;
     }
 
@@ -571,7 +603,6 @@ export default function FilterSection({
     if (!activeFilters) {
       return;
     }
-
     const noFilters =
       !activeFilters.businessUnit &&
       !activeFilters.fleet &&
@@ -665,8 +696,15 @@ export default function FilterSection({
       resetLowerLevels,
       fetchFleetData,
     });
-  }, [activeFilters, isTemporary, businessUnits, loadingFleet]);
-
+  }, [
+    activeFilters,
+    isTemporary,
+    businessUnits,
+    fleets,
+    vessels,
+    docTypes,
+    loadingFleet,
+  ]);
   useEffect(() => {
     if (isPreviewMode) {
       setDropdownOpen({

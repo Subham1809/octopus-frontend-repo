@@ -14,7 +14,7 @@ import {
   logUIError,
   logUIEvent,
 } from '../../telemetry/index.js';
-import { getUser } from '../../utils/auth.js';
+import { getUser, getValidAccessToken } from '../../utils/auth.js';
 
 const BotConfiguration = () => {
   const [summary, setSummary] = useState(null);
@@ -142,8 +142,11 @@ const BotConfiguration = () => {
     const email = JSON.parse(localStorage.getItem('user'))?.username; //
 
     try {
-      const user = JSON.parse(localStorage.getItem('user'));
-      const token = user?.backendToken;
+      const token = await getValidAccessToken();
+
+      if (!token) {
+        return;
+      }
 
       //  Log request start
       logUIEvent(
@@ -196,8 +199,8 @@ const BotConfiguration = () => {
     const fetchData = async () => {
       setLoading(true);
       try {
-        const user = JSON.parse(localStorage.getItem('user'));
-        const token = user?.backendToken;
+        const token = await getValidAccessToken();
+
         if (!token) {
           throw new Error('Missing backend token');
         }

@@ -7,6 +7,7 @@ import {
   logUIError,
   generateCorrelationId,
 } from '../../../../src/telemetry/index.js';
+import { getValidAccessToken } from '../../../utils/auth.js';
 import {
   BOT_TOKEN_API,
   DL_TOKEN_PATH,
@@ -26,7 +27,11 @@ export const createDirectLine = async (
   let correlationId = generateCorrelationId();
   const userData = JSON.parse(localStorage.getItem('user') || '{}');
   const email = userData?.username || userData?.email;
-  const backendToken = userData?.backendToken || '';
+  const backendToken = await getValidAccessToken();
+
+  if (!backendToken) {
+    return;
+  }
 
   try {
     logUIEvent(
@@ -447,7 +452,14 @@ export function hb_process(activity, ctx) {
     faqs: rawFaqs,
   } = cd;
 
-  const rawBotText = bot_response || activity.text || '';
+  let botRes = false;
+
+  if (activity.channelData?.Chitchat_flag === true) {
+    const { response } = cd;
+    botRes = response;
+  }
+
+  const rawBotText = botRes || bot_response || activity.text || '';
   let botText = String(rawBotText).trim();
 
   const imgs = hb_extractImages(image_urls);

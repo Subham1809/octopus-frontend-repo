@@ -26,6 +26,100 @@ const MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
 /* -----------------------------------------------------
    Move fileToBase64 to outer scope (unicorn rule)
 ------------------------------------------------------ */
+async function compressImageIfNeeded(file, options = {}) {
+  const {
+    maxSizeMB = 1.8,
+    maxWidth = 1600,
+    maxHeight = 1600,
+    quality = 0.78,
+  } = options;
+
+  if (!file.type.startsWith('image/')) {
+    return file;
+  }
+
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const reader = new FileReader();
+
+    // ── Reader events ───────────────────────────────────────
+    reader.addEventListener(
+      'load',
+      () => {
+        img.src = reader.result;
+      },
+      { once: true }
+    );
+
+    reader.addEventListener(
+      'error',
+      () => {
+        reject(new Error('FileReader failed'));
+      },
+      { once: true }
+    );
+
+    // ── Image events ────────────────────────────────────────
+    img.addEventListener(
+      'load',
+      () => {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+
+        let { width, height } = img;
+
+        if (width > maxWidth || height > maxHeight) {
+          const ratio = Math.min(maxWidth / width, maxHeight / height, 1);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        ctx.drawImage(img, 0, 0, width, height);
+
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              reject(new Error('Canvas toBlob failed'));
+              return;
+            }
+
+            const finalSizeMB = blob.size / 1024 / 1024;
+            if (finalSizeMB > maxSizeMB) {
+              console.warn(
+                `Compressed image is ${finalSizeMB.toFixed(2)} MB (over target)`
+              );
+            }
+
+            const compressedFile = new File(
+              [blob],
+              file.name.replace(/\.(png|webp|jpeg|jpg)$/i, '.jpg'),
+              { type: 'image/jpeg', lastModified: Date.now() }
+            );
+
+            resolve(compressedFile);
+          },
+          'image/jpeg',
+          quality
+        );
+      },
+      { once: true }
+    );
+
+    img.addEventListener(
+      'error',
+      () => {
+        reject(new Error('Image failed to load'));
+      },
+      { once: true }
+    );
+
+    // Start reading
+    reader.readAsDataURL(file);
+  });
+}
+
 function fileToBase64(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -203,7 +297,7 @@ export default function InputBox({
     const email = user?.email || user?.username || '';
     const correlationId = generateCorrelationId();
 
-    // File size validation (2MB max)
+    // 1. Early size check — applies to all files
     if (file.size > MAX_FILE_SIZE_BYTES) {
       showToast(
         'File size exceeds 2 MB. Please upload a smaller file.',
@@ -214,7 +308,6 @@ export default function InputBox({
         `${correlationId} | ${email} | FE | file size exceeded | ${INPUTBOX_EVENT} | ${file.size}`
       );
 
-      // Reset file input so same file can be reselected
       setFileInputKey(Date.now());
       return;
     }
@@ -223,8 +316,37 @@ export default function InputBox({
       `${correlationId} | ${email} | FE | file selected | ${INPUTBOX_EVENT}`
     );
 
-    showToast('File uploaded successfully', TOAST_TYPES.SUCCESS);
+    let fileToUse = file;
+    // 2. Compress only if it's an image
+    if (file.type.startsWith('image/')) {
+      try {
+        fileToUse = await compressImageIfNeeded(file, {
+          maxSizeMB: 1.8,
+          maxWidth: 1600,
+          maxHeight: 1600,
+          quality: 0.78,
+        });
 
+        // Final safety check after compression
+        if (fileToUse.size > MAX_FILE_SIZE_BYTES) {
+          showToast(
+            'Image is still too large after compression. Try a smaller file.',
+            TOAST_TYPES.ERROR
+          );
+          setFileInputKey(Date.now());
+          return;
+        }
+      } catch (error) {
+        console.error('Image compression failed:', error);
+        showToast(
+          'Could not compress image — using original',
+          TOAST_TYPES.WARNING
+        );
+        // → fallback: continue with original file
+      }
+    }
+
+    // 3. Delete previous temp document if needed
     if (typeof deleteTempDocBeforeUpload === 'function') {
       try {
         await deleteTempDocBeforeUpload();
@@ -235,8 +357,9 @@ export default function InputBox({
       }
     }
 
+    // 4. Validate the (possibly compressed) file
     const { isValid, cleanedBase64, ext } = await validateAndConvertFile(
-      file,
+      fileToUse,
       safeAllowedTypes
     );
 
@@ -252,7 +375,8 @@ export default function InputBox({
       return;
     }
 
-    setSelectedFile(file);
+    // 5. Store result
+    setSelectedFile(fileToUse);
     setHasUploadedFileInSession(true);
     setFileBase64(cleanedBase64);
 
@@ -260,7 +384,6 @@ export default function InputBox({
       `${correlationId} | ${email} | FE | file upload | ${INPUTBOX_EVENT}`
     );
   };
-
   const removeFile = () => {
     if (isBotResponding) {
       return;
@@ -294,8 +417,9 @@ export default function InputBox({
 
     ta.style.height = `${capped}px`;
 
-    // expanded only while growing, not while scrolling
-    setIsExpanded(scrollH <= MAX_HEIGHT && scrollH > 36);
+    const MIN_HEIGHT = 36;
+
+    setIsExpanded(capped > MIN_HEIGHT);
   }, []);
 
   const handleKeyDown = (e) => {
